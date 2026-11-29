@@ -2,16 +2,27 @@
   "name": "hinkle-web",
   "private": true,
   "scripts": {
-    "start": "ng serve --proxy-config proxy.json",
-    "build": "ng build",
-    "test": "ng test --watch=false",
+    "start": "npm run start:customer",
+    "start:customer": "ng serve custFrontend --port=4200 --proxy-config proxy.json",
+    "start:employee": "ng serve empFrontend --port=4201 --proxy-config proxy.json",
+    "build": "ng build shared && ng build custFrontend && ng build empFrontend",
+    "build:customer": "ng build shared && ng build custFrontend",
+    "build:employee": "ng build shared && ng build empFrontend",
+    "build:shared": "ng build shared",
+    "test": "npm run test:shared && npm run test:customer && npm run test:employee",
+    "test:customer": "ng test custFrontend --watch=false",
+    "test:employee": "ng test empFrontend --watch=false",
+    "test:shared": "ng test shared --watch=false",
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@angular/core": "^21.0.0",
     "@angular/common": "^21.0.0",
     "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/forms": "^21.2.26",
     "@angular/platform-browser": "^21.0.0",
+    "@angular/router": "^21.2.26",
+    "firebase": "^13.4.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
@@ -20,8 +31,10 @@
     "@angular/cli": "^21.0.0",
     "@angular/compiler-cli": "^21.0.0",
     "@playwright/test": "^1.55.0",
+    "@types/node": "^26.6.11",
+    "jsdom": "^27.0.0",
+    "ng-packagr": "^21.2.0",
     "typescript": "~5.9.0",
-    "vitest": "^4.0.0",
-    "jsdom": "^27.0.0"
+    "vitest": "^4.0.0"
   }
 }

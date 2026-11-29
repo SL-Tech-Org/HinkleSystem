@@ -37,6 +37,158 @@
           }
         }
       }
+    },
+    "custFrontend": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "cust-frontend",
+      "sourceRoot": "cust-frontend/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "cust-frontend/src/main.ts",
+            "tsConfig": "cust-frontend/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "cust-frontend/public"
+              }
+            ],
+            "styles": [
+              "cust-frontend/src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "custFrontend:build:production"
+            },
+            "development": {
+              "buildTarget": "custFrontend:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        }
+      }
+    },
+    "empFrontend": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "emp-frontend",
+      "sourceRoot": "emp-frontend/src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "emp-frontend/src/main.ts",
+            "tsConfig": "emp-frontend/tsconfig.app.json",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "emp-frontend/public"
+              }
+            ],
+            "styles": [
+              "emp-frontend/src/styles.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "empFrontend:build:production"
+            },
+            "development": {
+              "buildTarget": "empFrontend:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test"
+        }
+      }
+    },
+    "shared": {
+      "projectType": "library",
+      "root": "shared",
+      "sourceRoot": "shared/src",
+      "prefix": "lib",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "shared/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "shared/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "shared/tsconfig.spec.json"
+          }
+        }
+      }
     }
   }
 }
