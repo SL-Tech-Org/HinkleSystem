@@ -5,7 +5,7 @@ import {
     HttpTestingController,
     provideHttpClientTesting
 } from '@angular/common/http/testing';
-import { HealthStatus } from './health-status';
+import { HealthStatus } from '../lib/health-status/health-status';
 
 for (const [code, expected] of [
     [200, 'Connected'],

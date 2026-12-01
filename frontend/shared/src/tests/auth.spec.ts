@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthService } from './auth';
+import { AuthService } from '../lib/auth/auth';
 import { describe, beforeEach, it, expect } from 'vitest';
 
 describe('Auth', () => {

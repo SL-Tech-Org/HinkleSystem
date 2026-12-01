@@ -1,38 +1,81 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import {
     signInWithEmailAndPassword,
     signOut,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
+    onAuthStateChanged,
     User
 } from 'firebase/auth';
 
 import { auth } from '../config/firebase.config';
 
 @Injectable({
-    providedIn: 'root',
+    providedIn: 'root'
 })
 export class AuthService {
 
-    async login(email: string, password: string): Promise<User> {
-        const credentials = await signInWithEmailAndPassword(
-            auth,
-            email,
-            password
-        );
+    private readonly currentUser = signal<User | null>(null);
 
-        return credentials.user;
+    readonly user = this.currentUser.asReadonly();
+
+    private readonly authInitialized = signal(false);
+
+    readonly isAuthReady = this.authInitialized.asReadonly();
+
+    constructor() {
+        onAuthStateChanged(auth, (user) => {
+            this.currentUser.set(user);
+            this.authInitialized.set(true);
+        });
+    }
+
+    async login(
+        email: string,
+        password: string,
+        rememberMe: boolean = false
+    ) {
+        console.time('Session persistence');
+
+        try {
+            await setPersistence(
+                auth,
+                rememberMe
+                    ? browserLocalPersistence
+                    : browserSessionPersistence
+            );
+        } finally {
+            console.timeEnd('Session persistence');
+        }
+
+        console.time('Firebase authentication');
+
+        try {
+            const credential = await signInWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
+
+            return credential.user;
+        } finally {
+            console.timeEnd('Firebase authentication');
+        }
     }
 
     async logout(): Promise<void> {
         await signOut(auth);
     }
 
-    getCurrentUser(): User | null {
+    getCurrentUser() {
         return auth.currentUser;
     }
 
-    async getToken(): Promise<string | null> {
-        const user = auth.currentUser;
-
-        return user ? await user.getIdToken() : null;
+    async getToken() {
+        return auth.currentUser?.getIdToken() ?? null;
+    }
+    async waitForAuth(): Promise<void> {
+        await auth.authStateReady();
     }
 }

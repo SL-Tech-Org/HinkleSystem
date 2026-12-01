@@ -1,41 +1,339 @@
-.login-container {
-    max-width: 400px;
-    margin: 60px auto;
-    padding: 30px;
-    border: 1px solid #dddddd;
-    border-radius: 8px;
+:host {
+    display: block;
+    font-family: Arial, Helvetica, sans-serif;
+
+    --primary: #052361;
+    --dark: #111418;
+    --muted: #6b7280;
+    --border: #d1d5db;
 }
 
-form {
+* {
+    box-sizing: border-box;
+}
+
+/* Main layout */
+
+.login-page {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+}
+
+/* Left panel */
+
+.visual-panel {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    background-color: #111418;
+}
+
+.visual-content {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-}
-
-input {
-    padding: 12px;
-    border: 1px solid #cccccc;
-    border-radius: 4px;
-}
-
-button {
-    padding: 12px;
-    background-color: #2458a6;
+    justify-content: space-between;
+    padding: 48px;
+    width: 100%;
     color: white;
+    position: relative;
+    z-index: 2;
+}
+
+.visual-logo {
+    width: 180px;
+    max-width: 100%;
+    align-self: flex-start;
+}
+
+.visual-text h2 {
+    margin: 0 0 20px;
+    font-size: clamp(32px, 4vw, 58px);
+    line-height: 1.1;
+    font-weight: 700;
+}
+
+.visual-text p {
+    font-size: 18px;
+    color: #e5e7eb;
+}
+
+/* Right panel */
+
+.form-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 40px 9%;
+    background: white;
+    color: var(--dark);
+}
+
+.back-link {
+    align-self: flex-start;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.back-link:hover {
+    color: var(--primary);
+}
+
+.background-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.visual-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 1;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 440px;
+    margin: auto;
+    padding: 40px 0;
+}
+
+/* Form heading */
+
+.section-label {
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.form-heading h1 {
+    margin: 16px 0 12px;
+    font-size: 36px;
+    line-height: 1.15;
+    letter-spacing: -1px;
+}
+
+.form-heading p {
+    margin: 0 0 36px;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+/* Form fields */
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: white;
+    font-size: 15px;
+    color: var(--dark);
+}
+
+.form-group input:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+}
+
+.form-group input::placeholder {
+    color: #9ca3af;
+}
+
+/* Password visibility */
+
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 90px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
     border: none;
-    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    font-size: 12px;
     cursor: pointer;
 }
 
-button:disabled {
-    opacity: 0.5;
+/* Remember me */
+
+.form-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.remember-me {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.remember-me input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+}
+
+/* Buttons */
+
+.text-button {
+    border: none;
+    padding: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.text-button:disabled {
     cursor: not-allowed;
 }
 
-.error-message {
-    color: #b91c1c;
+.submit-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 17px;
+    border: none;
+    border-radius: 5px;
+    background: var(--primary);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
 }
 
-.success-message {
-    color: #15803d;
+.submit-button:hover:not(:disabled) {
+    background: #103a87;
+}
+
+.submit-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Authentication errors */
+
+.error-message {
+    margin-bottom: 20px;
+    padding: 14px;
+    border: 1px solid #fecaca;
+    border-radius: 5px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 14px;
+}
+
+/* Registration */
+
+.register-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 30px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.register-section p {
+    margin: 0;
+}
+
+/* Footer */
+
+.login-footer {
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Loading animation */
+
+.spinner {
+    width: 17px;
+    height: 17px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Mobile layout */
+.mobile-logo {
+    display: none;
+}
+@media (max-width: 800px) {
+    .login-page {
+        grid-template-columns: 1fr;
+    }
+
+    .visual-panel {
+        display: none;
+    }
+
+    .form-panel {
+        min-height: 100vh;
+        padding: 28px 6%;
+    }
+
+    .form-heading h1 {
+        font-size: 30px;
+    }
+    .mobile-logo {
+        display: block;
+        width: 160px;
+        height: auto;
+        margin: 0 auto 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
 }

@@ -7,10 +7,12 @@ export default defineConfig({
     projects: [
         {
             name: 'customer',
+            testDir: './e2e/customer',
             use: { baseURL: 'http://localhost:4200' },
         },
         {
             name: 'employee',
+            testDir: './e2e/employee',
             use: { baseURL: 'http://localhost:4201' },
         },
     ],

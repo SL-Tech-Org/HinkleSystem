@@ -4,10 +4,10 @@ import { HealthStatus } from 'shared';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, HealthStatus, RouterLink],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
 export class App {
-  protected readonly title = signal('custFrontend');
+
 }

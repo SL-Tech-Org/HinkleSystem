@@ -22,7 +22,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U hinkle -d hinkle_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hinkle_test
       SPRING_DATASOURCE_USERNAME: hinkle
@@ -34,7 +36,19 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew test
+
+      - name: Test backend
+        run: ./gradlew test
+
+      - name: Build backend
+        run: ./gradlew bootJar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hinkle
+          path: build/libs/hinkle.jar
+          if-no-files-found: error
+
   angular:
     name: Angular
     runs-on: ubuntu-latest
@@ -45,12 +59,36 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci && npm test && npm run build
+      - name: Install dependencies
+        run: npm ci
         working-directory: frontend
+      - name: Build shared library
+        run: npm run build:shared
+        working-directory: frontend
+      - name: Run unit tests
+        run: npm test
+        working-directory: frontend
+      - name: Build customer frontend
+        run: npx ng build custFrontend
+        working-directory: frontend
+      - name: Build employee frontend
+        run: npx ng build empFrontend
+        working-directory: frontend
+      - name: Package customer frontend
+        run: zip -r ../../../customer-frontend.zip .
+        working-directory: frontend/dist/custFrontend/browser
+      - name: Package employee frontend
+        run: zip -r ../../../employee-frontend.zip .
+        working-directory: frontend/dist/empFrontend/browser
       - uses: actions/upload-artifact@v4
         with:
-          name: angular-dist
-          path: frontend/dist/hinkle/browser
+          name: customer-frontend
+          path: frontend/customer-frontend.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: employee-frontend
+          path: frontend/employee-frontend.zip
           if-no-files-found: error
   e2e:
     name: End-to-end
@@ -67,7 +105,10 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U hinkle -d hinkle_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hinkle_test
       SPRING_DATASOURCE_USERNAME: hinkle
@@ -78,7 +119,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -86,16 +127,49 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/download-artifact@v4
         with:
-          name: angular-dist
-          path: frontend/dist/hinkle/browser
-      - run: ./gradlew bootJar -x buildFrontend
-      - run: npm ci && npx playwright install --with-deps chromium && npm run e2e
-        working-directory: frontend
-      - uses: actions/upload-artifact@v4
-        with:
           name: hinkle
-          path: build/libs/hinkle.jar
-          if-no-files-found: error
+          path: build/libs
+
+      - name: Start backend
+        run: |
+          java -jar build/libs/hinkle.jar > backend.log 2>&1 &
+
+          for i in {1..60}; do
+            if curl -fs http://localhost:8080/actuator/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          cat backend.log
+          exit 1
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build shared library
+        run: npm run build:shared
+        working-directory: frontend
+
+      - name: Install Playwright
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Run end-to-end tests
+        run: npm run e2e
+        working-directory: frontend
+        env:
+          CUSTOMER_TEST_EMAIL: ${{ secrets.CUSTOMER_TEST_EMAIL }}
+          CUSTOMER_TEST_PASSWORD: ${{ secrets.CUSTOMER_TEST_PASSWORD }}
+
+      - name: Upload backend logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-logs
+          path: backend.log
+
   deliver:
     if: github.event_name == 'release'
     needs: e2e
@@ -106,8 +180,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: hinkle
-      - name: Attach tested application to release
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: customer-frontend
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: employee-frontend
+
+      - name: Attach tested applications to release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" hinkle.jar --repo "$GITHUB_REPOSITORY" --clobber
+        run: |
+          gh release upload "$TAG" \
+            hinkle.jar \
+            customer-frontend.zip \
+            employee-frontend.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber

@@ -4,6 +4,8 @@
   "firstDependencies": {
     "@angular/common": "^21.2.0",
     "@angular/core": "^21.2.0",
+    "@angular/forms": "^21.2.0",
+    "@angular/router": "^21.2.0",
     "firebase": "^13.4.0"
   },
   "dependencies": {

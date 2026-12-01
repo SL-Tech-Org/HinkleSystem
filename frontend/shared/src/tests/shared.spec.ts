@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, beforeEach, it, expect } from 'vitest';import { Shared } from './shared';
+import { describe, beforeEach, it, expect } from 'vitest';import { Shared } from '../lib/shared';
 
 describe('Shared', () => {
   let component: Shared;
