@@ -1,0 +1,141 @@
+<div class="login-page">
+
+    <!-- Left side: branding and photograph -->
+    <aside class="visual-panel">
+
+        <img
+                src="/images/loginBackgroundImage.jpg"
+                alt=""
+                class="background-image"
+        />
+
+        <div class="visual-content">
+
+            <img
+                    src="/images/LogoForDarkBg.svg"
+                    alt="Kimber Car Wash"
+                    class="visual-logo"
+            />
+
+            <div class="visual-text">
+                <h2>
+                    Your car, <br>
+                    Our full attention.
+                </h2>
+
+                <p>A cleaner car, inside and out.</p>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- Right side: login form -->
+    <main class="form-panel">
+
+        <a routerLink="/" class="back-link">
+            ← Back to homepage
+        </a>
+
+        <div class="login-container">
+
+            <div class="form-heading">
+                <h1>Welcome</h1>
+
+                <p>
+                    Login to access your account.
+                </p>
+            </div>
+
+            <form
+                #loginForm="ngForm"
+                (ngSubmit)="login()">
+
+                <!-- Email -->
+                <div class="form-group">
+
+                    <label for="email">
+                        Email address
+                    </label>
+
+                    <input
+                            id="email"
+                            type="email"
+                            name="email"
+                            [(ngModel)]="email"
+                            placeholder="example@email.com"
+                            autocomplete="username"
+                            required
+                            email
+                    />
+
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <div class="password-field">
+
+                        <input
+                                id="password"
+                                [type]="showPassword ? 'text' : 'password'"
+                                name="password"
+                                [(ngModel)]="password"
+                                placeholder="Enter your password"
+                                autocomplete="current-password"
+                                required
+                        />
+
+                        <button
+                                type="button"
+                                class="password-toggle"
+                                (click)="togglePasswordVisibility()"
+                                [attr.aria-label]="showPassword
+                ? 'Hide password'
+                : 'Show password'">
+
+                            {{ showPassword ? 'Hide' : 'Show' }}
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- Error message -->
+                @if (errorMessage()) {
+                    <div class="error-message" role="alert">
+                        {{ errorMessage() }}
+                    </div>
+                }
+
+                <!-- Submit button -->
+                <button
+                        type="submit"
+                        class="submit-button"
+                        [disabled]="loginForm.invalid || isLoading()">
+
+                    @if (isLoading()) {
+                        <span class="spinner" aria-hidden="true"></span>
+                        Signing in...
+                    } @else {
+                        Sign in
+                    }
+
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="login-footer">
+            © 2026 Lave-Auto Kimber
+        </div>
+
+    </main>
+
+</div>

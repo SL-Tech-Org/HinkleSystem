@@ -1,0 +1,189 @@
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 24px 5%;
+    background: white;
+    border-bottom: 1px solid #eeeeee;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #111418;
+    text-decoration: none;
+}
+
+.brand-icon {
+    background: #052361;
+    color: white;
+    font-size: 42px;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 4px;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-subtitle {
+    font-size: 12px;
+    letter-spacing: 3px;
+}
+
+.brand-name {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+.navigation,
+.actions,
+.languages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.navigation a {
+    text-decoration: none;
+    color: #6b7280;
+}
+
+.navigation span {
+    color: #6b7280;
+}
+
+.navigation .active {
+    color: #052361;
+    font-weight: bold;
+    border-bottom: 2px solid #052361;
+    padding-bottom: 6px;
+}
+
+.languages {
+    gap: 8px;
+    font-size: 14px;
+    color: #6b7280;
+}
+
+.languages strong {
+    color: #052361;
+}
+
+.login-button,
+.register-button {
+    padding: 14px 22px;
+    border: 1px solid #052361;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-button {
+    color: #052361;
+    background: white;
+}
+
+.register-button {
+    background: #052361;
+    color: white;
+}
+
+.register-button:disabled {
+    cursor: not-allowed;
+}
+
+.login-button:hover {
+    background: #f3f6fc;
+}
+
+/* Account button */
+
+.account-container {
+    position: relative;
+}
+
+.account-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 6px;
+    border: none;
+    background: transparent;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.account-button:hover {
+    background-color: #f3f6fc;
+}
+
+.account-icon {
+    display: block;
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+/* Account dropdown */
+
+.account-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 240px;
+    padding: 10px;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+}
+
+.account-email {
+    padding: 12px;
+    font-size: 13px;
+    color: #6b7280;
+    overflow-wrap: anywhere;
+}
+
+.account-dropdown button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    text-align: left;
+    font-size: 14px;
+    color: #111418;
+    cursor: pointer;
+}
+
+.account-dropdown button:hover:not(:disabled) {
+    background: #f3f6fc;
+}
+
+.account-dropdown button:disabled {
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.account-dropdown hr {
+    border: none;
+    border-top: 1px solid #e5e7eb;
+    margin: 6px 0;
+}
+
+.account-dropdown .logout-button {
+    color: #b91c1c;
+}

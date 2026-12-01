@@ -1,0 +1,85 @@
+<header class="navbar">
+
+    <a class="brand" routerLink="/">
+        <img
+                src="/images/LogoForLightBg.svg"
+                alt=""
+                class="background-image"
+        />
+    </a>
+
+    <nav class="navigation" aria-label="Navigation principale">
+        <a routerLink="/"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="{ exact: true }">
+            Home
+        </a>
+
+    </nav>
+
+    <div class="actions">
+
+        @if (isAuthReady()) {
+
+            @if (user(); as currentUser) {
+
+                <div class="account-container">
+
+                    <button
+                            type="button"
+                            class="account-button"
+                            (click)="toggleMenu()"
+                            aria-label="Account options"
+                            aria-controls="account-dropdown"
+                            [attr.aria-expanded]="isMenuOpen">
+
+                        <img
+                                src="/images/AccountIcon.svg"
+                                alt=""
+                                class="account-icon"
+                        />
+
+                    </button>
+
+                    @if (isMenuOpen) {
+
+                        <div
+                                class="account-dropdown"
+                                id="account-dropdown">
+
+                            <div class="account-email">
+                                {{ currentUser.email }}
+                            </div>
+
+                            <hr>
+
+                            <button
+                                    type="button"
+                                    class="logout-button"
+                                    (click)="logout()">
+                                Sign out
+                            </button>
+
+                            @if (logoutError) {
+                                <p role="alert">{{ logoutError }}</p>
+                            }
+
+                        </div>
+
+                    }
+
+                </div>
+
+            } @else {
+
+                <a routerLink="/login" class="login-button">
+                    Sign in
+                </a>
+
+            }
+
+        }
+
+    </div>
+
+</header>
