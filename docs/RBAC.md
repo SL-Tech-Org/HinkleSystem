@@ -38,6 +38,7 @@ Location: `src/main/java/org/sltech/hinkle/security/`
 | `Role` | Supported authenticated roles. |
 | `CurrentUserController` | Exposes the verified current identity and role. |
 | `CurrentUserResponse` | Response DTO. |
+| `OwnershipAuthorization` | Verified customer identity and persisted-owner authorization checks. |
 
 ```http
 GET /api/auth/current-user
@@ -74,6 +75,27 @@ The table describes the configured role gates, not a claim that every business c
 | PUT or DELETE `/api/appointments/*` | Customer, Employee, Owner, subject to business rules |
 
 Resource ownership is not established by these matchers. Before implementing or exposing business controllers, enforce customer ownership, employee assignment restrictions and operation-specific authorization using the verified identity. In particular, review appointment modification/cancellation and staff access to vehicle records. Review broad domain matchers whenever a new operation is added. Registration must securely provision the Customer role before accessing Customer-only endpoints; clients must never choose privileged roles.
+
+### Customer record ownership
+
+`OwnershipAuthorization` is a Spring component for customer-only resource checks. It reads the verified Firebase UID established by `FirebaseAuthenticationFilter` from the Spring Security context. It rejects missing authentication, non-customer roles, invalid identities and mismatched or absent stored owner UIDs. It does not grant staff access; staff operations require their own approved role and assignment rules.
+
+Integration contract for customer business services (illustrative pseudocode; domain classes and repositories do not exist on the RBAC branch yet):
+
+```java
+// List: scope the database query to the authenticated customer.
+String uid = ownershipAuthorization.requireCustomerUid();
+return repository.findAllByCustomerFirebaseUid(uid);
+
+// Read/update/delete: load persisted ownership, then authorize before access.
+var record = repository.findById(id).orElseThrow(/* map to HTTP 404 */);
+ownershipAuthorization.requireCustomerOwnership(record.getCustomerFirebaseUid());
+// Only now read, modify or delete the record inside the service transaction.
+```
+
+For new records, derive ownership from `requireCustomerUid()` (or resolve the customer's database ID from that UID). Never trust a UID/customer ID in a URL, form or request body to establish ownership. Do not allow general update DTOs to change the owner or re-parent records to another customer's resources. Prefer owner-scoped repository queries and transactional writes; ensure every related resource (such as a vehicle selected when booking) belongs to the same authenticated customer. For `/api/customers/me`, resolve the record using the authenticated UID, not a client-supplied identity. Return 403 for forbidden access or 404 for owner-scoped missing records; unauthenticated HTTP requests remain 401 at the security boundary.
+
+Before exposing each private business endpoint, test two distinct customer identities: own-record operations succeed, cross-customer reads/updates/deletes fail, listings contain only own records, and rejected writes leave persisted data unchanged. `OwnershipAuthorizationTest` verifies the reusable component, not the future repository/controller integration. Existing role gates alone are not sufficient. Do not expose a new private controller until those checks are integrated and tested.
 
 ### Frontend
 
@@ -222,4 +244,4 @@ For each new functionality, derive permissions from the approved use case, confi
 
 ## Scope and remaining responsibilities
 
-SLH-16 establishes authentication, role authorization, protected navigation and testing infrastructure. Business record ownership, secure registration integration, production HTTPS and deployment configuration, and preview environments remain separate work or integration responsibilities. Coverage is useful evidence, not proof that every security requirement is satisfied.
+SLH-16 establishes authentication, role authorization, protected navigation and testing infrastructure. Business record ownership integration (using the reusable component above), secure registration integration, production HTTPS and deployment configuration, and preview environments remain separate work or integration responsibilities. Coverage is useful evidence, not proof that every security requirement is satisfied.
