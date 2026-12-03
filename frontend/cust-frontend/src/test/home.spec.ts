@@ -28,12 +28,5 @@ describe('Home', () => {
         expect(fixture.componentInstance).toBeTruthy();
     });
 
-    it('should display the navbar', () => {
-        const fixture = TestBed.createComponent(Home);
-        fixture.detectChanges();
-
-        expect(
-            fixture.nativeElement.querySelector('app-navbar')
-        ).not.toBeNull();
-    });
+   
 });

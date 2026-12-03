@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { OfferedServices } from '../cust-frontend/src/app/offered-services';
+import { OfferedServices } from './offered-services';
 import { expect, it } from 'vitest';
 
 

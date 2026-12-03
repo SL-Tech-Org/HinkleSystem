@@ -25,4 +25,12 @@ describe('App', () => {
             fixture.nativeElement.querySelector('router-outlet')
         ).not.toBeNull();
     });
+        it('should display the navbar', () => {
+        const fixture = TestBed.createComponent(App);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('app-navbar')
+        ).not.toBeNull();
+    });
 });
