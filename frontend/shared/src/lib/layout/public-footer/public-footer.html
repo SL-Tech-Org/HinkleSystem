@@ -37,12 +37,6 @@
                             {{ item.label }}
                         </a>
 
-                    } @else {
-
-                        <span aria-disabled="true">
-                            {{ item.label }}
-                        </span>
-
                     }
 
                 }
@@ -51,17 +45,12 @@
 
         </section>
 
-        <section class="footer-contact">
-
-            <h2>LET'S TALK ABOUT YOUR VEHICLE</h2>
-
-            @if (hasRoute('/contact') && !publicHomeUrl) {
+        @if (hasRoute('/contact') && !publicHomeUrl) {
+            <section class="footer-contact">
+                <h2>LET'S TALK ABOUT YOUR VEHICLE</h2>
                 <a routerLink="/contact">Contact us</a>
-            } @else {
-                <span aria-disabled="true">Contact us</span>
-            }
-
-        </section>
+            </section>
+        }
 
     </div>
 
@@ -72,12 +61,6 @@
             All rights reserved.
         </p>
 
-        <div class="legal-links">
-
-            <span>Privacy policy</span>
-            <span>Terms of use</span>
-
-        </div>
 
     </div>
 

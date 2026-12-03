@@ -36,6 +36,10 @@ describe('public and portal layouts', () => {
         expect(footer.nativeElement.querySelector('nav a').getAttribute('href')).toBe(staff ? 'https://customer.example' : '/');
         expect(Boolean(footer.nativeElement.querySelector('.footer-contact a'))).toBe(!staff);
         expect(Boolean(nav.nativeElement.querySelector('a.register-button'))).toBe(!staff);
+        expect(nav.nativeElement.querySelector('.navigation .unavailable')).toBeNull();
+        expect(footer.nativeElement.querySelector('nav span')).toBeNull();
+        expect(Boolean(nav.nativeElement.querySelector('.register-button'))).toBe(!staff);
+        expect(Boolean(footer.nativeElement.querySelector('.footer-contact'))).toBe(!staff);
         nav.componentInstance.toggleMenu();
         nav.detectChanges();
         expect(nav.nativeElement.textContent).toContain('Home');
@@ -49,6 +53,24 @@ describe('public and portal layouts', () => {
             nav.nativeElement.querySelector('.navigation a').click();
         }
         expect(nav.componentInstance.menuOpen()).toBe(false);
+    });
+
+    it('hides unavailable public navigation and registration until routes exist', () => {
+        const router = TestBed.inject(Router);
+        router.resetConfig(router.config.filter(route => route.path === ''));
+        const nav = TestBed.createComponent(PublicNavbar);
+        const footer = TestBed.createComponent(PublicFooter);
+        nav.detectChanges();
+        footer.detectChanges();
+
+        const labels = (element: HTMLElement, selector: string) =>
+            Array.from(element.querySelectorAll(selector), item => item.textContent?.trim());
+        expect(labels(nav.nativeElement, '.navigation a, .navigation span')).toEqual(['Home']);
+        expect(labels(footer.nativeElement, 'nav a, nav span')).toEqual(['Home']);
+        expect(nav.nativeElement.querySelector('.register-button')).toBeNull();
+        expect(nav.nativeElement.querySelector('.login-button')).not.toBeNull();
+        expect(footer.nativeElement.querySelector('.footer-contact')).toBeNull();
+        expect(footer.nativeElement.querySelector('.legal-links')).toBeNull();
     });
 
     it('resolves the account destination and handles logout retries', async () => {

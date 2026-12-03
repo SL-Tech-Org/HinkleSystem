@@ -55,12 +55,6 @@
                     {{ item.label }}
                 </a>
 
-            } @else {
-
-                <span class="unavailable" aria-disabled="true">
-                    {{ item.label }}
-                </span>
-
             }
         }
 
@@ -149,17 +143,6 @@
                         <a routerLink="/register" class="register-button">
                             Sign up
                         </a>
-
-                    } @else {
-
-                        <button
-                            type="button"
-                            class="register-button"
-                            disabled>
-
-                            Sign up
-
-                        </button>
 
                     }
 
