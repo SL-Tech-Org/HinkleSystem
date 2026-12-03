@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import java.util.List;
@@ -29,7 +30,8 @@ class CurrentUserControllerTest {
                 new UsernamePasswordAuthenticationToken(
                         "firebase-test-uid",
                         null,
-                        List.of(
+                        List.<GrantedAuthority>of(
+                                () -> null,
                                 new SimpleGrantedAuthority(
                                         "ROLE_" + role.name()
                                 )

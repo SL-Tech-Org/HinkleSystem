@@ -18,7 +18,7 @@ public class CurrentUserController {
         Role role = authentication.getAuthorities()
                 .stream()
                 .map(authority -> authority.getAuthority())
-                .filter(authority -> authority.startsWith("ROLE_"))
+                .filter(authority -> authority != null && authority.startsWith("ROLE_"))
                 .map(authority -> authority.substring(5))
                 .map(Role::valueOf)
                 .findFirst()
