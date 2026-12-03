@@ -26,7 +26,6 @@ export class PublicNavbar {
     readonly user = this.authService.user;
     readonly isAuthReady = this.authService.isAuthReady;
 
-    readonly language = signal<'EN' | 'FR'>('EN');
     readonly menuOpen = signal(false);
     readonly accountOpen = signal(false);
     readonly logoutError = signal('');
@@ -35,20 +34,16 @@ export class PublicNavbar {
         this.route.snapshot.data['publicHomeUrl'] as string | undefined;
 
     readonly navigation = [
-        { label: 'Home', labelFr: 'Accueil', path: '/' },
-        { label: 'Services', labelFr: 'Services', path: '/services' },
-        { label: 'About', labelFr: 'À propos', path: '/about' },
-        { label: 'Contact', labelFr: 'Contact', path: '/contact' }
+        { label: 'Home', path: '/' },
+        { label: 'Services', path: '/services' },
+        { label: 'About', path: '/about' },
+        { label: 'Contact', path: '/contact' }
     ];
 
     hasRoute(path: string): boolean {
         return this.router.config.some(
             route => route.path === path.replace(/^\//, '')
         );
-    }
-
-    setLanguage(language: 'EN' | 'FR'): void {
-        this.language.set(language);
     }
 
     toggleMenu(): void {

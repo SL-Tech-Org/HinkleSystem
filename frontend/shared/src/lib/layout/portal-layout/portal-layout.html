@@ -23,24 +23,9 @@
 
     <div class="header-actions">
 
-        <div class="language-selector">
-
-            <button
-                    type="button"
-                    [class.selected]="language() === 'EN'"
-                    [attr.aria-pressed]="language() === 'EN'"
-                    (click)="setLanguage('EN')">
-                EN
-            </button>
-
-            <button
-                    type="button"
-                    [class.selected]="language() === 'FR'"
-                    [attr.aria-pressed]="language() === 'FR'"
-                    (click)="setLanguage('FR')">
-                FR
-            </button>
-
+        <div class="language-selector" role="group" aria-label="Language selection (coming soon)" title="Language selection coming soon">
+            <button type="button" class="selected" aria-pressed="true" disabled>EN</button>
+            <button type="button" aria-pressed="false" disabled>FR</button>
         </div>
 
         <span class="business-name">
@@ -59,9 +44,7 @@
             [class.open]="menuOpen()">
 
         <span class="workspace-label">
-            {{ language() === 'EN'
-            ? 'YOUR WORKSPACE'
-            : 'VOTRE ESPACE DE TRAVAIL' }}
+            YOUR WORKSPACE
         </span>
 
         <nav class="navigation" aria-label="Portal navigation">
@@ -75,9 +58,7 @@
                         [routerLinkActiveOptions]="{ exact: true }"
                         (click)="closeMenu()">
 
-                    {{ language() === 'EN'
-                    ? item.label
-                    : item.labelFr }}
+                    {{ item.label }}
 
                 </a>
 
@@ -92,9 +73,7 @@
                     class="sign-out"
                     (click)="logout()">
 
-                {{ language() === 'EN'
-                ? 'Sign Out'
-                : 'Se déconnecter' }}
+                Sign Out
 
             </button>
 

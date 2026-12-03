@@ -29,7 +29,10 @@ describe('Login', () => {
     };
 
     beforeEach(async () => {
-        vi.clearAllMocks();
+        vi.restoreAllMocks();
+        vi.resetAllMocks();
+        mockAuthService.logout.mockResolvedValue(undefined);
+        mockAuthService.getCurrentUser.mockReturnValue(null);
 
         await TestBed.configureTestingModule({
             imports: [Login],
@@ -70,6 +73,7 @@ describe('Login', () => {
     });
 
     it('should toggle password visibility', () => {
+        expect(component.showPassword).toBe(false);
         component.togglePasswordVisibility();
 
         expect(component.showPassword).toBe(true);
@@ -92,6 +96,7 @@ describe('Login', () => {
         await component.login();
 
         expect(navigate).toHaveBeenCalledWith(destination);
+        expect(component.isLoading()).toBe(false);
     });
 
     it('should return to the requested portal page when the role permits it', async () => {
@@ -122,33 +127,20 @@ describe('Login', () => {
         expect(component.errorMessage()).toContain('This account cannot access this portal.');
     });
 
-    it('should display an error for invalid credentials', async () => {
-        // Arrange
+    it('should reject invalid credentials without authorization or navigation', async () => {
         mockAuthService.login.mockRejectedValue(
             new FirebaseError('auth/invalid-credential', '')
         );
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-        // Act
         await component.login();
 
-        // Assert
-        expect(component.errorMessage()).toBe(
-            'Invalid email or password. Please try again.'
-        );
-    });
-
-    it('should stop loading after a failed login', async () => {
-        // Arrange
-        mockAuthService.login.mockRejectedValue(
-            new FirebaseError('auth/invalid-credential', '')
-        );
-
-        // Act
-        await component.login();
-
-        // Assert
+        expect(component.errorMessage()).toBe('Invalid email or password. Please try again.');
+        expect(mockAuthorizationService.loadCurrentUser).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
         expect(component.isLoading()).toBe(false);
     });
+
     it.each([
         ['auth/too-many-requests', 'Too many login attempts'],
         ['auth/network-request-failed', 'Network error'],
@@ -171,5 +163,68 @@ describe('Login', () => {
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         await component.login();
         expect(navigate).toHaveBeenCalledWith('/access-denied');
+    });
+
+    it.each([Role.EMPLOYEE, Role.OWNER])('should reject %s using the customer portal', async (role) => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role });
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await component.login();
+
+        expect(mockAuthService.logout).toHaveBeenCalled();
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.errorMessage()).toContain('cannot access this portal');
+    });
+
+    it('should reject a user without verified permissions', async () => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue(null);
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await component.login();
+
+        expect(mockAuthService.logout).toHaveBeenCalled();
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.errorMessage()).toContain('Unable to verify');
+    });
+
+    it('should handle backend authorization failures', async () => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthService.getCurrentUser.mockReturnValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockRejectedValue(new Error('Backend unavailable'));
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await component.login();
+
+        expect(mockAuthService.logout).toHaveBeenCalled();
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.errorMessage()).not.toBe('');
+        expect(component.isLoading()).toBe(false);
+    });
+
+    it.each([false, true])('should trim email, preserve remember-me=%s and clear the password', async (rememberMe) => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.CUSTOMER });
+        vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        component.email = '  test@example.com  ';
+        component.password = 'test-password';
+        component.rememberMe = rememberMe;
+
+        await component.login();
+
+        expect(mockAuthService.login).toHaveBeenCalledWith('test@example.com', 'test-password', rememberMe);
+        expect(component.password).toBe('');
+    });
+
+    it('should prevent duplicate login submissions', async () => {
+        component.isLoading.set(true);
+
+        await component.login();
+
+        expect(mockAuthService.login).not.toHaveBeenCalled();
     });
 });

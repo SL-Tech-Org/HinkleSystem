@@ -37,9 +37,11 @@ describe('public and portal layouts', () => {
         expect(Boolean(footer.nativeElement.querySelector('.footer-contact a'))).toBe(!staff);
         expect(Boolean(nav.nativeElement.querySelector('a.register-button'))).toBe(!staff);
         nav.componentInstance.toggleMenu();
-        nav.componentInstance.setLanguage('FR');
         nav.detectChanges();
-        expect(nav.nativeElement.textContent).toContain('Accueil');
+        expect(nav.nativeElement.textContent).toContain('Home');
+        const languageButtons = nav.nativeElement.querySelectorAll('.language-selector button');
+        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).textContent?.trim())).toEqual(['EN', 'FR']);
+        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).disabled)).toEqual([true, true]);
         if (staff) {
             nav.componentInstance.closeMenu();
         } else {
@@ -99,7 +101,8 @@ describe('public and portal layouts', () => {
             expect(fixture.nativeElement.textContent).toContain(title);
             expect(portal.navigationItems().some(item => item.path === path)).toBe(true);
         }
-        portal.setLanguage('FR');
+        const languageButtons = fixture.nativeElement.querySelectorAll('.language-selector button');
+        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).disabled)).toEqual([true, true]);
         portal.toggleMenu();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.sidebar.open')).toBeTruthy();
@@ -109,7 +112,7 @@ describe('public and portal layouts', () => {
         auth.logout.mockRejectedValueOnce(new Error('offline'));
         await portal.logout();
         fixture.detectChanges();
-        expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('déconnecter');
+        expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to sign out');
         await portal.logout();
         expect(portal.menuOpen()).toBe(false);
         expect(navigate).toHaveBeenCalledWith(['/']);

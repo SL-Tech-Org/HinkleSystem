@@ -40,8 +40,7 @@
             @if (publicHomeUrl && item.path === '/') {
 
                 <a [href]="publicHomeUrl">
-                    {{ language() === 'EN'
-                        ? item.label : item.labelFr }}
+                    {{ item.label }}
                 </a>
 
             } @else if (hasRoute(item.path) && !publicHomeUrl) {
@@ -53,15 +52,13 @@
                     [routerLinkActiveOptions]="{ exact: true }"
                     (click)="closeMenu()">
 
-                    {{ language() === 'EN'
-                        ? item.label : item.labelFr }}
+                    {{ item.label }}
                 </a>
 
             } @else {
 
                 <span class="unavailable" aria-disabled="true">
-                    {{ language() === 'EN'
-                        ? item.label : item.labelFr }}
+                    {{ item.label }}
                 </span>
 
             }
@@ -72,24 +69,9 @@
     <div class="header-actions">
 
         <!-- Language selector -->
-        <div class="language-selector">
-
-            <button
-                type="button"
-                [class.selected]="language() === 'FR'"
-                [attr.aria-pressed]="language() === 'FR'"
-                (click)="setLanguage('FR')">
-                FR
-            </button>
-
-            <button
-                type="button"
-                [class.selected]="language() === 'EN'"
-                [attr.aria-pressed]="language() === 'EN'"
-                (click)="setLanguage('EN')">
-                EN
-            </button>
-
+        <div class="language-selector" role="group" aria-label="Language selection (coming soon)" title="Language selection coming soon">
+            <button type="button" class="selected" aria-pressed="true" disabled>EN</button>
+            <button type="button" aria-pressed="false" disabled>FR</button>
         </div>
 
         <!-- Authentication actions -->
@@ -111,8 +93,7 @@
                         </span>
 
                         <span class="account-label">
-                            {{ language() === 'EN'
-                                ? 'My account' : 'Mon compte' }}
+                            My account
                         </span>
 
                     </button>
@@ -130,9 +111,7 @@
                                 class="portal-button"
                                 (click)="openAccount()">
 
-                                {{ language() === 'EN'
-                                    ? 'Open my portal'
-                                    : 'Ouvrir mon portail' }}
+                                Open my portal
 
                             </button>
 
@@ -141,9 +120,7 @@
                                 class="logout-button"
                                 (click)="logout()">
 
-                                {{ language() === 'EN'
-                                    ? 'Sign out'
-                                    : 'Se déconnecter' }}
+                                Sign out
 
                             </button>
 
@@ -164,15 +141,13 @@
                 <div class="auth-actions">
 
                     <a routerLink="/login" class="login-button">
-                        {{ language() === 'EN'
-                            ? 'Sign in' : 'Connexion' }}
+                        Sign in
                     </a>
 
                     @if (hasRoute('/register') && !publicHomeUrl) {
 
                         <a routerLink="/register" class="register-button">
-                            {{ language() === 'EN'
-                                ? 'Sign up' : 'Inscription' }}
+                            Sign up
                         </a>
 
                     } @else {
@@ -182,8 +157,7 @@
                             class="register-button"
                             disabled>
 
-                            {{ language() === 'EN'
-                                ? 'Sign up' : 'Inscription' }}
+                            Sign up
 
                         </button>
 
