@@ -14,10 +14,10 @@ import {
     vi
 } from 'vitest';
 
-import { AuthService } from './auth';
-import { AuthorizationService } from './authorization.service';
-import { roleGuard } from './role.guard';
-import { Role } from './role';
+import { AuthService } from '../lib/auth/auth';
+import { AuthorizationService } from '../lib/auth/authorization.service';
+import { roleGuard } from '../lib/auth/role.guard';
+import { Role } from '../lib/auth/role';
 
 describe('RoleGuard', () => {
 

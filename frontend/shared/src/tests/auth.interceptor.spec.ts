@@ -15,8 +15,8 @@ import {
     vi
 } from 'vitest';
 
-import { AuthService } from './auth';
-import { authInterceptor } from './auth.interceptor';
+import { AuthService } from '../lib/auth/auth';
+import { authInterceptor } from '../lib/auth/auth.interceptor';
 
 describe('AuthInterceptor', () => {
 
