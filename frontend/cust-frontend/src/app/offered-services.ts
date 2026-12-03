@@ -7,45 +7,35 @@ interface ServiceSummary {
   summary: string;
 }
 
-interface ServiceDetails {
-  name: string;
-  description: string;
-}
+
 
 @Component({
   selector: 'app-offered-services',
-  template: `
+   template: `
     <section aria-labelledby="services-heading">
       <h2 id="services-heading">Car wash services</h2>
+      <p aria-live="polite">{{ message() }}</p>
 
-      @if (details(); as service) {
-        <h3>{{ service.name }}</h3>
-        <p>{{ service.description }}</p>
-        <button type="button" (click)="loadServices()">Back to services</button>
-      } @else {
-        <p aria-live="polite">{{ message() }}</p>
+      @if (services().length) {
+        <div class="service-grid">
+          @for (service of services(); track service.id) {
+            <button
+              type="button"
+              class="service-card"
+              [attr.aria-pressed]="selectedServiceId() === service.id"
+              (click)="selectedServiceId.set(service.id)"
+            >
+              <span class="service-photo">
+                @if (serviceImages[service.name]; as image) {
+                  <img #photo [src]="image" alt="" (error)="photo.hidden = true" />
+                }
+              </span>
 
-        @if (services().length) {
-          <div class="service-grid">
-        @for (service of services(); track service.id) {
-         <button
-            type="button"
-            class="service-card"
-            [attr.aria-pressed]="selectedServiceId() === service.id"
-            (click)="selectedServiceId.set(service.id)"
-          >
-            <span class="service-photo">
-              @if (serviceImages[service.name]; as image) {
-                <img #photo [src]="image" alt="" (error)="photo.hidden = true" />
-              }
-            </span>
-
-            <strong class="service-name">{{ service.name }}</strong>
-            <span class="service-summary">{{ service.summary }}</span>
-          </button>
-        }
-      </div>
-        }
+              <strong class="service-name">{{ service.name }}</strong>
+              <span class="service-summary">{{ service.summary }}</span>
+            </button>
+          }
+        </div>
       }
     </section>
   `,
@@ -140,22 +130,19 @@ export class OfferedServices {
   private readonly http = inject(HttpClient);
   protected readonly services = signal<ServiceSummary[]>([]);
   protected readonly selectedServiceId = signal<number | null>(null);
-  protected readonly details = signal<ServiceDetails | null>(null);
   protected readonly message = signal('');
-  protected readonly loadingDetails = signal(false);
 
-   protected readonly serviceImages: Record<string, string> = {
+  protected readonly serviceImages: Record<string, string> = {
     'Exterior wash': '/images/exterior-wash.jpg',
     'Interior cleaning': '/images/interior-cleaning.png',
     'Interior & exterior': '/images/interior-exterior.jpg',
   };
 
-  constructor() { 
+  constructor() {
     this.loadServices();
   }
 
   protected loadServices() {
-    this.details.set(null);
     this.services.set([]);
     this.message.set('Loading services…');
 
@@ -165,24 +152,6 @@ export class OfferedServices {
         this.message.set(services.length ? '' : 'No car wash services are currently available.');
       },
       error: () => this.message.set('Could not load car wash services. Please try again later.'),
-    });
-  }
-
-    protected openService(id: number) {
-    this.loadingDetails.set(true);
-    this.message.set('Loading service details…');
-
-    this.http.get<ServiceDetails>(`/api/services/${id}`).subscribe({
-      next: service => {
-        this.details.set(service);
-        this.loadingDetails.set(false);
-      },
-      error: error => {
-        this.loadingDetails.set(false);
-        this.message.set(error.status === 404
-          ? 'This service is no longer available or could not be found.'
-          : 'Could not load service details. Please try again later.');
-      },
     });
   }
 }
