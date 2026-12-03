@@ -9,7 +9,7 @@
     "build:customer": "ng build shared && ng build custFrontend",
     "build:employee": "ng build shared && ng build empFrontend",
     "build:shared": "ng build shared",
-    "test": "npm run test:shared && npm run test:customer && npm run test:employee",
+    "test": "npm run test:shared && npm run test:customer -- --include=\"**/*.spec.ts\" && npm run test:employee",
     "test:customer": "ng test custFrontend --watch=false",
     "test:employee": "ng test empFrontend --watch=false",
     "test:shared": "ng test shared --watch=false",
