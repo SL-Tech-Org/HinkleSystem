@@ -1,0 +1,115 @@
+<header class="portal-header">
+
+    <button
+            type="button"
+            class="menu-toggle"
+            (click)="toggleMenu()"
+            aria-label="Toggle navigation"
+            aria-controls="portal-navigation"
+            [attr.aria-expanded]="menuOpen()">
+        ☰
+    </button>
+
+    <a class="brand" routerLink="/">
+        <img
+                src="/images/LogoForLightBg.svg"
+                alt="Lave-Auto Kimber"
+        />
+    </a>
+
+    <span class="portal-title">
+        {{ portalTitle() }}
+    </span>
+
+    <div class="header-actions">
+
+        <div class="language-selector">
+
+            <button
+                    type="button"
+                    [class.selected]="language() === 'EN'"
+                    [attr.aria-pressed]="language() === 'EN'"
+                    (click)="setLanguage('EN')">
+                EN
+            </button>
+
+            <button
+                    type="button"
+                    [class.selected]="language() === 'FR'"
+                    [attr.aria-pressed]="language() === 'FR'"
+                    (click)="setLanguage('FR')">
+                FR
+            </button>
+
+        </div>
+
+        <span class="business-name">
+            Lave-Auto Kimber
+        </span>
+
+    </div>
+
+</header>
+
+<div class="portal-body">
+
+    <aside
+            id="portal-navigation"
+            class="sidebar"
+            [class.open]="menuOpen()">
+
+        <span class="workspace-label">
+            {{ language() === 'EN'
+            ? 'YOUR WORKSPACE'
+            : 'VOTRE ESPACE DE TRAVAIL' }}
+        </span>
+
+        <nav class="navigation" aria-label="Portal navigation">
+
+            @for (item of navigationItems(); track item.path) {
+
+                <a
+                        [routerLink]="item.path"
+                        routerLinkActive="active"
+                        ariaCurrentWhenActive="page"
+                        [routerLinkActiveOptions]="{ exact: true }"
+                        (click)="closeMenu()">
+
+                    {{ language() === 'EN'
+                    ? item.label
+                    : item.labelFr }}
+
+                </a>
+
+            }
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <button
+                    type="button"
+                    class="sign-out"
+                    (click)="logout()">
+
+                {{ language() === 'EN'
+                ? 'Sign Out'
+                : 'Se déconnecter' }}
+
+            </button>
+
+            @if (logoutError()) {
+                <p class="logout-error" role="alert">
+                    {{ logoutError() }}
+                </p>
+            }
+
+        </div>
+
+    </aside>
+
+    <main class="portal-content">
+        <router-outlet />
+    </main>
+
+</div>

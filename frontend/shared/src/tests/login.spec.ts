@@ -1,18 +1,31 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { FirebaseError } from 'firebase/app';
 
 import { Login } from '../lib/auth/login/login';
 import { AuthService } from '../lib/auth/auth';
+import { AuthorizationService } from '../lib/auth/authorization.service';
+import { Role } from '../lib/auth/role';
 
 describe('Login', () => {
     let component: Login;
     let fixture: ComponentFixture<Login>;
     let router: Router;
+    let route: ActivatedRoute;
 
     const mockAuthService = {
-        login: vi.fn()
+        user: signal(null),
+        isAuthReady: signal(true),
+        login: vi.fn(),
+        logout: vi.fn().mockResolvedValue(undefined),
+        getCurrentUser: vi.fn()
+    };
+    const mockAuthorizationService = {
+        clear: vi.fn(),
+        hasAnyRole: vi.fn(),
+        loadCurrentUser: vi.fn()
     };
 
     beforeEach(async () => {
@@ -21,10 +34,22 @@ describe('Login', () => {
         await TestBed.configureTestingModule({
             imports: [Login],
             providers: [
-                provideRouter([]),
+                provideRouter([
+                    {
+                        path: 'customer-portal',
+                        data: { roles: [Role.CUSTOMER] },
+                        children: [{ path: 'booking', component: Login }]
+                    },
+                    { path: 'employee-portal', component: Login, data: { roles: [Role.EMPLOYEE] } },
+                    { path: 'owner-portal', component: Login, data: { roles: [Role.OWNER] } }
+                ]),
                 {
                     provide: AuthService,
                     useValue: mockAuthService
+                },
+                {
+                    provide: AuthorizationService,
+                    useValue: mockAuthorizationService
                 }
             ]
         }).compileComponents();
@@ -32,12 +57,16 @@ describe('Login', () => {
         fixture = TestBed.createComponent(Login);
         component = fixture.componentInstance;
         router = TestBed.inject(Router);
+        route = TestBed.inject(ActivatedRoute);
+        route.snapshot.data = { portalType: 'CUSTOMER' };
 
         fixture.detectChanges();
     });
 
     it('should create', () => {
         expect(component).toBeTruthy();
+        expect(fixture.nativeElement.querySelector('lib-public-navbar')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.login-page + lib-public-footer')).not.toBeNull();
     });
 
     it('should toggle password visibility', () => {
@@ -50,21 +79,47 @@ describe('Login', () => {
         expect(component.showPassword).toBe(false);
     });
 
-    it('should redirect to home after successful login', async () => {
-        // Arrange
-        component.email = 'customer@example.com';
-        component.password = 'password123';
-
+    it.each([
+        { role: Role.CUSTOMER, portalType: 'CUSTOMER', destination: '/customer-portal' },
+        { role: Role.EMPLOYEE, portalType: 'STAFF', destination: '/employee-portal' },
+        { role: Role.OWNER, portalType: 'STAFF', destination: '/owner-portal' }
+    ])('should redirect a signed-in $role to $destination', async ({ role, portalType, destination }) => {
+        route.snapshot.data = { portalType };
         mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role });
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
-        const navigate = vi.spyOn(router, 'navigate')
-            .mockResolvedValue(true);
-
-        // Act
         await component.login();
 
-        // Assert
-        expect(navigate).toHaveBeenCalledWith(['/']);
+        expect(navigate).toHaveBeenCalledWith(destination);
+    });
+
+    it('should return to the requested portal page when the role permits it', async () => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.CUSTOMER });
+        mockAuthorizationService.hasAnyRole.mockReturnValue(true);
+        const params = route.snapshot.queryParamMap;
+        vi.spyOn(params, 'get').mockReturnValue('/customer-portal/booking?date=today');
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await component.login();
+
+        expect(mockAuthorizationService.hasAnyRole).toHaveBeenCalledWith([Role.CUSTOMER]);
+        expect(navigate.mock.calls[0][0].toString()).toBe('/customer-portal/booking?date=today');
+    });
+
+    it('should sign out a customer who signs in through the staff app', async () => {
+        route.snapshot.data = { portalType: 'STAFF' };
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.CUSTOMER });
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await component.login();
+
+        expect(mockAuthService.logout).toHaveBeenCalled();
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.errorMessage()).toContain('This account cannot access this portal.');
     });
 
     it('should display an error for invalid credentials', async () => {
@@ -93,5 +148,28 @@ describe('Login', () => {
 
         // Assert
         expect(component.isLoading()).toBe(false);
+    });
+    it.each([
+        ['auth/too-many-requests', 'Too many login attempts'],
+        ['auth/network-request-failed', 'Network error'],
+        ['auth/internal-error', 'Unable to sign in']
+    ])('displays %s failures and a pending sign-in', async (code, message) => {
+        component.isLoading.set(true);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.spinner')).toBeTruthy();
+        component.isLoading.set(false);
+        mockAuthService.login.mockRejectedValue(new FirebaseError(code, 'test'));
+        await component.login();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(message);
+    });
+
+    it('denies a verified customer when the portal route is unavailable', async () => {
+        router.resetConfig([]);
+        mockAuthService.login.mockResolvedValue({uid: '123'});
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({firebaseUid: '123', role: Role.CUSTOMER});
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        await component.login();
+        expect(navigate).toHaveBeenCalledWith('/access-denied');
     });
 });

@@ -1,9 +1,92 @@
 import { Routes } from '@angular/router';
-import { Login } from 'shared';
+
+import {
+    Login,
+    AccessDenied,
+    EmptyWorkspace,
+    PortalLayout,
+    Role,
+    roleGuard
+} from 'shared';
 
 export const routes: Routes = [
     {
+        path: '',
+        redirectTo: 'login',
+        pathMatch: 'full'
+    },
+    {
         path: 'login',
-        component: Login
+        component: Login,
+        data: {
+            portalType: 'STAFF',
+            publicHomeUrl: 'http://localhost:4200'
+        }
+    },
+    {
+        path: 'access-denied',
+        component: AccessDenied
+    },
+    {
+        path: 'employee-portal',
+        component: PortalLayout,
+        canActivate: [roleGuard],
+        canActivateChild: [roleGuard],
+        data: {
+            roles: [Role.EMPLOYEE]
+        },
+        children: [
+            {
+                path: '',
+                component: EmptyWorkspace,
+                data: { roles: [Role.EMPLOYEE] }
+            },
+            {
+                path: 'schedule',
+                component: EmptyWorkspace,
+                data: { roles: [Role.EMPLOYEE] }
+            },
+            {
+                path: 'appointments',
+                component: EmptyWorkspace,
+                data: { roles: [Role.EMPLOYEE] }
+            }
+        ]
+    },
+    {
+        path: 'owner-portal',
+        component: PortalLayout,
+        canActivate: [roleGuard],
+        canActivateChild: [roleGuard],
+        data: {
+            roles: [Role.OWNER]
+        },
+        children: [
+            {
+                path: '',
+                component: EmptyWorkspace,
+                data: { roles: [Role.OWNER] }
+            },
+            {
+                path: 'appointments',
+                component: EmptyWorkspace,
+                data: { roles: [Role.OWNER] }
+            },
+            {
+                path: 'employees',
+                component: EmptyWorkspace,
+                data: { roles: [Role.OWNER] }
+            },
+            {
+                path: 'services',
+                component: EmptyWorkspace,
+                data: { roles: [Role.OWNER] }
+            },
+            {
+                path: 'reports',
+                component: EmptyWorkspace,
+                data: { roles: [Role.OWNER] }
+            }
+        ]
     }
 ];

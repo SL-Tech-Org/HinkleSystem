@@ -1,0 +1,200 @@
+<header class="public-navbar">
+
+    <!-- Mobile navigation -->
+    <button
+        type="button"
+        class="menu-toggle"
+        aria-label="Toggle navigation"
+        aria-controls="public-navigation"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu()">
+        ☰
+    </button>
+
+    <!-- Kimber logo -->
+    @if (publicHomeUrl) {
+        <a class="brand" [href]="publicHomeUrl">
+            <img
+                src="/images/LogoForLightBg.svg"
+                alt="Lave-Auto Kimber"
+            />
+        </a>
+    } @else {
+        <a class="brand" routerLink="/">
+            <img
+                src="/images/LogoForLightBg.svg"
+                alt="Lave-Auto Kimber"
+            />
+        </a>
+    }
+
+    <!-- Public navigation -->
+    <nav
+        id="public-navigation"
+        class="navigation"
+        [class.open]="menuOpen()"
+        aria-label="Main navigation">
+
+        @for (item of navigation; track item.path) {
+
+            @if (publicHomeUrl && item.path === '/') {
+
+                <a [href]="publicHomeUrl">
+                    {{ language() === 'EN'
+                        ? item.label : item.labelFr }}
+                </a>
+
+            } @else if (hasRoute(item.path) && !publicHomeUrl) {
+
+                <a
+                    [routerLink]="item.path"
+                    routerLinkActive="active"
+                    ariaCurrentWhenActive="page"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    (click)="closeMenu()">
+
+                    {{ language() === 'EN'
+                        ? item.label : item.labelFr }}
+                </a>
+
+            } @else {
+
+                <span class="unavailable" aria-disabled="true">
+                    {{ language() === 'EN'
+                        ? item.label : item.labelFr }}
+                </span>
+
+            }
+        }
+
+    </nav>
+
+    <div class="header-actions">
+
+        <!-- Language selector -->
+        <div class="language-selector">
+
+            <button
+                type="button"
+                [class.selected]="language() === 'FR'"
+                [attr.aria-pressed]="language() === 'FR'"
+                (click)="setLanguage('FR')">
+                FR
+            </button>
+
+            <button
+                type="button"
+                [class.selected]="language() === 'EN'"
+                [attr.aria-pressed]="language() === 'EN'"
+                (click)="setLanguage('EN')">
+                EN
+            </button>
+
+        </div>
+
+        <!-- Authentication actions -->
+        @if (isAuthReady()) {
+
+            @if (user(); as currentUser) {
+
+                <div class="account-container">
+
+                    <button
+                        type="button"
+                        class="account-button"
+                        aria-label="Account options"
+                        [attr.aria-expanded]="accountOpen()"
+                        (click)="toggleAccount()">
+
+                        <span class="avatar">
+                            {{ currentUser.email?.charAt(0)?.toUpperCase() || 'U' }}
+                        </span>
+
+                        <span class="account-label">
+                            {{ language() === 'EN'
+                                ? 'My account' : 'Mon compte' }}
+                        </span>
+
+                    </button>
+
+                    @if (accountOpen()) {
+
+                        <div class="account-dropdown">
+
+                            <p class="account-email">
+                                {{ currentUser.email }}
+                            </p>
+
+                            <button
+                                type="button"
+                                class="portal-button"
+                                (click)="openAccount()">
+
+                                {{ language() === 'EN'
+                                    ? 'Open my portal'
+                                    : 'Ouvrir mon portail' }}
+
+                            </button>
+
+                            <button
+                                type="button"
+                                class="logout-button"
+                                (click)="logout()">
+
+                                {{ language() === 'EN'
+                                    ? 'Sign out'
+                                    : 'Se déconnecter' }}
+
+                            </button>
+
+                            @if (logoutError()) {
+                                <p role="alert">
+                                    {{ logoutError() }}
+                                </p>
+                            }
+
+                        </div>
+
+                    }
+
+                </div>
+
+            } @else {
+
+                <div class="auth-actions">
+
+                    <a routerLink="/login" class="login-button">
+                        {{ language() === 'EN'
+                            ? 'Sign in' : 'Connexion' }}
+                    </a>
+
+                    @if (hasRoute('/register') && !publicHomeUrl) {
+
+                        <a routerLink="/register" class="register-button">
+                            {{ language() === 'EN'
+                                ? 'Sign up' : 'Inscription' }}
+                        </a>
+
+                    } @else {
+
+                        <button
+                            type="button"
+                            class="register-button"
+                            disabled>
+
+                            {{ language() === 'EN'
+                                ? 'Sign up' : 'Inscription' }}
+
+                        </button>
+
+                    }
+
+                </div>
+
+            }
+
+        }
+
+    </div>
+
+</header>

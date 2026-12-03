@@ -1,0 +1,258 @@
+:host {
+    display: block;
+
+    --navy: #002147;
+    --white: #ffffff;
+    --text: #101216;
+    --muted: #666b74;
+    --border: #dde0e5;
+
+    font-family: Inter, Arial, Helvetica, sans-serif;
+    color: var(--text);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* Header */
+
+.portal-header {
+    height: 104px;
+    display: flex;
+    align-items: center;
+    gap: 86px;
+    padding: 0 36px;
+    background: var(--white);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.brand img {
+    display: block;
+    width: 163px;
+    height: 48px;
+}
+
+.portal-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 56px;
+    margin-left: auto;
+}
+
+.language-selector {
+    display: flex;
+    gap: 20px;
+}
+
+.language-selector button {
+    border: none;
+    background: none;
+    padding: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.language-selector button.selected {
+    color: var(--navy);
+}
+
+.business-name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Portal structure */
+
+.portal-body {
+    display: flex;
+    min-height: calc(100vh - 104px);
+}
+
+/* Sidebar */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 249px;
+    flex-shrink: 0;
+    background: var(--navy);
+    color: var(--white);
+    padding: 32px 16px;
+}
+
+.workspace-label {
+    margin: 0 12px 28px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.navigation a {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    padding: 14px;
+    border-radius: 4px;
+
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--white);
+
+    transition: background-color 0.2s;
+}
+
+.navigation a:hover,
+.navigation a.active {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+/* Sign out */
+
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 32px;
+}
+
+.sign-out {
+    border: none;
+    background: transparent;
+    padding: 14px;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.sign-out:hover {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+.logout-error {
+    padding: 0 14px;
+    font-size: 13px;
+    color: #fecaca;
+}
+
+/* Empty workspace */
+
+.portal-content {
+    flex: 1;
+    min-width: 0;
+    padding: 50px 56px;
+    background: var(--white);
+}
+
+/* Accessibility */
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #729ddd;
+    outline-offset: 3px;
+}
+
+.menu-toggle {
+    display: none;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+
+    .portal-header {
+        gap: 24px;
+        padding: 0 24px;
+    }
+
+    .header-actions {
+        gap: 20px;
+    }
+
+    .business-name {
+        display: none;
+    }
+
+    .portal-content {
+        padding: 32px;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .portal-header {
+        height: 80px;
+        gap: 12px;
+        padding: 0 16px;
+    }
+
+    .brand img {
+        width: 122.25px;
+        height: 36px;
+    }
+
+    .portal-title {
+        display: none;
+    }
+
+    .menu-toggle {
+        display: block;
+        background: transparent;
+        border: none;
+        color: var(--navy);
+        font-size: 24px;
+        cursor: pointer;
+    }
+
+    .language-selector {
+        gap: 6px;
+    }
+
+    .portal-body {
+        min-height: calc(100vh - 80px);
+    }
+
+    .sidebar {
+        display: none;
+    }
+
+    .sidebar.open {
+        display: flex;
+        position: fixed;
+        top: 80px;
+        left: 0;
+        bottom: 0;
+        width: 249px;
+        max-width: 85vw;
+        z-index: 100;
+        overflow-y: auto;
+    }
+
+    .portal-content {
+        padding: 24px 16px;
+    }
+}
