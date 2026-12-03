@@ -24,6 +24,7 @@
     "@angular/router": "^21.2.26",
     "firebase": "^13.4.0",
     "rxjs": "~7.8.0",
+    "shared": "^0.2.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
