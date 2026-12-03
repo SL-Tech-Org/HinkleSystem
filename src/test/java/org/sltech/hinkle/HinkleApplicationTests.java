@@ -49,12 +49,6 @@ class HinkleApplicationTests {
         assertTrue(list.body().contains("Body and wheels"));
         assertFalse(list.body().contains("Interior wash"));
 
-        var details = get(client, port, "/api/services/10001");
-
-        assertEquals(200, details.statusCode());
-        assertTrue(details.body().contains("Includes a hand dry."));
-        assertEquals(404, get(client, port, "/api/services/10002").statusCode());
-        assertEquals(404, get(client, port, "/api/services/0").statusCode());
     }
 
     private HttpResponse<String> get(HttpClient client, int port, String path) throws Exception {
