@@ -71,7 +71,7 @@ The table describes the configured role gates, not a claim that every business c
 | PATCH `/api/appointments/*/status` | Employee, Owner |
 | PUT `/api/appointments/*/employees` | Owner |
 | GET `/api/appointments/availability`, `/api/appointments`, `/api/appointments/*` | Customer, Employee, Owner |
-| POST `/api/appointments` | Customer |
+| POST `/api/appointments` | Customer (own booking), Employee and Owner (on behalf of a customer); service-level checks required |
 | PUT or DELETE `/api/appointments/*` | Customer, Employee, Owner, subject to business rules |
 
 Resource ownership is not established by these matchers. Before implementing or exposing business controllers, enforce customer ownership, employee assignment restrictions and operation-specific authorization using the verified identity. In particular, review appointment modification/cancellation and staff access to vehicle records. Review broad domain matchers whenever a new operation is added. Registration must securely provision the Customer role before accessing Customer-only endpoints; clients must never choose privileged roles.
@@ -95,6 +95,8 @@ ownershipAuthorization.requireCustomerOwnership(record.getCustomerFirebaseUid())
 
 For new records, derive ownership from `requireCustomerUid()` (or resolve the customer's database ID from that UID). Never trust a UID/customer ID in a URL, form or request body to establish ownership. Do not allow general update DTOs to change the owner or re-parent records to another customer's resources. Prefer owner-scoped repository queries and transactional writes; ensure every related resource (such as a vehicle selected when booking) belongs to the same authenticated customer. For `/api/customers/me`, resolve the record using the authenticated UID, not a client-supplied identity. Return 403 for forbidden access or 404 for owner-scoped missing records; unauthenticated HTTP requests remain 401 at the security boundary.
 
+For appointment creation specifically, all three authenticated roles pass the endpoint role gate. A Customer may book only for themselves: resolve the customer from the verified Firebase UID, reject a conflicting customer identifier, and validate that the selected vehicle belongs to that customer. An Employee or Owner may create an appointment on behalf of an existing customer under the approved staff authorization rules. Resolve and validate the target customer and vehicle on the server; the appointment belongs to that customer, not the staff member creating it. Do not apply the customer-only `OwnershipAuthorization` helper to staff as though they were customers, and do not let staff permissions bypass customer isolation. The future appointment service must enforce these checks before persistence; the current role-gate tests do not establish them. Add integration tests for customer self-booking, rejected cross-customer bookings, permitted staff bookings on behalf of customers, and invalid or mismatched customer/vehicle IDs.
+
 Before exposing each private business endpoint, test two distinct customer identities: own-record operations succeed, cross-customer reads/updates/deletes fail, listings contain only own records, and rejected writes leave persisted data unchanged. `OwnershipAuthorizationTest` verifies the reusable component, not the future repository/controller integration. Existing role gates alone are not sufficient. Do not expose a new private controller until those checks are integrated and tested.
 
 ### Frontend
@@ -113,10 +115,10 @@ Shared authentication code is in `frontend/shared/src/lib/auth/` and shared layo
 
 | Application | Local origin | Portal |
 | --- | --- | --- |
-| Customer | http://localhost:4200 | `/customer-portal` |
+| Customer | http://localhost:4200 | `/` (public website; authenticated account menu) |
 | Staff | http://localhost:4201 | `/employee-portal` and `/owner-portal` |
 
-The two local origins have separate Firebase browser sessions. Use the appropriate sign-in page; do not transfer tokens in URLs. The portal workspaces are foundations for future business functionality.
+The two local origins have separate Firebase browser sessions. Use the appropriate sign-in page; do not transfer tokens in URLs. Customers return to the public homepage after verified sign-in; their account menu offers sign out only. Legacy customer routes remain guarded and use the public layout until customer business pages are implemented. Employee and Owner dashboards retain the blue sidebar, with only Dashboard and Sign out visible until the corresponding business pages are implemented. Hidden staff routes remain guarded; hiding links is not an authorization mechanism.
 
 ## Local setup
 

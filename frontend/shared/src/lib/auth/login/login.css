@@ -32,18 +32,12 @@
 .visual-content {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-end;
     padding: 48px;
     width: 100%;
     color: white;
     position: relative;
     z-index: 2;
-}
-
-.visual-logo {
-    width: 180px;
-    max-width: 100%;
-    align-self: flex-start;
 }
 
 .visual-text h2 {

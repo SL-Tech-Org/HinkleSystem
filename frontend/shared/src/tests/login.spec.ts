@@ -38,12 +38,9 @@ describe('Login', () => {
             imports: [Login],
             providers: [
                 provideRouter([
-                    {
-                        path: 'customer-portal',
-                        data: { roles: [Role.CUSTOMER] },
-                        children: [{ path: 'booking', component: Login }]
-                    },
-                    { path: 'employee-portal', component: Login, data: { roles: [Role.EMPLOYEE] } },
+                    { path: '', component: Login },
+                    { path: 'customer-portal', data: { roles: [Role.CUSTOMER] }, children: [{ path: 'booking', component: Login }] },
+                    { path: 'employee-portal', component: Login, data: { roles: [Role.EMPLOYEE] }, children: [{ path: 'schedule', component: Login }] },
                     { path: 'owner-portal', component: Login, data: { roles: [Role.OWNER] } }
                 ]),
                 {
@@ -70,6 +67,7 @@ describe('Login', () => {
         expect(component).toBeTruthy();
         expect(fixture.nativeElement.querySelector('lib-public-navbar')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('.login-page + lib-public-footer')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.visual-logo')).toBeNull();
     });
 
     it('should toggle password visibility', () => {
@@ -84,7 +82,7 @@ describe('Login', () => {
     });
 
     it.each([
-        { role: Role.CUSTOMER, portalType: 'CUSTOMER', destination: '/customer-portal' },
+        { role: Role.CUSTOMER, portalType: 'CUSTOMER', destination: '/' },
         { role: Role.EMPLOYEE, portalType: 'STAFF', destination: '/employee-portal' },
         { role: Role.OWNER, portalType: 'STAFF', destination: '/owner-portal' }
     ])('should redirect a signed-in $role to $destination', async ({ role, portalType, destination }) => {
@@ -99,18 +97,25 @@ describe('Login', () => {
         expect(component.isLoading()).toBe(false);
     });
 
-    it('should return to the requested portal page when the role permits it', async () => {
+    it('returns a staff member to a permitted requested page', async () => {
+        route.snapshot.data = { portalType: 'STAFF' };
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.EMPLOYEE });
+        mockAuthorizationService.hasAnyRole.mockReturnValue(true);
+        vi.spyOn(route.snapshot.queryParamMap, 'get').mockReturnValue('/employee-portal/schedule?date=today');
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        await component.login();
+        expect(mockAuthorizationService.hasAnyRole).toHaveBeenCalledWith([Role.EMPLOYEE]);
+        expect(navigate.mock.calls[0][0].toString()).toBe('/employee-portal/schedule?date=today');
+    });
+
+    it('returns customers to the public homepage even from a legacy protected URL', async () => {
         mockAuthService.login.mockResolvedValue({ uid: '123' });
         mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.CUSTOMER });
-        mockAuthorizationService.hasAnyRole.mockReturnValue(true);
-        const params = route.snapshot.queryParamMap;
-        vi.spyOn(params, 'get').mockReturnValue('/customer-portal/booking?date=today');
+        vi.spyOn(route.snapshot.queryParamMap, 'get').mockReturnValue('/customer-portal/booking');
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-
         await component.login();
-
-        expect(mockAuthorizationService.hasAnyRole).toHaveBeenCalledWith([Role.CUSTOMER]);
-        expect(navigate.mock.calls[0][0].toString()).toBe('/customer-portal/booking?date=today');
+        expect(navigate).toHaveBeenCalledWith('/');
     });
 
     it('should sign out a customer who signs in through the staff app', async () => {
@@ -156,10 +161,11 @@ describe('Login', () => {
         expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(message);
     });
 
-    it('denies a verified customer when the portal route is unavailable', async () => {
+    it('denies a verified employee when the staff dashboard route is unavailable', async () => {
+        route.snapshot.data = { portalType: 'STAFF' };
         router.resetConfig([]);
         mockAuthService.login.mockResolvedValue({uid: '123'});
-        mockAuthorizationService.loadCurrentUser.mockResolvedValue({firebaseUid: '123', role: Role.CUSTOMER});
+        mockAuthorizationService.loadCurrentUser.mockResolvedValue({firebaseUid: '123', role: Role.EMPLOYEE});
         const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         await component.login();
         expect(navigate).toHaveBeenCalledWith('/access-denied');

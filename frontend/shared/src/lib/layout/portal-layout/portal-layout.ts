@@ -28,89 +28,25 @@ export class PortalLayout {
         () => this.authorizationService.user()?.role
     );
 
-    readonly portalTitle = computed(() => {
+    readonly dashboardPath = computed(() => {
         switch (this.role()) {
-            case Role.CUSTOMER:
-                return 'CUSTOMER PORTAL';
-
             case Role.EMPLOYEE:
-                return 'EMPLOYEE PORTAL';
-
+                return '/employee-portal';
             case Role.OWNER:
-                return 'OWNER PORTAL';
-
+                return '/owner-portal';
             default:
-                return '';
+                return '/';
         }
     });
 
     readonly navigationItems = computed<NavigationItem[]>(() => {
-
-        switch (this.role()) {
-
-            case Role.CUSTOMER:
-                return [
-                    {
-                        label: 'Home',
-                        path: '/'
-                    },
-                    {
-                        label: 'My Appointments',
-                        path: '/customer-portal'
-                    },
-                    {
-                        label: 'Book an Appointment',
-                        path: '/customer-portal/booking'
-                    }
-                ];
-
-            case Role.EMPLOYEE:
-                return [
-                    {
-                        label: 'Dashboard',
-                        path: '/employee-portal'
-                    },
-                    {
-                        label: 'Work Schedule',
-                        path: '/employee-portal/schedule'
-                    },
-                    {
-                        label: 'Appointments',
-                        path: '/employee-portal/appointments'
-                    }
-                ];
-
-            case Role.OWNER:
-                return [
-                    {
-                        label: 'Dashboard',
-                        path: '/owner-portal'
-                    },
-                    {
-                        label: 'Appointments',
-                        path: '/owner-portal/appointments'
-                    },
-                    {
-                        label: 'Work Schedule',
-                        path: '/employee-portal/schedule'
-                    },
-                    {
-                        label: 'Employees',
-                        path: '/owner-portal/employees'
-                    },
-                    {
-                        label: 'Services',
-                        path: '/owner-portal/services'
-                    },
-                    {
-                        label: 'Reports',
-                        path: '/owner-portal/reports'
-                    }
-                ];
-
-            default:
-                return [];
+        const role = this.role();
+        if (role !== Role.EMPLOYEE && role !== Role.OWNER) {
+            return [];
         }
+
+        // Add business navigation only when its page is implemented.
+        return [{ label: 'Dashboard', path: this.dashboardPath() }];
     });
 
     toggleMenu(): void {

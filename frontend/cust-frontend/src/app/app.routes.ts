@@ -3,8 +3,6 @@ import { Routes } from '@angular/router';
 import {
     Login,
     AccessDenied,
-    EmptyWorkspace,
-    PortalLayout,
     Role,
     roleGuard
 } from 'shared';
@@ -29,7 +27,7 @@ export const routes: Routes = [
     },
     {
         path: 'customer-portal',
-        component: PortalLayout,
+        // Protected compatibility routes; customers use the public layout.
         canActivate: [roleGuard],
         canActivateChild: [roleGuard],
         data: {
@@ -38,12 +36,12 @@ export const routes: Routes = [
         children: [
             {
                 path: '',
-                component: EmptyWorkspace,
+                component: Home,
                 data: { roles: [Role.CUSTOMER] }
             },
             {
                 path: 'booking',
-                component: EmptyWorkspace,
+                component: Home,
                 data: { roles: [Role.CUSTOMER] }
             }
         ]

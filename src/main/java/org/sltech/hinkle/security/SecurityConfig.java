@@ -138,10 +138,14 @@ public class SecurityConfig {
                                 "OWNER"
                         )
 
-                        // Customer appointment booking
+                        // Appointment creation: customers for themselves; staff on behalf of customers
                         .requestMatchers(HttpMethod.POST,
                                 "/api/appointments"
-                        ).hasRole("CUSTOMER")
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
 
                         // Appointment modification
                         .requestMatchers(HttpMethod.PUT,

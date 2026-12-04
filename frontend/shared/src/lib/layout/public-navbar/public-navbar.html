@@ -62,12 +62,6 @@
 
     <div class="header-actions">
 
-        <!-- Language selector -->
-        <div class="language-selector" role="group" aria-label="Language selection (coming soon)" title="Language selection coming soon">
-            <button type="button" class="selected" aria-pressed="true" disabled>EN</button>
-            <button type="button" aria-pressed="false" disabled>FR</button>
-        </div>
-
         <!-- Authentication actions -->
         @if (isAuthReady()) {
 
@@ -95,19 +89,6 @@
                     @if (accountOpen()) {
 
                         <div class="account-dropdown">
-
-                            <p class="account-email">
-                                {{ currentUser.email }}
-                            </p>
-
-                            <button
-                                type="button"
-                                class="portal-button"
-                                (click)="openAccount()">
-
-                                Open my portal
-
-                            </button>
 
                             <button
                                 type="button"

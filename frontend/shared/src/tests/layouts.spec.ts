@@ -43,9 +43,7 @@ describe('public and portal layouts', () => {
         nav.componentInstance.toggleMenu();
         nav.detectChanges();
         expect(nav.nativeElement.textContent).toContain('Home');
-        const languageButtons = nav.nativeElement.querySelectorAll('.language-selector button');
-        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).textContent?.trim())).toEqual(['EN', 'FR']);
-        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).disabled)).toEqual([true, true]);
+        expect(nav.nativeElement.querySelector('.language-selector')).toBeNull();
         if (staff) {
             nav.componentInstance.closeMenu();
         } else {
@@ -73,7 +71,7 @@ describe('public and portal layouts', () => {
         expect(footer.nativeElement.querySelector('.legal-links')).toBeNull();
     });
 
-    it('resolves the account destination and handles logout retries', async () => {
+    it('shows only sign out in the public account menu and handles logout retries', async () => {
         const fixture = TestBed.createComponent(PublicNavbar);
         const nav = fixture.componentInstance;
         const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -81,28 +79,18 @@ describe('public and portal layouts', () => {
         fixture.detectChanges();
         fixture.nativeElement.querySelector('.account-button').click();
         fixture.detectChanges();
-        expect(fixture.nativeElement.textContent).toContain('Open my portal');
+        const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.account-dropdown button'), button => button.textContent?.trim());
+        expect(buttons).toEqual(['Sign out']);
+        expect(fixture.nativeElement.querySelector('.portal-button')).toBeNull();
         auth.logout.mockRejectedValueOnce(new Error('offline'));
         fixture.nativeElement.querySelector('.logout-button').click();
         await fixture.whenStable();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Unable to sign out');
-        for (const [user, destination] of [[null, '/login'], [{role:Role.CUSTOMER}, '/customer-portal']] as const) {
-            authorization.loadCurrentUser.mockResolvedValueOnce(user);
-            if (!nav.accountOpen()) {
-                fixture.nativeElement.querySelector('.account-button').click();
-                fixture.detectChanges();
-            }
-            fixture.nativeElement.querySelector('.portal-button').click();
-            await fixture.whenStable();
-            fixture.detectChanges();
-            expect(navigate).toHaveBeenLastCalledWith([destination]);
-        }
-        authorization.loadCurrentUser.mockRejectedValueOnce(new Error('denied'));
-        await nav.openAccount();
-        expect(navigate).toHaveBeenLastCalledWith(['/access-denied']);
+        expect(nav.accountOpen()).toBe(true);
         await nav.logout();
         expect(authorization.clear).toHaveBeenCalledOnce();
+        expect(nav.accountOpen()).toBe(false);
         expect(navigate).toHaveBeenLastCalledWith(['/']);
     });
 
@@ -111,20 +99,23 @@ describe('public and portal layouts', () => {
         const portal = fixture.componentInstance;
         const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
         fixture.detectChanges();
-        expect(portal.portalTitle()).toBe('');
         expect(portal.navigationItems()).toEqual([]);
-        for (const [value, title, path] of [
-            [Role.CUSTOMER, 'CUSTOMER PORTAL', '/customer-portal/booking'],
-            [Role.EMPLOYEE, 'EMPLOYEE PORTAL', '/employee-portal/schedule'],
-            [Role.OWNER, 'OWNER PORTAL', '/owner-portal/reports']
+        role.set({role: Role.CUSTOMER});
+        fixture.detectChanges();
+        expect(portal.navigationItems()).toEqual([]);
+        for (const [value, path] of [
+            [Role.EMPLOYEE, '/employee-portal'],
+            [Role.OWNER, '/owner-portal']
         ] as const) {
             role.set({role:value});
             fixture.detectChanges();
-            expect(fixture.nativeElement.textContent).toContain(title);
-            expect(portal.navigationItems().some(item => item.path === path)).toBe(true);
+            expect(portal.navigationItems()).toEqual([{label: 'Dashboard', path}]);
+            expect(fixture.nativeElement.querySelector('.portal-title')).toBeNull();
+            expect(fixture.nativeElement.querySelector('.brand').getAttribute('href')).toBe(path);
+            const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar nav a'), link => link.textContent?.trim());
+            expect(links).toEqual(['Dashboard']);
         }
-        const languageButtons = fixture.nativeElement.querySelectorAll('.language-selector button');
-        expect(Array.from(languageButtons, (button: unknown) => (button as HTMLButtonElement).disabled)).toEqual([true, true]);
+        expect(fixture.nativeElement.querySelector('.language-selector')).toBeNull();
         portal.toggleMenu();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.sidebar.open')).toBeTruthy();

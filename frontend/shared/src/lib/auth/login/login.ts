@@ -110,6 +110,11 @@ export class Login {
     }
 
     private portalDestination(role: Role): string | UrlTree {
+        // Customers use the public website, not a separate portal layout.
+        if (role === Role.CUSTOMER) {
+            return '/';
+        }
+
         const portalPath = portalPaths[role];
         if (!portalPath || !this.router.config.some(route => route.path === portalPath)) {
             return '/access-denied';

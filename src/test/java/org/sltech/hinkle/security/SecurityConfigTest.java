@@ -149,8 +149,8 @@ class SecurityConfigTest {
                 // Appointment booking
                 Arguments.of("POST", "/api/appointments", null, 401),
                 Arguments.of("POST", "/api/appointments", "CUSTOMER", 200),
-                Arguments.of("POST", "/api/appointments", "EMPLOYEE", 403),
-                Arguments.of("POST", "/api/appointments", "OWNER", 403),
+                Arguments.of("POST", "/api/appointments", "EMPLOYEE", 200),
+                Arguments.of("POST", "/api/appointments", "OWNER", 200),
 
                 // Appointment viewing
                 Arguments.of("GET", "/api/appointments", "CUSTOMER", 200),

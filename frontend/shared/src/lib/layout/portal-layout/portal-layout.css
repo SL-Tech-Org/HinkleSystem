@@ -38,45 +38,6 @@
     height: 48px;
 }
 
-.portal-title {
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 56px;
-    margin-left: auto;
-}
-
-.language-selector {
-    display: flex;
-    gap: 20px;
-}
-
-.language-selector button {
-    border: none;
-    background: none;
-    padding: 6px;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--muted);
-    cursor: pointer;
-}
-
-.language-selector button.selected {
-    color: var(--navy);
-}
-
-.business-name {
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-}
-
 /* Portal structure */
 
 .portal-body {
@@ -189,14 +150,6 @@ a:focus-visible {
         padding: 0 24px;
     }
 
-    .header-actions {
-        gap: 20px;
-    }
-
-    .business-name {
-        display: none;
-    }
-
     .portal-content {
         padding: 32px;
     }
@@ -215,10 +168,6 @@ a:focus-visible {
         height: 36px;
     }
 
-    .portal-title {
-        display: none;
-    }
-
     .menu-toggle {
         display: block;
         background: transparent;
@@ -226,10 +175,6 @@ a:focus-visible {
         color: var(--navy);
         font-size: 24px;
         cursor: pointer;
-    }
-
-    .language-selector {
-        gap: 6px;
     }
 
     .portal-body {

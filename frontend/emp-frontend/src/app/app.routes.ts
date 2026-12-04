@@ -8,6 +8,7 @@ import {
     Role,
     roleGuard
 } from 'shared';
+import { Dashboard } from './pages/dashboard/dashboard';
 
 export const routes: Routes = [
     {
@@ -38,7 +39,7 @@ export const routes: Routes = [
         children: [
             {
                 path: '',
-                component: EmptyWorkspace,
+                component: Dashboard,
                 data: { roles: [Role.EMPLOYEE] }
             },
             {
@@ -64,7 +65,7 @@ export const routes: Routes = [
         children: [
             {
                 path: '',
-                component: EmptyWorkspace,
+                component: Dashboard,
                 data: { roles: [Role.OWNER] }
             },
             {

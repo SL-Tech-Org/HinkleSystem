@@ -8,7 +8,6 @@ import {
 
 import { AuthService } from '../../auth/auth';
 import { AuthorizationService } from '../../auth/authorization.service';
-import { portalPaths } from '../../auth/role';
 
 @Component({
     selector: 'lib-public-navbar',
@@ -56,26 +55,6 @@ export class PublicNavbar {
 
     closeMenu(): void {
         this.menuOpen.set(false);
-    }
-
-    async openAccount(): Promise<void> {
-        this.accountOpen.set(false);
-        this.closeMenu();
-
-        try {
-            const user = await this.authorizationService.loadCurrentUser();
-            if (!user) {
-                await this.router.navigate(['/login']);
-                return;
-            }
-
-            const portalPath = portalPaths[user.role];
-            await this.router.navigate([
-                portalPath && this.hasRoute(portalPath) ? `/${portalPath}` : '/access-denied'
-            ]);
-        } catch {
-            await this.router.navigate(['/access-denied']);
-        }
     }
 
     async logout(): Promise<void> {

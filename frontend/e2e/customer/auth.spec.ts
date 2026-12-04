@@ -49,11 +49,13 @@ test.describe('Authentication', () => {
     test('user can log in and log out', async ({ page }) => {
         await loginAs(page, 'CUSTOMER');
 
-        await expect(page).toHaveURL('/customer-portal');
-        await expect(page.locator('lib-public-footer')).toHaveCount(0);
+        await expect(page).toHaveURL('/');
+        await expect(page.locator('lib-public-footer')).toBeVisible();
+        await expect(page.locator('lib-portal-layout')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Account options' }).click();
 
         await page.getByRole('button', {
-            name: 'Sign Out',
+            name: 'Sign out',
             exact: true
         }).click();
 

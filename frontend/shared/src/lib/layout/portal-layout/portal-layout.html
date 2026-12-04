@@ -10,29 +10,12 @@
         ☰
     </button>
 
-    <a class="brand" routerLink="/">
+    <a class="brand" [routerLink]="dashboardPath()">
         <img
                 src="/images/LogoForLightBg.svg"
                 alt="Lave-Auto Kimber"
         />
     </a>
-
-    <span class="portal-title">
-        {{ portalTitle() }}
-    </span>
-
-    <div class="header-actions">
-
-        <div class="language-selector" role="group" aria-label="Language selection (coming soon)" title="Language selection coming soon">
-            <button type="button" class="selected" aria-pressed="true" disabled>EN</button>
-            <button type="button" aria-pressed="false" disabled>FR</button>
-        </div>
-
-        <span class="business-name">
-            Lave-Auto Kimber
-        </span>
-
-    </div>
 
 </header>
 
