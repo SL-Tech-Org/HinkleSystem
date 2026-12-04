@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
@@ -217,13 +218,50 @@ describe('Login', () => {
         mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.CUSTOMER });
         vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
         component.email = '  test@example.com  ';
-        component.password = 'test-password';
+        component.password.set('test-password');
         component.rememberMe = rememberMe;
 
         await component.login();
 
         expect(mockAuthService.login).toHaveBeenCalledWith('test@example.com', 'test-password', rememberMe);
-        expect(component.password).toBe('');
+        expect(component.password()).toBe('');
+    });
+
+    it('clears the bound password and stays signed out after a 403 permission rejection', async () => {
+        mockAuthService.login.mockResolvedValue({ uid: '123' });
+        mockAuthService.getCurrentUser.mockReturnValue({ uid: '123' });
+        mockAuthorizationService.loadCurrentUser.mockRejectedValue(
+            new HttpErrorResponse({ status: 403, statusText: 'Forbidden' })
+        );
+        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+        await fixture.whenStable();
+        const email: HTMLInputElement = fixture.nativeElement.querySelector('#email');
+        const password: HTMLInputElement = fixture.nativeElement.querySelector('#password');
+        email.value = 'test@example.com';
+        email.dispatchEvent(new Event('input', { bubbles: true }));
+        password.value = 'test-password';
+        password.dispatchEvent(new Event('input', { bubbles: true }));
+        await fixture.whenStable();
+        expect(component.password()).toBe('test-password');
+
+        const submit: HTMLButtonElement = fixture.nativeElement.querySelector('button[type=submit]');
+        expect(submit.disabled).toBe(false);
+        submit.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.checkNoChanges();
+
+        expect(mockAuthService.login).toHaveBeenCalledWith('test@example.com', 'test-password', false);
+        expect(mockAuthService.logout).toHaveBeenCalled();
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.password()).toBe('');
+        expect(password.value).toBe('');
+        expect(component.isLoading()).toBe(false);
+        expect(fixture.nativeElement.querySelector('[role=alert]').textContent)
+            .toContain('Unable to verify your account permissions.');
     });
 
     it('should prevent duplicate login submissions', async () => {

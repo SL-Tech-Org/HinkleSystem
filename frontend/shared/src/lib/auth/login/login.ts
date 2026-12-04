@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, PRIMARY_OUTLET, Router, UrlTree } from '@angular/router';
@@ -21,7 +22,7 @@ export class Login {
     private readonly router = inject(Router);
 
     email = '';
-    password = '';
+    readonly password = signal('');
     showPassword = false;
     rememberMe = false;
     readonly errorMessage = signal('');
@@ -44,11 +45,11 @@ export class Login {
         try {
             await this.authService.login(
                 this.email.trim(),
-                this.password,
+                this.password(),
                 this.rememberMe
             );
 
-            this.password = '';
+            this.password.set('');
 
             const currentUser =
                 await this.authorizationService.loadCurrentUser();
@@ -140,6 +141,11 @@ export class Login {
     }
 
     private handleError(error: unknown): void {
+        if (error instanceof HttpErrorResponse && error.status === 403) {
+            this.errorMessage.set('Unable to verify your account permissions.');
+            return;
+        }
+
         if (error instanceof FirebaseError) {
             switch (error.code) {
                 case 'auth/invalid-credential':

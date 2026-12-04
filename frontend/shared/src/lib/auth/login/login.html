@@ -76,7 +76,8 @@
                                 id="password"
                                 [type]="showPassword ? 'text' : 'password'"
                                 name="password"
-                                [(ngModel)]="password"
+                                [ngModel]="password()"
+                                (ngModelChange)="password.set($event)"
                                 placeholder="Enter your password"
                                 autocomplete="current-password"
                                 required
