@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import {
     signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
     signOut,
     setPersistence,
     browserLocalPersistence,
@@ -78,4 +79,17 @@ export class AuthService {
     async waitForAuth(): Promise<void> {
         await auth.authStateReady();
     }
+
+    //MARWA CODE
+    async createUserWithEmailAndPassword(email: string,
+        password: string){
+        const credential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+    );
+
+    return credential.user;
+}
+
 }

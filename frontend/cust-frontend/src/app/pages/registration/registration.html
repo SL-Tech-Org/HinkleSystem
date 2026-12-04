@@ -1,0 +1,106 @@
+<app-navbar />
+
+<div class="register-page">
+
+    <!-- Left side: branding and photograph -->
+    <aside class="visual-panel" aria-labelledby="visual-title">
+
+        <img src="/images/loginBackgroundImage.jpg" alt="" class="background-image" />
+
+        <div class="visual-content">
+
+            <img src="/images/LogoForDarkBg.svg" alt="Lave-Auto Kimber" class="visual-logo" />
+
+            <div class="visual-text">
+                <h1 id="visual-title">
+                    A fresh start, <br />
+                    A clean car.
+                </h1>
+
+                <p>The joy of a clean car, inside and out.</p>
+            </div>
+
+            <p class="visual-tagline">CARE IN EVERY DETAIL.</p>
+
+        </div>
+
+    </aside>
+
+    <!-- Right side: registration form -->
+    <main class="form-panel">
+
+        <div class="register-container">
+
+            <div class="form-heading">
+                <p class="section-label">YOUR LAVE-AUTO KIMBER ACCOUNT</p>
+
+                <h2>Create your account</h2>
+
+                <p>Book your next car wash with ease.</p>
+            </div>
+
+            <form #registrationForm="ngForm" (ngSubmit)="registration()">
+
+                <div class="form-group">
+                    <label for="firstName">First name</label>
+                    <input id="firstName" name="firstName" type="text" [(ngModel)]="firstName" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="lastName">Last name</label>
+                    <input id="lastName" name="lastName" type="text" [(ngModel)]="lastName" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" type="email" [(ngModel)]="email" required email />
+                </div>
+
+                <div class="form-group">
+                    <label for="phoneNumber">Phone number</label>
+                    <input id="phoneNumber" name="phoneNumber" type="tel" [(ngModel)]="phoneNumber" required />
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input id="password" name="password" type="password" [(ngModel)]="password" required
+                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$" />
+                    <small>
+                        Password must contain at least 8 characters,
+                        1 uppercase letter, 1 lowercase letter, and 1 number
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm password</label>
+                    <input id="confirmPassword" name="confirmPassword" type="password" [(ngModel)]="confirmPassword"
+                        required />
+                </div>
+
+                @if (errorMessage()) {
+                <div class="error-message" role="alert">
+                    {{ errorMessage() }}
+                </div>
+                }
+
+                <button type="submit" [disabled]="registrationForm.invalid || isLoading()">
+
+                    Create account
+                </button>
+
+            </form>
+
+            <div class="login-section">
+                <p>Already have an account?</p>
+                <a routerLink="/login">Log in</a>
+            </div>
+
+        </div>
+
+        <div class="register-footer">
+            © 2026 Lave-Auto Kimber
+        </div>
+
+    </main>
+
+</div>
