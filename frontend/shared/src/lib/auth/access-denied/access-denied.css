@@ -1,0 +1,56 @@
+:host {
+    display: block;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.access-denied {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    box-sizing: border-box;
+    background: #f8fafc;
+}
+
+.error-content {
+    max-width: 480px;
+    text-align: center;
+}
+
+.error-code {
+    font-size: clamp(64px, 10vw, 96px);
+    font-weight: 700;
+    color: #052361;
+}
+
+h1 {
+    font-size: 32px;
+    color: #111418;
+    margin: 16px 0;
+}
+
+p {
+    color: #6b7280;
+    line-height: 1.6;
+    margin-bottom: 32px;
+}
+
+.home-button {
+    display: inline-block;
+    padding: 14px 28px;
+    border-radius: 5px;
+    background: #052361;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.home-button:hover {
+    background: #103a87;
+}
+
+.home-button:focus-visible {
+    outline: 2px solid #052361;
+    outline-offset: 4px;
+}

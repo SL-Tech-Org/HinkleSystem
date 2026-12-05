@@ -1,0 +1,63 @@
+
+import { test, expect } from '@playwright/test';
+import { loginAs } from '../helpers/rbac';
+
+test('Employee RBAC journey', async ({ page, isMobile }) => {
+
+    // Employee can sign in
+    await loginAs(page, 'EMPLOYEE');
+
+    await expect(page).toHaveURL(/\/employee-portal\/?$/);
+    await expect(page.getByRole('heading', { name: 'Welcome back!', exact: true })).toBeVisible();
+    await expect(page.locator('.portal-title')).toHaveCount(0);
+    if (isMobile) {
+        await page.locator('.portal-header .menu-toggle').click();
+    }
+    const sidebar = page.getByRole('navigation', { name: 'Portal navigation' });
+    await expect(sidebar.getByRole('link')).toHaveCount(1);
+    await expect(sidebar.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
+
+    // Employee can access work schedule
+    await page.goto('/employee-portal/schedule');
+
+    await expect(page).toHaveURL(
+        /\/employee-portal\/schedule\/?$/
+    );
+
+    // Employee cannot access owner reports
+    await page.goto('/owner-portal/reports');
+
+    await expect(page).toHaveURL(/\/access-denied\/?$/);
+});
+
+test('Owner RBAC journey', async ({ page, isMobile }) => {
+
+    // Owner can sign in
+    await loginAs(page, 'OWNER');
+
+    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await expect(page.getByRole('heading', { name: 'Welcome back!', exact: true })).toBeVisible();
+    await expect(page.locator('.portal-title')).toHaveCount(0);
+    if (isMobile) {
+        await page.locator('.portal-header .menu-toggle').click();
+    }
+    const sidebar = page.getByRole('navigation', { name: 'Portal navigation' });
+    await expect(sidebar.getByRole('link')).toHaveCount(1);
+    await expect(sidebar.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
+
+    // Owner can access reports
+    await page.goto('/owner-portal/reports');
+
+    await expect(page).toHaveURL(
+        /\/owner-portal\/reports\/?$/
+    );
+
+    // Owner inherits employee permissions
+    await page.goto('/employee-portal/schedule');
+
+    await expect(page).toHaveURL(
+        /\/employee-portal\/schedule\/?$/
+    );
+});
