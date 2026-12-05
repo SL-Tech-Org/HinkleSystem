@@ -39,7 +39,119 @@
                 <p>Book your next car wash with ease.</p>
             </div>
 
-            <form #registrationForm="ngForm" (ngSubmit)="registration()">
+            <form #registrationForm="ngForm" (ngSubmit)="registration(registrationForm)" novalidate>
+
+                <div class="form-group">
+                    <label for="firstName">First name</label>
+                    <input id="firstName" name="firstName" placeholder="Enter your First Name" type="text" [(ngModel)]="firstName " #firstNameCtrl="ngModel"
+                        required autocomplete="given-name" />
+                    @if (firstNameCtrl.invalid && (firstNameCtrl.touched || firstNameCtrl.dirty)) {
+                    <small class="field-error" role="alert">First name is required.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="lastName">Last name</label>
+                    <input id="lastName" name="lastName" placeholder="Enter your Last Name" type="text" [(ngModel)]="lastName" #lastNameCtrl="ngModel"
+                        required autocomplete="family-name" />
+                    @if (lastNameCtrl.invalid && (lastNameCtrl.touched || lastNameCtrl.dirty)) {
+                    <small class="field-error" role="alert">Last name is required.</small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input id="email" name="email" placeholder="Enter your email" type="email" [(ngModel)]="email" #emailCtrl="ngModel" required email
+                        autocomplete="email" pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$" />
+                    @if (emailCtrl.invalid && (emailCtrl.touched || emailCtrl.dirty)) {
+                    <small class="field-error" role="alert">
+                        {{ emailCtrl.errors?.['required'] ? 'Email is required.' : 'Please enter a valid email address.'
+                        }}
+                    </small>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label for="phoneNumber">Phone number</label>
+                    <input id="phoneNumber" name="phoneNumber" placeholder="Enter your phone number" type="tel" [(ngModel)]="phoneNumber" #phoneCtrl="ngModel"
+                        required autocomplete="tel" pattern="^[0-9 ().+-]{10,11}$" />
+                    @if (phoneCtrl.invalid && (phoneCtrl.touched || phoneCtrl.dirty)) {
+                    <small class="field-error" role="alert">
+                        {{ phoneCtrl.errors?.['required'] ? 'Phone number is required.' : 'Please enter a valid phonenumber (at least 10 digits).' }}
+                    </small>
+                    }
+                </div>
+
+                <!-- Password -->
+    <!-- Password -->
+    <div class="form-group">
+        <label for="password">Password</label>
+
+        <div class="password-field">
+            <input id="password" name="password" placeholder="Enter your password"
+                   [type]="showPassword() ? 'text' : 'password'"
+                   [(ngModel)]="password" #passwordCtrl="ngModel" required
+                   pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$"
+                   autocomplete="new-password" aria-describedby="password-hint" />
+
+            <button type="button" class="password-toggle" (click)="togglePassword()"
+                    aria-controls="password"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+                {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+        </div>
+
+        <small id="password-hint">
+            Password must contain at least 8 characters,
+            1 uppercase letter, 1 lowercase letter, and 1 number
+        </small>
+        @if (passwordCtrl.invalid && passwordCtrl.touched) {
+        <small class="field-error" role="alert">
+            {{ passwordCtrl.errors?.['required'] ? 'Password is required.' : 'Password does not meet the requirements.' }}
+        </small>
+        }
+    </div>
+
+    <!-- Confirm password -->
+    <div class="form-group">
+        <label for="confirmPassword">Confirm password</label>
+
+        <div class="password-field">
+            <input id="confirmPassword" name="confirmPassword" placeholder="Confirm your password"
+                   [type]="showConfirmPassword() ? 'text' : 'password'"
+                   [(ngModel)]="confirmPassword" #confirmCtrl="ngModel" required
+                   autocomplete="new-password"
+                   [class.field-invalid]="submitted() && confirmPassword !== password" />
+
+            <button type="button" class="password-toggle" (click)="toggleConfirmPassword()"
+                    aria-controls="confirmPassword"
+                    [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'">
+                {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+            </button>
+        </div>
+
+        @if (confirmCtrl.touched && confirmCtrl.errors?.['required']) {
+        <small class="field-error" role="alert">Please confirm your password.</small>
+        } @else if (submitted() && confirmPassword !== password) {
+        <small class="field-error" role="alert">Passwords do not match.</small>
+        }
+    </div>
+
+                @if (errorMessage()) {
+                <div class="error-message" role="alert">{{ errorMessage() }}</div>
+                }
+
+                @if (successMessage()) {
+                <div class="success-message" role="status">{{ successMessage() }}</div>
+                }
+
+<button type="submit" class="submit-button" [disabled]="isLoading() || isComplete()">
+    {{ isLoading() ? 'Creating account…' : 'Create account' }}
+</button>
+
+            </form>
+
+            <!-- <form #registrationForm="ngForm" (ngSubmit)="registration()">
 
                 <div class="form-group">
                     <label for="firstName">First name</label>
@@ -65,10 +177,16 @@
                     <label for="password">Password</label>
                     <input id="password" name="password" type="password" [(ngModel)]="password" required
                         pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$" />
+
                     <small>
                         Password must contain at least 8 characters,
                         1 uppercase letter, 1 lowercase letter, and 1 number
                     </small>
+                    <button type="button" class="password-toggle" (click)="togglePassword()"
+                        aria-controls="password confirmPassword"
+                        [attr.aria-label]="showPassword() ? 'Hide passwords' : 'Show passwords'">
+                        {{ showPassword() ? 'Hide' : 'Show' }}
+                    </button>
                 </div>
 
                 <div class="form-group">
@@ -77,18 +195,18 @@
                         required />
                 </div>
 
+
                 @if (errorMessage()) {
                 <div class="error-message" role="alert">
                     {{ errorMessage() }}
                 </div>
                 }
 
-                <button type="submit" [disabled]="registrationForm.invalid || isLoading()">
-
+                <button type="submit" class="submit-button" [disabled]="registrationForm.invalid || isLoading()">
                     Create account
                 </button>
 
-            </form>
+            </form> -->
 
             <div class="login-section">
                 <p>Already have an account?</p>
@@ -97,11 +215,8 @@
 
         </div>
 
-        <div class="register-footer">
-            © 2026 Lave-Auto Kimber
-        </div>
 
     </main>
-    
-<lib-public-footer />
 </div>
+
+<lib-public-footer />

@@ -28,27 +28,6 @@ public class CustomerServiceImpl implements CustomerService{
         this.firebaseAuth = firebaseAuth;
     }
 
-
-    @Override
-    public CustomerResponseDTO getAllCustomers() {
-        return null;
-    }
-
-    @Override
-    public CustomerResponseDTO createCustomer(Customer customer) {
-        return null;
-    }
-
-    @Override
-    public CustomerResponseDTO updateCustomer(UUID customerId) {
-        return null;
-    }
-
-    @Override
-    public Void deleteCustomer(UUID customerId) {
-        return null;
-    }
-
     @Override
     public CustomerResponseDTO registerCustomer(
             String firebaseIdToken,
@@ -57,12 +36,27 @@ public class CustomerServiceImpl implements CustomerService{
         final FirebaseToken verifiedToken;
         final UserRecord firebaseUser;
 
+
         try {
-            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken);
-            firebaseUser = firebaseAuth.getUser(verifiedToken.getUid());
+            // "false" = don't check revocation (that check needs server credentials).
+            // Put "true" back once everything works.
+            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken, false);
         } catch (FirebaseAuthException exception) {
+            System.err.println("STEP 1 verifyIdToken FAILED: code="
+                    + exception.getAuthErrorCode()
+                    + ", message=" + exception.getMessage());
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED, "Invalid Firebase ID token");
+        }
+
+        try {
+            firebaseUser = firebaseAuth.getUser(verifiedToken.getUid());
+        } catch (FirebaseAuthException exception) {
+            System.err.println("STEP 2 getUser FAILED: code="
+                    + exception.getAuthErrorCode()
+                    + ", message=" + exception.getMessage());
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "Could not verify account; please retry");
         }
 
         String uid = verifiedToken.getUid();
@@ -105,6 +99,7 @@ public class CustomerServiceImpl implements CustomerService{
                 throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE,
                         "Could not assign customer access; please retry");
+
             }
         }
 

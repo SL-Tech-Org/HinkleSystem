@@ -1,19 +1,11 @@
 package org.sltech.hinkle.Customer.DataAccessLayer;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import lombok.*;
-//import lombok.Data;
-import org.checkerframework.common.aliasing.qual.Unique;
 import org.sltech.hinkle.security.Role;
-import org.springframework.stereotype.Indexed;
-
 import java.util.UUID;
 
-import static org.sltech.hinkle.security.Role.CUSTOMER;
 
 //@Data
 @Builder
@@ -35,6 +27,7 @@ public class Customer {
     private String phoneNumber;
     @Email
     private String email;
+    @Enumerated(EnumType.STRING)
     private Role role;
 
 }

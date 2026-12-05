@@ -58,6 +58,7 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.POST,
                                 "/api/customers/register").permitAll()
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll() //to see the real status code and not a 401
 
                         // Public endpoints
                         .requestMatchers(HttpMethod.GET,

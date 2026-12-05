@@ -1,61 +1,42 @@
 <header class="public-navbar">
 
     <!-- Mobile navigation -->
-    <button
-        type="button"
-        class="menu-toggle"
-        aria-label="Toggle navigation"
-        aria-controls="public-navigation"
-        [attr.aria-expanded]="menuOpen()"
-        (click)="toggleMenu()">
+    <button type="button" class="menu-toggle" aria-label="Toggle navigation" aria-controls="public-navigation"
+        [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
         ☰
     </button>
 
     <!-- Kimber logo -->
     @if (publicHomeUrl) {
-        <a class="brand" [href]="publicHomeUrl">
-            <img
-                src="/images/LogoForLightBg.svg"
-                alt="Lave-Auto Kimber"
-            />
-        </a>
+    <a class="brand" [href]="publicHomeUrl">
+        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />
+    </a>
     } @else {
-        <a class="brand" routerLink="/">
-            <img
-                src="/images/LogoForLightBg.svg"
-                alt="Lave-Auto Kimber"
-            />
-        </a>
+    <a class="brand" routerLink="/">
+        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />
+    </a>
     }
 
     <!-- Public navigation -->
-    <nav
-        id="public-navigation"
-        class="navigation"
-        [class.open]="menuOpen()"
-        aria-label="Main navigation">
+    <nav id="public-navigation" class="navigation" [class.open]="menuOpen()" aria-label="Main navigation">
 
         @for (item of navigation; track item.path) {
 
-            @if (publicHomeUrl && item.path === '/') {
+        @if (publicHomeUrl && item.path === '/') {
 
-                <a [href]="publicHomeUrl">
-                    {{ item.label }}
-                </a>
+        <a [href]="publicHomeUrl">
+            {{ item.label }}
+        </a>
 
-            } @else if (hasRoute(item.path) && !publicHomeUrl) {
+        } @else if (hasRoute(item.path) && !publicHomeUrl) {
 
-                <a
-                    [routerLink]="item.path"
-                    routerLinkActive="active"
-                    ariaCurrentWhenActive="page"
-                    [routerLinkActiveOptions]="{ exact: true }"
-                    (click)="closeMenu()">
+        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+            [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
 
-                    {{ item.label }}
-                </a>
+            {{ item.label }}
+        </a>
 
-            }
+        }
         }
 
     </nav>
@@ -65,71 +46,64 @@
         <!-- Authentication actions -->
         @if (isAuthReady()) {
 
-            @if (user(); as currentUser) {
+        @if (user(); as currentUser) {
 
-                <div class="account-container">
+        <div class="account-container">
 
-                    <button
-                        type="button"
-                        class="account-button"
-                        aria-label="Account options"
-                        [attr.aria-expanded]="accountOpen()"
-                        (click)="toggleAccount()">
+            <button type="button" class="account-button" aria-label="Account options"
+                [attr.aria-expanded]="accountOpen()" (click)="toggleAccount()">
 
-                        <span class="avatar">
-                            {{ currentUser.email?.charAt(0)?.toUpperCase() || 'U' }}
-                        </span>
+                <span class="avatar">
+                    {{ currentUser.email?.charAt(0)?.toUpperCase() || 'U' }}
+                </span>
 
-                        <span class="account-label">
-                            My account
-                        </span>
+                <span class="account-label">
+                    My account
+                </span>
 
-                    </button>
+            </button>
 
-                    @if (accountOpen()) {
+            @if (accountOpen()) {
 
-                        <div class="account-dropdown">
+            <div class="account-dropdown">
 
-                            <button
-                                type="button"
-                                class="logout-button"
-                                (click)="logout()">
+                <button type="button" class="logout-button" (click)="logout()">
 
-                                Sign out
+                    Sign out
 
-                            </button>
+                </button>
 
-                            @if (logoutError()) {
-                                <p role="alert">
-                                    {{ logoutError() }}
-                                </p>
-                            }
+                @if (logoutError()) {
+                <p role="alert">
+                    {{ logoutError() }}
+                </p>
+                }
 
-                        </div>
-
-                    }
-
-                </div>
-
-            } @else {
-
-                <div class="auth-actions">
-
-                    <a routerLink="/login" class="login-button">
-                        Sign in
-                    </a>
-
-                    @if (hasRoute('/register') && !publicHomeUrl) {
-
-                        <a routerLink="/register" class="register-button">
-                            Sign up
-                        </a>
-
-                    }
-
-                </div>
+            </div>
 
             }
+
+        </div>
+
+        } @else {
+
+        <div class="auth-actions">
+
+            <a routerLink="/login" class="login-button">
+                Sign in
+            </a>
+
+            @if (hasRoute('/register') && !publicHomeUrl) {
+
+            <a routerLink="/register" class="register-button">
+                Sign up
+            </a>
+
+            }
+
+        </div>
+
+        }
 
         }
 

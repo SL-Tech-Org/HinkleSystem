@@ -49,7 +49,7 @@ export const routes: Routes = [
         ]
     },
     {
-        path: 'registration',
+        path: 'register',
         component: Registration,
         data: {
             portalType: 'CUSTOMER'
