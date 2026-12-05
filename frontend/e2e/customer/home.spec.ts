@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test';
 
-test('customer homepage displays the navigation', async ({ page }, testInfo) => {
+test('customer homepage displays the navigation', async ({ page }) => {
     await page.goto('/');
+    const navigation = page.getByRole('navigation', { name: 'Main navigation' });
 
     await expect(
-        page.getByRole('navigation')
+        navigation
     ).toBeVisible();
 
     await expect(
-        page.getByRole('link', { name: 'Home', exact: true })
+        navigation.getByRole('link', { name: 'Home', exact: true })
     ).toBeVisible();
 });

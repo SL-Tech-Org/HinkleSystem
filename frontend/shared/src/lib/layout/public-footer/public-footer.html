@@ -1,0 +1,67 @@
+<footer class="public-footer">
+
+    <div class="footer-content">
+
+        <section class="footer-brand">
+
+            <img
+                src="/images/LogoForDarkBg.svg"
+                alt="Lave-Auto Kimber"
+                class="footer-logo"
+            />
+
+            <p>
+                The joy of a clean car.<br>
+                Inside and out.
+            </p>
+
+        </section>
+
+        <section class="footer-navigation">
+
+            <h2>EXPLORE</h2>
+
+            <nav aria-label="Footer navigation">
+
+                @for (item of navigation; track item.path) {
+
+                    @if (publicHomeUrl && item.path === '/') {
+
+                        <a [href]="publicHomeUrl">
+                            {{ item.label }}
+                        </a>
+
+                    } @else if (hasRoute(item.path) && !publicHomeUrl) {
+
+                        <a [routerLink]="item.path">
+                            {{ item.label }}
+                        </a>
+
+                    }
+
+                }
+
+            </nav>
+
+        </section>
+
+        @if (hasRoute('/contact') && !publicHomeUrl) {
+            <section class="footer-contact">
+                <h2>LET'S TALK ABOUT YOUR VEHICLE</h2>
+                <a routerLink="/contact">Contact us</a>
+            </section>
+        }
+
+    </div>
+
+    <div class="footer-bottom">
+
+        <p>
+            © {{ currentYear }} Lave-Auto Kimber.
+            All rights reserved.
+        </p>
+
+
+    </div>
+
+</footer>

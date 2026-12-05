@@ -72,3 +72,7 @@ Branch pushes and pull requests run **Backend**, **Angular**, and **End-to-end**
 - Users can switch between French and English.
 - All user-facing text uses the established internationalization
   mechanism rather than hardcoded strings.
+
+## Role-Based Access Control
+
+Hinkle uses Firebase Authentication, Spring Security and Angular route guards. See [RBAC documentation](docs/RBAC.md) for configuration, role administration, permissions and testing.

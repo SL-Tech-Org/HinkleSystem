@@ -1,20 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { AuthService } from 'shared';
+import { AuthService, AuthorizationService, PublicNavbar } from 'shared';
 
-import { Navbar } from '../app/components/navbar/navbar';
-
-describe('Navbar', () => {
-    let component: Navbar;
-    let fixture: ComponentFixture<Navbar>;
+describe('PublicNavbar', () => {
+    let component: PublicNavbar;
+    let fixture: ComponentFixture<PublicNavbar>;
 
     const mockAuthService = {
         user: signal<{ email: string } | null>(null),
         isAuthReady: signal(true),
         logout: vi.fn()
     };
+    const mockAuthorizationService = { clear: vi.fn() };
 
     beforeEach(async () => {
         vi.clearAllMocks();
@@ -23,17 +22,21 @@ describe('Navbar', () => {
         mockAuthService.logout.mockResolvedValue(undefined);
 
         await TestBed.configureTestingModule({
-            imports: [Navbar],
+            imports: [PublicNavbar],
             providers: [
                 provideRouter([]),
                 {
                     provide: AuthService,
                     useValue: mockAuthService
+                },
+                {
+                    provide: AuthorizationService,
+                    useValue: mockAuthorizationService
                 }
             ]
         }).compileComponents();
 
-        fixture = TestBed.createComponent(Navbar);
+        fixture = TestBed.createComponent(PublicNavbar);
         component = fixture.componentInstance;
         fixture.detectChanges();
     });
@@ -56,8 +59,8 @@ describe('Navbar', () => {
         fixture.detectChanges();
 
         expect(
-            fixture.nativeElement.querySelector('.account-icon')
-        ).not.toBeNull();
+            fixture.nativeElement.querySelector('.avatar')?.textContent.trim()
+        ).toBe('C');
 
         expect(
             fixture.nativeElement.querySelector('.login-button')
@@ -65,19 +68,24 @@ describe('Navbar', () => {
     });
 
     it('should toggle the account menu', () => {
-        component.toggleMenu();
-        expect(component.isMenuOpen).toBe(true);
+        component.toggleAccount();
+        expect(component.accountOpen()).toBe(true);
 
-        component.toggleMenu();
-        expect(component.isMenuOpen).toBe(false);
+        component.toggleAccount();
+        expect(component.accountOpen()).toBe(false);
     });
 
     it('should log out the user', async () => {
-        component.isMenuOpen = true;
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        component.toggleAccount();
+        component.toggleMenu();
 
         await component.logout();
 
         expect(mockAuthService.logout).toHaveBeenCalled();
-        expect(component.isMenuOpen).toBe(false);
+        expect(mockAuthorizationService.clear).toHaveBeenCalled();
+        expect(component.accountOpen()).toBe(false);
+        expect(component.menuOpen()).toBe(false);
+        expect(navigate).toHaveBeenCalledWith(['/']);
     });
 });

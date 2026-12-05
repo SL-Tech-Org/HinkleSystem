@@ -1,4 +1,5 @@
 HELP.md
+### Gradle ###
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
@@ -16,7 +17,6 @@ build/
 bin/
 !**/src/main/**/bin/
 !**/src/test/**/bin/
-.env
 
 ### IntelliJ IDEA ###
 .idea
@@ -42,4 +42,21 @@ node_modules/
 dist/
 .angular/
 coverage/
+
+### Playwright ###
 /frontend/test-results/
+/frontend/playwright-report/
+/frontend/playwright/.auth/
+/frontend/blob-report/
+
+### Environment variables ###
+.env
+.env.*
+!.env.example
+!.env.e2e.example
+
+### Firebase credentials ###
+firebase-credentials.json
+firebase-service-account.json
+serviceAccountKey.json
+*-firebase-adminsdk-*.json

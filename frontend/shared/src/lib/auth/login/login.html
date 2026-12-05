@@ -1,3 +1,5 @@
+<lib-public-navbar />
+
 <div class="login-page">
 
     <!-- Left side: branding and photograph -->
@@ -10,12 +12,6 @@
         />
 
         <div class="visual-content">
-
-            <img
-                    src="/images/LogoForDarkBg.svg"
-                    alt="Kimber Car Wash"
-                    class="visual-logo"
-            />
 
             <div class="visual-text">
                 <h2>
@@ -32,10 +28,6 @@
 
     <!-- Right side: login form -->
     <main class="form-panel">
-
-        <a routerLink="/" class="back-link">
-            ← Back to homepage
-        </a>
 
         <div class="login-container">
 
@@ -84,7 +76,8 @@
                                 id="password"
                                 [type]="showPassword ? 'text' : 'password'"
                                 name="password"
-                                [(ngModel)]="password"
+                                [ngModel]="password()"
+                                (ngModelChange)="password.set($event)"
                                 placeholder="Enter your password"
                                 autocomplete="current-password"
                                 required
@@ -132,10 +125,8 @@
 
         </div>
 
-        <div class="login-footer">
-            © 2026 Lave-Auto Kimber
-        </div>
-
     </main>
 
 </div>
+
+<lib-public-footer />

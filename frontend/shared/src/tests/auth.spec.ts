@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthService } from '../lib/auth/auth';
+import { AuthService, FIREBASE_PASSWORD_SIGN_IN } from '../lib/auth/auth';
 import { auth } from '../lib/config/firebase.config';
 import {
     describe,
@@ -16,11 +16,15 @@ import {
 
 describe('AuthService', () => {
     let service: AuthService;
+    let signIn: ReturnType<typeof vi.fn>;
 
     beforeEach(async () => {
         await auth.authStateReady();
 
-        TestBed.configureTestingModule({});
+        signIn = vi.fn();
+        TestBed.configureTestingModule({
+            providers: [{ provide: FIREBASE_PASSWORD_SIGN_IN, useValue: signIn }]
+        });
         service = TestBed.inject(AuthService);
     });
 
@@ -107,5 +111,17 @@ describe('AuthService', () => {
         expect(persistenceSpy).toHaveBeenCalledWith(
             browserSessionPersistence
         );
+    });
+
+    it('returns the identity supplied by Firebase after signing in', async () => {
+        const email = 'customer@example.invalid';
+        signIn.mockResolvedValue({ user: { uid: 'signed-in-user', email } });
+        vi.spyOn(auth, 'setPersistence').mockResolvedValue(undefined);
+
+        const user = await service.login(email, 'test-password');
+
+        expect(signIn).toHaveBeenCalledWith(auth, email, 'test-password');
+        expect(user.uid).toBe('signed-in-user');
+        expect(user.email).toBe(email);
     });
 });
