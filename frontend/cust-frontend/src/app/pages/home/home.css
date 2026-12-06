@@ -2,3 +2,15 @@
     min-height: 75vh;
     background: white;
 }
+
+.booking-link {
+    display: inline-block;
+    margin: 48px 5%;
+    padding: 14px 22px;
+    border-radius: 4px;
+    background: #06296e;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
