@@ -4,14 +4,14 @@ import {
   AvailabilitySlot,
   ServiceOption,
 } from './appointment-availability.service';
-import { Navbar } from '../../components/navbar/navbar';
+import { PublicNavbar } from 'shared';
 
 type CalendarDay = { date: string; number: number; disabled: boolean };
 
 @Component({
   selector: 'app-appointment-availability',
   standalone: true,
-  imports: [Navbar],
+  imports: [PublicNavbar],
   templateUrl: './appointment-availability.html',
   styleUrl: './appointment-availability.css',
 })
