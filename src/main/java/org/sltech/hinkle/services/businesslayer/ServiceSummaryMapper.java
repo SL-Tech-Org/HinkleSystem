@@ -10,7 +10,7 @@ public class ServiceSummaryMapper {
         return new ServiceSummary(
                 service.getId(),
                 service.getName(),
-                service.getSummary()
+                service.getDescription()
         );
     }
 }

@@ -1,36 +1,46 @@
 package org.sltech.hinkle.services.dataaccesslayer;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
+import java.util.UUID;
+
 
 @Entity
-@Table(name = "offered_services")
+@Table(name = "service")
 public class OfferedService {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "service_id")
+    private UUID id;
 
+
+    @Column(length = 100)
     private String name;
-    private String summary;
+
+    @Column(columnDefinition = "TEXT")
     private String description;
-    private boolean active;
+
+    @Column(name = "min_duration")
+    private Integer minDuration;
+
+    @Column(name = "max_duration")
+    private Integer maxDuration;
+
+    @Column(name = "service_status", length = 20)
+    private String serviceStatus;
 
     protected OfferedService() {
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
     public String getName() {
         return name;
     }
-
-    public String getSummary() {
-        return summary;
+    public String getDescription() {
+        return description;
     }
 }

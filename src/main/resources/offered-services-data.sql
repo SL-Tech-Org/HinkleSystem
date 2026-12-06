@@ -1,8 +1,8 @@
-INSERT INTO offered_services (name, summary, description, active)
-SELECT service.name, service.summary, service.description, TRUE
+INSERT INTO service (service_id, name, description, service_status)
+SELECT gen_random_uuid(), seed.name, seed.summary, 'ACTIVE'
 FROM (VALUES
           (
-              'Exterior Wash',
+            'Exterior Wash',
               'Hand wash for the outside of your vehicle.',
               'Wash and rinse the body, clean the exterior glass and wheels, and dry the vehicle.'
           ),
@@ -66,14 +66,17 @@ FROM (VALUES
               'Targeted treatment for an individual stain.',
               'Treat the affected spot based on the surface and type of stain.'
           ),
-          (
+        (
               'Paint Touch-Up',
               'Touch-up for a small area of damaged paint.',
               'Apply touch-up paint to the affected area.'
           )
-     ) AS service(name, summary, description)
+     )
+
+    AS seed(name, summary, description)
+
 WHERE NOT EXISTS (
     SELECT 1
-    FROM offered_services existing
-    WHERE existing.name = service.name
-);
+    FROM service existing
+    WHERE existing.name = seed.name
+    );

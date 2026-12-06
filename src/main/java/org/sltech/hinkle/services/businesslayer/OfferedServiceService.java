@@ -12,6 +12,7 @@ public class OfferedServiceService {
 
     public OfferedServiceService(
             OfferedServiceRepository repository,
+
             ServiceSummaryMapper mapper
     ) {
         this.repository = repository;
@@ -19,9 +20,8 @@ public class OfferedServiceService {
     }
 
     public List<ServiceSummary> listActiveServices() {
-        return repository.findByActiveTrueOrderByNameAscIdAsc()
+        return repository.findByServiceStatusOrderByNameAscIdAsc("ACTIVE")
                 .stream()
-                .map(mapper::toSummary)
-                .toList();
+                .map(mapper::toSummary).toList();
     }
 }

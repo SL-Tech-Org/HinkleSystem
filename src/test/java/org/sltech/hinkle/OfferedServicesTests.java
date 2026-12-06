@@ -25,22 +25,28 @@ class OfferedServicesTests {
 
     @Test
     @Sql(statements = {
-            "INSERT INTO offered_services (name, summary, description, active) "
-                    + "VALUES ('SLH-17 active test service', 'Active summary', 'Test details', TRUE)",
-            "INSERT INTO offered_services (name, summary, description, active) "
-                    + "VALUES ('SLH-17 inactive test service', 'Inactive summary', 'Test details', FALSE)"
+             "INSERT INTO service (service_id, name, description, service_status) "
+                    + "VALUES ('00000000-0000-4000-8000-000000000001', "
+                    + "'SLH-17 active test service', 'Active summary', 'ACTIVE')",
+
+             "INSERT INTO service (service_id, name, description, service_status) "
+                    + "VALUES ('00000000-0000-4000-8000-000000000002', "
+                    + "'SLH-17 inactive test service', 'Inactive summary', 'INACTIVE')"
     })
     @Sql(
-            statements = "DELETE FROM offered_services WHERE name IN "
-                    + "('SLH-17 active test service', 'SLH-17 inactive test service')",
+            statements = "DELETE FROM service WHERE name IN "
+                           + "('SLH-17 active test service', 'SLH-17 inactive test service')",
             executionPhase = Sql.ExecutionPhase.AFTER_TEST_METHOD
     )
     void guestsCanBrowseOnlyActiveServices(@LocalServerPort int port) throws Exception {
+
         var request = HttpRequest.newBuilder(
+
                 URI.create("http://localhost:" + port + "/api/services")
         ).header("Accept", "application/json").GET().build();
 
         var response = HttpClient.newHttpClient().send(
+
                 request, HttpResponse.BodyHandlers.ofString()
         );
 
