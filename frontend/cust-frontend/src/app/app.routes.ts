@@ -8,6 +8,7 @@ import {
 } from 'shared';
 
 import { Home } from './pages/home/home';
+import { Registration } from './pages/registration/registration';
 
 export const routes: Routes = [
     {
@@ -21,6 +22,7 @@ export const routes: Routes = [
             portalType: 'CUSTOMER'
         }
     },
+    
     {
         path: 'access-denied',
         component: AccessDenied
@@ -45,5 +47,12 @@ export const routes: Routes = [
                 data: { roles: [Role.CUSTOMER] }
             }
         ]
+    },
+    {
+        path: 'register',
+        component: Registration,
+        data: {
+            portalType: 'CUSTOMER'
+        }
     }
 ];

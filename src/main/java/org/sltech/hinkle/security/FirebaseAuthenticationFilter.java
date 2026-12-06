@@ -7,6 +7,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -87,5 +88,19 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         SecurityContextHolder.setContext(context);
 
         filterChain.doFilter(request, response);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        boolean skip = HttpMethod.POST.matches(request.getMethod())
+                && "/api/customers/register".equals(request.getServletPath());
+
+        System.out.println("Registration filter check: "
+                + request.getMethod() + " " + request.getServletPath()
+                + ", skip=" + skip);
+
+        return skip;
+
     }
 }

@@ -56,6 +56,10 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/customers/register").permitAll()
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll() //to see the real status code and not a 401
+
                         // Public endpoints
                         .requestMatchers(HttpMethod.GET,
                                 "/",
@@ -164,6 +168,7 @@ public class SecurityConfig {
                                 "EMPLOYEE",
                                 "OWNER"
                         )
+
 
                         // Deny unrecognized endpoints
                         .anyRequest().denyAll()

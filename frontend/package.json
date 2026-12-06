@@ -13,6 +13,7 @@
     "test:customer": "ng test custFrontend --watch=false",
     "test:employee": "ng test empFrontend --watch=false",
     "test:shared": "ng test shared --watch=false",
+    "test:coverage": "npm run test:shared -- --coverage && npm run test:customer -- --coverage && npm run test:employee -- --coverage",
     "e2e": "playwright test"
   },
   "dependencies": {
