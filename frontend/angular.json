@@ -97,7 +97,10 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "include": ["**/*.spec.ts", "../../shared/src/**/*.spec.ts"]
+          }
         }
       }
     },
@@ -116,7 +119,13 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "emp-frontend/public"
+                "input": "emp-frontend/public",
+                "ignore": ["images/LogoForLightBg.svg"]
+              },
+              {
+                "glob": "{LogoForLightBg.svg,LogoForDarkBg.svg,loginBackgroundImage.jpg}",
+                "input": "cust-frontend/public/images",
+                "output": "/images/"
               }
             ],
             "styles": [

@@ -9,10 +9,11 @@
     "build:customer": "ng build shared && ng build custFrontend",
     "build:employee": "ng build shared && ng build empFrontend",
     "build:shared": "ng build shared",
-    "test": "npm run test:shared && npm run test:customer && npm run test:employee",
+    "test": "npm run test:shared && npm run test:customer -- --include=\"**/*.spec.ts\" && npm run test:employee",
     "test:customer": "ng test custFrontend --watch=false",
     "test:employee": "ng test empFrontend --watch=false",
     "test:shared": "ng test shared --watch=false",
+    "test:coverage": "npm run test:shared -- --coverage && npm run test:customer -- --coverage && npm run test:employee -- --coverage",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@angular/compiler-cli": "^21.0.0",
     "@playwright/test": "^1.55.0",
     "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "jsdom": "^27.0.0",
     "ng-packagr": "^21.2.0",
     "typescript": "~5.9.0",

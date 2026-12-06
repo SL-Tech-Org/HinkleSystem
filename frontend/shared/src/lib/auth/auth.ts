@@ -1,6 +1,7 @@
-import { Injectable, signal } from '@angular/core';
+import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import {
     signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
     signOut,
     setPersistence,
     browserLocalPersistence,
@@ -11,10 +12,15 @@ import {
 
 import { auth } from '../config/firebase.config';
 
+export const FIREBASE_PASSWORD_SIGN_IN = new InjectionToken<typeof signInWithEmailAndPassword>(
+    'Firebase password sign-in', { providedIn: 'root', factory: () => signInWithEmailAndPassword }
+);
+
 @Injectable({
     providedIn: 'root'
 })
 export class AuthService {
+    private readonly signIn = inject(FIREBASE_PASSWORD_SIGN_IN);
 
     private readonly currentUser = signal<User | null>(null);
 
@@ -52,7 +58,7 @@ export class AuthService {
         console.time('Firebase authentication');
 
         try {
-            const credential = await signInWithEmailAndPassword(
+            const credential = await this.signIn(
                 auth,
                 email,
                 password
@@ -78,4 +84,15 @@ export class AuthService {
     async waitForAuth(): Promise<void> {
         await auth.authStateReady();
     }
+    //MARWA CODE
+    async createUserWithEmailAndPassword(email: string,
+        password: string){
+        const credential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+    );
+
+    return credential.user;
+}
 }

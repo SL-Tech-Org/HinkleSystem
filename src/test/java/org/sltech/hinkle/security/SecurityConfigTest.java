@@ -1,0 +1,323 @@
+package org.sltech.hinkle.security;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseToken;
+import com.google.firebase.auth.FirebaseAuthException;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+)
+@ActiveProfiles("test")
+@Import(SecurityConfigTest.TestEndpoints.class)
+class SecurityConfigTest {
+
+    @LocalServerPort
+    private int port;
+
+    @MockitoBean
+    private FirebaseAuth firebaseAuth;
+
+    private final HttpClient client =
+            HttpClient.newHttpClient();
+
+    @BeforeEach
+    void setUp() throws FirebaseAuthException {
+
+        for (Role role : Role.values()) {
+
+            FirebaseToken token = mock(FirebaseToken.class);
+
+            when(token.getUid())
+                    .thenReturn("test-" + role.name());
+
+            when(token.getClaims())
+                    .thenReturn(Map.of("role", role.name()));
+
+            when(firebaseAuth.verifyIdToken(role.name()))
+                    .thenReturn(token);
+        }
+    }
+
+    @ParameterizedTest(
+            name = "{0} {1} as {2} should return {3}"
+    )
+    @MethodSource("permissionCases")
+    void shouldEnforceEndpointPermissions(
+            String method,
+            String path,
+            String token,
+            int expectedStatus
+    ) throws Exception {
+
+        assertEquals(
+                expectedStatus,
+                sendRequest(method, path, token)
+        );
+    }
+
+    static Stream<Arguments> permissionCases() {
+
+        return Stream.of(
+
+                // Public service endpoints
+                Arguments.of("GET", "/api/services", null, 200),
+                Arguments.of("GET", "/api/services/1", null, 200),
+                Arguments.of("GET", "/api/services/1/prices", null, 200),
+                Arguments.of("GET", "/api/services/1/reviews", null, 200),
+                Arguments.of("GET", "/api/services/1/discounts", null, 200),
+                Arguments.of("GET", "/api/discounts", null, 200),
+
+                // Service management
+                Arguments.of("POST", "/api/services", null, 401),
+                Arguments.of("POST", "/api/services", "CUSTOMER", 403),
+                Arguments.of("POST", "/api/services", "EMPLOYEE", 403),
+                Arguments.of("POST", "/api/services", "OWNER", 200),
+
+                // Customer account
+                Arguments.of("GET", "/api/customers/me", null, 401),
+                Arguments.of("GET", "/api/customers/me", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/customers/me", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/customers/me", "OWNER", 403),
+
+                // Customer vehicles
+                Arguments.of("GET", "/api/customers/me/vehicles", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/customers/1/vehicles", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/customers/1/vehicles", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/customers/1/vehicles", "OWNER", 200),
+
+                // Owner customer management
+                Arguments.of("GET", "/api/customers", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/customers", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/customers", "OWNER", 200),
+
+                // Owner reporting
+                Arguments.of("GET", "/api/reports/popularity", null, 401),
+                Arguments.of("GET", "/api/reports/popularity", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/reports/popularity", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/reports/popularity", "OWNER", 200),
+
+                // Expenses
+                Arguments.of("GET", "/api/expenses", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/expenses", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/expenses", "OWNER", 200),
+
+                // Employee management
+                Arguments.of("GET", "/api/employees", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/employees", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/employees", "OWNER", 200),
+
+                // Employee work schedule
+                Arguments.of("GET", "/api/schedules/me", null, 401),
+                Arguments.of("GET", "/api/schedules/me", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/schedules/me", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/schedules/me", "OWNER", 200),
+
+                // Owner schedule management
+                Arguments.of("GET", "/api/schedules/employees/1", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/schedules/employees/1", "OWNER", 200),
+
+                // Appointment availability
+                Arguments.of("GET", "/api/appointments/availability", null, 401),
+                Arguments.of("GET", "/api/appointments/availability", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/appointments/availability", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/appointments/availability", "OWNER", 200),
+
+                // Appointment booking
+                Arguments.of("POST", "/api/appointments", null, 401),
+                Arguments.of("POST", "/api/appointments", "CUSTOMER", 200),
+                Arguments.of("POST", "/api/appointments", "EMPLOYEE", 200),
+                Arguments.of("POST", "/api/appointments", "OWNER", 200),
+
+                // Appointment viewing
+                Arguments.of("GET", "/api/appointments", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/appointments", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/appointments", "OWNER", 200),
+
+                // Appointment modification
+                Arguments.of("PUT", "/api/appointments/1", null, 401),
+                Arguments.of("PUT", "/api/appointments/1", "CUSTOMER", 200),
+                Arguments.of("PUT", "/api/appointments/1", "EMPLOYEE", 200),
+                Arguments.of("PUT", "/api/appointments/1", "OWNER", 200),
+
+                // Appointment cancellation
+                Arguments.of("DELETE", "/api/appointments/1", null, 401),
+                Arguments.of("DELETE", "/api/appointments/1", "CUSTOMER", 200),
+                Arguments.of("DELETE", "/api/appointments/1", "EMPLOYEE", 200),
+                Arguments.of("DELETE", "/api/appointments/1", "OWNER", 200),
+
+                // Appointment status
+                Arguments.of("PATCH", "/api/appointments/1/status", "CUSTOMER", 403),
+                Arguments.of("PATCH", "/api/appointments/1/status", "EMPLOYEE", 200),
+                Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 200),
+
+                // Appointment assignment
+                Arguments.of("PUT", "/api/appointments/1/employees", "CUSTOMER", 403),
+                Arguments.of("PUT", "/api/appointments/1/employees", "EMPLOYEE", 403),
+                Arguments.of("PUT", "/api/appointments/1/employees", "OWNER", 200),
+
+                // Customer reviews
+                Arguments.of("POST", "/api/reviews", "CUSTOMER", 200),
+                Arguments.of("POST", "/api/reviews", "EMPLOYEE", 403),
+                Arguments.of("POST", "/api/reviews", "OWNER", 403),
+
+                // Current authenticated user
+                Arguments.of("GET", "/api/auth/current-user", null, 401),
+                Arguments.of("GET", "/api/auth/current-user", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/auth/current-user", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/auth/current-user", "OWNER", 200),
+
+                // Unrecognized endpoints are denied
+                Arguments.of("GET", "/api/unknown", null, 401),
+                Arguments.of("GET", "/api/unknown", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/unknown", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/unknown", "OWNER", 403),
+
+                // Unrecognized appointment actions are denied
+                Arguments.of("POST", "/api/appointments/1/unknown", "OWNER", 403)
+        );
+    }
+
+    @Test
+    void shouldRejectInvalidToken() throws Exception {
+
+        when(firebaseAuth.verifyIdToken("invalid-token"))
+                .thenThrow(mock(FirebaseAuthException.class));
+
+        assertEquals(
+                401,
+                sendRequest(
+                        "GET",
+                        "/api/auth/current-user",
+                        "invalid-token"
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectUnknownRole() throws Exception {
+
+        FirebaseToken token = mock(FirebaseToken.class);
+
+        when(token.getClaims())
+                .thenReturn(Map.of("role", "ADMIN"));
+
+        when(firebaseAuth.verifyIdToken("unknown-role"))
+                .thenReturn(token);
+
+        assertEquals(
+                403,
+                sendRequest(
+                        "GET",
+                        "/api/auth/current-user",
+                        "unknown-role"
+                )
+        );
+    }
+
+    @Test
+    void shouldNotReuseAuthenticationAcrossRequests()
+            throws Exception {
+
+        assertEquals(
+                200,
+                sendRequest(
+                        "GET",
+                        "/api/reports/popularity",
+                        "OWNER"
+                )
+        );
+
+        assertEquals(
+                401,
+                sendRequest(
+                        "GET",
+                        "/api/reports/popularity",
+                        null
+                )
+        );
+    }
+
+    private int sendRequest(
+            String method,
+            String path,
+            String token
+    ) throws Exception {
+
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + path))
+                .method(
+                        method,
+                        HttpRequest.BodyPublishers.noBody()
+                );
+
+        if (token != null) {
+            builder.header(
+                    "Authorization",
+                    "Bearer " + token
+            );
+        }
+
+        return client.send(
+                builder.build(),
+                HttpResponse.BodyHandlers.ofString()
+        ).statusCode();
+    }
+
+    // These endpoints exist exclusively in the test environment.
+    @RestController
+    static class TestEndpoints {
+
+        @RequestMapping({
+                "/api/services",
+                "/api/services/{id}",
+                "/api/services/{id}/prices",
+                "/api/services/{id}/reviews",
+                "/api/services/{id}/discounts",
+                "/api/discounts",
+                "/api/customers",
+                "/api/customers/me",
+                "/api/customers/me/vehicles",
+                "/api/customers/{id}/vehicles",
+                "/api/reports/popularity",
+                "/api/expenses",
+                "/api/employees",
+                "/api/schedules/me",
+                "/api/schedules/employees/{id}",
+                "/api/appointments",
+                "/api/appointments/availability",
+                "/api/appointments/{id}",
+                "/api/appointments/{id}/status",
+                "/api/appointments/{id}/employees",
+                "/api/appointments/{id}/unknown",
+                "/api/reviews",
+                "/api/unknown"
+        })
+        public String testEndpoint() {
+            return "OK";
+        }
+    }
+}

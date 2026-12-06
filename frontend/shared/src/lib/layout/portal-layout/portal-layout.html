@@ -1,0 +1,77 @@
+<header class="portal-header">
+
+    <button
+            type="button"
+            class="menu-toggle"
+            (click)="toggleMenu()"
+            aria-label="Toggle navigation"
+            aria-controls="portal-navigation"
+            [attr.aria-expanded]="menuOpen()">
+        ☰
+    </button>
+
+    <a class="brand" [routerLink]="dashboardPath()">
+        <img
+                src="/images/LogoForLightBg.svg"
+                alt="Lave-Auto Kimber"
+        />
+    </a>
+
+</header>
+
+<div class="portal-body">
+
+    <aside
+            id="portal-navigation"
+            class="sidebar"
+            [class.open]="menuOpen()">
+
+        <span class="workspace-label">
+            YOUR WORKSPACE
+        </span>
+
+        <nav class="navigation" aria-label="Portal navigation">
+
+            @for (item of navigationItems(); track item.path) {
+
+                <a
+                        [routerLink]="item.path"
+                        routerLinkActive="active"
+                        ariaCurrentWhenActive="page"
+                        [routerLinkActiveOptions]="{ exact: true }"
+                        (click)="closeMenu()">
+
+                    {{ item.label }}
+
+                </a>
+
+            }
+
+        </nav>
+
+        <div class="sidebar-footer">
+
+            <button
+                    type="button"
+                    class="sign-out"
+                    (click)="logout()">
+
+                Sign Out
+
+            </button>
+
+            @if (logoutError()) {
+                <p class="logout-error" role="alert">
+                    {{ logoutError() }}
+                </p>
+            }
+
+        </div>
+
+    </aside>
+
+    <main class="portal-content">
+        <router-outlet />
+    </main>
+
+</div>

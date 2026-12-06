@@ -1,0 +1,184 @@
+
+package org.sltech.hinkle.security;
+
+import com.google.firebase.auth.FirebaseAuth;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public RoleHierarchy roleHierarchy() {
+        return RoleHierarchyImpl.fromHierarchy(
+                "ROLE_OWNER > ROLE_EMPLOYEE"
+        );
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            FirebaseAuth firebaseAuth
+    ) throws Exception {
+
+        http
+                .csrf(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(
+                                (request, response, error) ->
+                                        response.setStatus(401)
+                        )
+                        .accessDeniedHandler(
+                                (request, response, error) ->
+                                        response.setStatus(403)
+                        )
+                )
+
+                .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/customers/register").permitAll()
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll() //to see the real status code and not a 401
+
+                        // Public endpoints
+                        .requestMatchers(HttpMethod.GET,
+                                "/",
+                                "/actuator/health",
+                                "/api/services",
+                                "/api/services/*",
+                                "/api/services/*/prices",
+                                "/api/services/*/reviews",
+                                "/api/services/*/discounts",
+                                "/api/discounts"
+                        ).permitAll()
+
+                        // Current authenticated user
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auth/current-user"
+                        ).authenticated()
+
+                        // Customer-only endpoints
+                        .requestMatchers(
+                                "/api/customers/me",
+                                "/api/customers/me/**"
+                        ).hasRole("CUSTOMER")
+
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/customers"
+                        ).hasRole("CUSTOMER")
+
+                        .requestMatchers(
+                                "/api/reviews/**"
+                        ).hasRole("CUSTOMER")
+
+                        // Owner-only endpoints
+                        .requestMatchers(
+                                "/api/reports/**",
+                                "/api/expenses/**",
+                                "/api/employees/**",
+                                "/api/schedules/employees/**"
+                        ).hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/customers",
+                                "/api/customers/*"
+                        ).hasRole("OWNER")
+
+                        .requestMatchers(
+                                "/api/services/**",
+                                "/api/discounts/**"
+                        ).hasRole("OWNER")
+
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/appointments/*/employees"
+                        ).hasRole("OWNER")
+
+                        // Employee and Owner endpoints
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/schedules/me",
+                                "/api/customers/*/vehicles"
+                        ).hasRole("EMPLOYEE")
+
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/appointments/*/status"
+                        ).hasRole("EMPLOYEE")
+
+                        // Appointment availability
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/appointments/availability"
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
+
+                        // Appointment viewing
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/appointments",
+                                "/api/appointments/*"
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
+
+                        // Appointment creation: customers for themselves; staff on behalf of customers
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/appointments"
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
+
+                        // Appointment modification
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/appointments/*"
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
+
+                        // Appointment cancellation
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/appointments/*"
+                        ).hasAnyRole(
+                                "CUSTOMER",
+                                "EMPLOYEE",
+                                "OWNER"
+                        )
+
+
+                        // Deny unrecognized endpoints
+                        .anyRequest().denyAll()
+                )
+
+                .addFilterBefore(
+                        new FirebaseAuthenticationFilter(firebaseAuth),
+                        UsernamePasswordAuthenticationFilter.class
+                );
+
+        return http.build();
+    }
+}

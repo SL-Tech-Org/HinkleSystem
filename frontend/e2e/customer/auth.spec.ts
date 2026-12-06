@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { loginAs } from '../helpers/rbac';
 
 test.describe('Authentication', () => {
 
@@ -46,36 +47,19 @@ test.describe('Authentication', () => {
     });
 
     test('user can log in and log out', async ({ page }) => {
-        await page.goto('/login');
-
-        await page.getByLabel('Email address')
-            .fill(process.env.CUSTOMER_TEST_EMAIL!);
-
-        await page.getByLabel('Password', { exact: true })
-            .fill(process.env.CUSTOMER_TEST_PASSWORD!);
-
-        // Verify that the button is enabled
-        await expect(page.getByRole('button', {
-            name: 'Sign in',
-            exact: true
-        })).toBeEnabled();
-
-        await page.getByRole('button', {
-            name: 'Sign in',
-            exact: true
-        }).click();
+        await loginAs(page, 'CUSTOMER');
 
         await expect(page).toHaveURL('/');
-
-        await page.getByRole('button', {
-            name: 'Account options'
-        }).click();
+        await expect(page.locator('lib-public-footer')).toBeVisible();
+        await expect(page.locator('lib-portal-layout')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Account options' }).click();
 
         await page.getByRole('button', {
             name: 'Sign out',
             exact: true
         }).click();
 
+        await expect(page).toHaveURL('/');
         await expect(page.getByRole('link', {
             name: 'Sign in',
             exact: true

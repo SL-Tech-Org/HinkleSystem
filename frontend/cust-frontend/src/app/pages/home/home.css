@@ -1,5 +1,5 @@
 .home-content {
-    min-height: 75vh;
+    min-height: calc(100vh - 80px);
     background: white;
 }
 

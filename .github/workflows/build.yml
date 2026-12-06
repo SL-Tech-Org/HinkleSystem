@@ -38,7 +38,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Test backend
-        run: ./gradlew test
+        run: ./gradlew test jacocoTestReport
+
+      - name: Upload backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: build/reports/tests/test/
+
+      - name: Upload JaCoCo coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: build/reports/jacoco/test/
 
       - name: Build backend
         run: ./gradlew bootJar
@@ -130,8 +144,24 @@ jobs:
           name: hinkle
           path: build/libs
 
-      - name: Start backend
+      - name: Configure Firebase credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "Firebase CI credentials are missing."
+            exit 1
+          fi
+
+          umask 077
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/firebase-credentials.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-credentials.json" >> "$GITHUB_ENV"
+
+      - name: Start backend
+        env:
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          : "${FIREBASE_PROJECT_ID:?Firebase CI project ID is missing}"
           java -jar build/libs/hinkle.jar > backend.log 2>&1 &
 
           for i in {1..60}; do
@@ -160,8 +190,25 @@ jobs:
         run: npm run e2e
         working-directory: frontend
         env:
+          E2E_BACKEND_STARTED: 'true'
           CUSTOMER_TEST_EMAIL: ${{ secrets.CUSTOMER_TEST_EMAIL }}
           CUSTOMER_TEST_PASSWORD: ${{ secrets.CUSTOMER_TEST_PASSWORD }}
+          EMPLOYEE_TEST_EMAIL: ${{ secrets.EMPLOYEE_TEST_EMAIL }}
+          EMPLOYEE_TEST_PASSWORD: ${{ secrets.EMPLOYEE_TEST_PASSWORD }}
+          OWNER_TEST_EMAIL: ${{ secrets.OWNER_TEST_EMAIL }}
+          OWNER_TEST_PASSWORD: ${{ secrets.OWNER_TEST_PASSWORD }}
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
+
+      - name: Remove Firebase credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-credentials.json"
 
       - name: Upload backend logs on failure
         if: failure()
