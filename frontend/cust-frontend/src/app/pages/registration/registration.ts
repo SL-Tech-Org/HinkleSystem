@@ -68,7 +68,7 @@ toggleConfirmPassword(): void {
             // After a page reload Firebase needs a moment to restore the session.
             await this.authService.waitForAuth();
             let user = this.authService.getCurrentUser();
-            let createdHere = false;
+            // let createdHere = false;
 
             // Reuse the signed-in account only if a previous profile setup was interrupted.
             if (!user || user.email?.toLowerCase() !== email.toLowerCase()) {
@@ -76,24 +76,17 @@ toggleConfirmPassword(): void {
                     email,
                     this.password
                 );
-                createdHere = true;
+                // createdHere = true;
             }
 
-            try {
-                await firstValueFrom(
-                    this.http.post<unknown>('/api/customers/register', {
-                        firstName: this.firstName.trim(),
-                        lastName: this.lastName.trim(),
-                        phoneNumber: this.phoneNumber.trim()
-                    })
-                );
-            } catch (error) {
-                // Don't leave a half-registered account (and a "used" email) behind.
-                if (createdHere) {
-                    await user.delete().catch(() => undefined);
-                }
-                throw error;
-            }
+            await firstValueFrom(
+                this.http.post<unknown>('/api/customers/register', {
+                    firstName: this.firstName.trim(),
+                    lastName: this.lastName.trim(),
+                    phoneNumber: this.phoneNumber.trim()
+                })
+            );
+
 
             await user.getIdToken(true); // refresh to pick up the CUSTOMER role
 

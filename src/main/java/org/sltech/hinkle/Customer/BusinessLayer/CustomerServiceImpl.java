@@ -67,15 +67,18 @@ public class CustomerServiceImpl implements CustomerService{
                     HttpStatus.BAD_REQUEST, "Firebase account has no email");
         }
 
-        Object currentRole = firebaseUser.getCustomClaims().get("role");
+        Map<String, Object> originalClaims =
+                new HashMap<>(firebaseUser.getCustomClaims());
+        Object currentRole = originalClaims.get("role");
         if (currentRole != null && !CUSTOMER_ROLE.equals(currentRole)) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Account already has a different role");
         }
 
         Customer customer = repository.findByFirebaseUid(uid).orElse(null);
+        boolean needsSave = customer == null;
 
-        if (customer == null) {
+        if (needsSave) {
             customer = Customer.builder()
                     .customerId(UUID.randomUUID())
                     .firebaseUid(uid)
@@ -86,23 +89,39 @@ public class CustomerServiceImpl implements CustomerService{
                     .role(Role.CUSTOMER)
                     .build();
 
-            customer = repository.save(customer);
         }
 
         if (currentRole == null) {
+            Map<String, Object> customerClaims = new HashMap<>(originalClaims);
+            customerClaims.put("role", CUSTOMER_ROLE);
             try {
-                Map<String, Object> claims =
-                        new HashMap<>(firebaseUser.getCustomClaims());
-                claims.put("role", CUSTOMER_ROLE);
-                firebaseAuth.setCustomUserClaims(uid, claims);
+                // Assign Firebase access first so a role failure cannot leave a DB-only customer.
+                firebaseAuth.setCustomUserClaims(uid, customerClaims);
             } catch (FirebaseAuthException exception) {
                 throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE,
                         "Could not assign customer access; please retry");
-
             }
         }
 
+        if (needsSave) {
+            try {
+                customer = repository.save(customer);
+            } catch (RuntimeException saveException) {
+                if (currentRole == null) {
+                    try {
+                        // Compensate for the Firebase update if the profile cannot be saved.
+                        firebaseAuth.setCustomUserClaims(uid, originalClaims);
+                    } catch (FirebaseAuthException rollbackException) {
+                        saveException.addSuppressed(rollbackException);
+                    }
+                }
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "Could not save customer profile; please retry",
+                        saveException);
+            }
+        }
         return new CustomerResponseDTO(
                 customer.getLastName(),
                 customer.getFirstName(),
