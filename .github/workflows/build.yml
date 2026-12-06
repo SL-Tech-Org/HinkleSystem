@@ -160,6 +160,7 @@ jobs:
       - name: Start backend
         env:
           FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          SPRING_JPA_HIBERNATE_DDL_AUTO: update
         run: |
           : "${FIREBASE_PROJECT_ID:?Firebase CI project ID is missing}"
           java -jar build/libs/hinkle.jar > backend.log 2>&1 &
