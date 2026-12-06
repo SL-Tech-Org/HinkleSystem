@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { PublicNavbar } from 'shared';
 
 interface ServiceSummary {
   id: number;
@@ -11,7 +12,9 @@ interface ServiceSummary {
 
 @Component({
   selector: 'app-offered-services',
+  imports: [PublicNavbar],
    template: `
+   <lib-public-navbar />
     <section aria-labelledby="services-heading">
       <h2 id="services-heading">Car wash services</h2>
       <p aria-live="polite">{{ message() }}</p>
@@ -132,11 +135,22 @@ export class OfferedServices {
   protected readonly selectedServiceId = signal<number | null>(null);
   protected readonly message = signal('');
 
-  protected readonly serviceImages: Record<string, string> = {
-    'Exterior wash': '/images/exterior-wash.jpg',
-    'Interior cleaning': '/images/interior-cleaning.png',
-    'Interior & exterior': '/images/interior-exterior.jpg',
-  };
+protected readonly serviceImages: Record<string, string> = {
+  'Exterior Wash': '/images/services/hand-exterior-wash.png',
+  'Interior & Exterior Wash': '/images/services/interior-cleaning.png',
+  'Floor Mat Shampooing': '/images/services/floor-mat-shampooing.png',
+  'Full Shampoo (Seats & Floor Mats)': '/images/services/full-shampoo.png',
+  'Leather Cleaning & Treatment': '/images/services/leather-cleaning-and-treatment.png',
+  'Full Interior & Exterior Detailing': '/images/services/full-interior-and-exterior-detailing.png',
+  'Salt Stain Removal (per item)': '/images/services/salt-stain-removal.png',
+  'Professional Waxing': '/images/services/professional-waxing.png',
+  'Engine Cleaning': '/images/services/engine-cleaning.png',
+  'Headlight Polishing': '/images/services/headlight-polishing.png',
+  'Exterior Decontamination': '/images/services/exterior-decontamination.png',
+  'Rim Cleaning (per wheel)': '/images/services/wheel-and-tire-cleaning.png',
+  'Spot Stain Removal (per spot)': '/images/services/spot-stain-removal.png',
+  'Paint Touch-Up': '/images/services/paint-touch-up.png',
+};
 
   constructor() {
     this.loadServices();
