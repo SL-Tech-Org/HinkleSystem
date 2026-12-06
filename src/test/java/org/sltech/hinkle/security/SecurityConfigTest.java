@@ -18,6 +18,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.sltech.hinkle.services.BusinessLayer.ServiceService;
+import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
+import java.util.UUID;
+import java.util.List;
+
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -41,6 +46,11 @@ class SecurityConfigTest {
     @MockitoBean
     private FirebaseAuth firebaseAuth;
 
+    @MockitoBean
+    private ServiceService serviceService;
+
+    private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
+
     private final HttpClient client =
             HttpClient.newHttpClient();
 
@@ -60,6 +70,19 @@ class SecurityConfigTest {
             when(firebaseAuth.verifyIdToken(role.name()))
                     .thenReturn(token);
         }
+
+        // Mock public service endpoints
+        when(serviceService.getAllActiveServices())
+                .thenReturn(List.of());
+
+        when(serviceService.getServiceById(SERVICE_ID))
+                .thenReturn(new ServiceDetailsResponseModel(
+                        SERVICE_ID,
+                        "Exterior Wash",
+                        "Exterior hand wash",
+                        "Complete exterior cleaning",
+                        List.of("Wheel cleaning")
+                ));
     }
 
     @ParameterizedTest(
@@ -85,10 +108,10 @@ class SecurityConfigTest {
 
                 // Public service endpoints
                 Arguments.of("GET", "/api/services", null, 200),
-                Arguments.of("GET", "/api/services/1", null, 200),
-                Arguments.of("GET", "/api/services/1/prices", null, 200),
-                Arguments.of("GET", "/api/services/1/reviews", null, 200),
-                Arguments.of("GET", "/api/services/1/discounts", null, 200),
+                Arguments.of("GET", "/api/services/" + SERVICE_ID, null, 200),
+                Arguments.of("GET", "/api/services/" + SERVICE_ID + "/prices", null, 200),
+                Arguments.of("GET", "/api/services/" + SERVICE_ID + "/reviews", null, 200),
+                Arguments.of("GET", "/api/services/" + SERVICE_ID + "/discounts", null, 200),
                 Arguments.of("GET", "/api/discounts", null, 200),
 
                 // Service management
