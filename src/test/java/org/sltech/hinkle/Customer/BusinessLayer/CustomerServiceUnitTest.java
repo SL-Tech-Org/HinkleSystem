@@ -165,7 +165,7 @@ class CustomerServiceUnitTest {
                         new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getStatusCode());
-        verify(repository).save(any(Customer.class));
+        verify(repository, never()).save(any(Customer.class));
     }
 
 }
