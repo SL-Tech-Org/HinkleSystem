@@ -1,6 +1,5 @@
 
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PublicFooter, PublicNavbar } from 'shared';
 import { OfferedServiceService } from './services/offered-service.service';
@@ -61,7 +60,22 @@ export class Home implements OnInit {
                 '/images/services/full-shampoo.png',
 
             'a1000000-0000-4000-8000-000000000006':
-                '/images/services/floor-mat-shampooing.png'
+                '/images/services/floor-mat-shampooing.png',
+
+            'a1000000-0000-4000-8000-000000000007':
+                '/images/services/leather-cleaning-and-treatment.png',
+
+            'a1000000-0000-4000-8000-000000000009':
+                '/images/services/salt-stain-removal.png',
+
+            'a1000000-0000-4000-8000-000000000010':
+                '/images/services/engine-cleaning.png',
+
+            'a1000000-0000-4000-8000-000000000011':
+                '/images/services/headlight-polishing.png',
+
+            'a1000000-0000-4000-8000-000000000012':
+                '/images/services/spot-stain-removal.png'
         };
 
         return images[serviceId]

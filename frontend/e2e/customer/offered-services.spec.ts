@@ -2,16 +2,132 @@ import { test, expect } from '@playwright/test';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('a guest can browse services and return home', async ({ page }) => {
-    await page.goto('/');
-    const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+test.describe('Browse active services', () => {
 
-    await navigation.getByRole('link', { name: 'Services', exact: true }).click();
+    test.beforeEach(async ({ page }) => {
+        await page.goto('/');
+    });
 
-    await expect(page).toHaveURL(/\/services$/);
-    await expect(page.getByText('Exterior Wash', { exact: true })).toBeVisible();
+    test('a guest can browse services without signing in', async ({ page }) => {
+        await expect(page).toHaveURL(/\/$/);
 
-    await navigation.getByRole('link', { name: 'Home', exact: true }).click();
+        await expect(
+            page.getByRole('link', {
+                name: 'Sign in',
+                exact: true
+            })
+        ).toBeVisible();
 
-    await expect(page).toHaveURL(/\/$/);
+        await expect(
+            page.getByRole('heading', {
+                name: 'Exterior Wash',
+                exact: true
+            })
+        ).toBeVisible();
+    });
+
+    test('a guest can view all 12 active services', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        for (const card of await cards.all()) {
+            await expect(card).toBeVisible();
+        }
+    });
+
+    test('inactive services should not be displayed', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        await expect(
+            cards.getByRole('heading', {
+                name: 'Interior Cleaning',
+                exact: true
+            })
+        ).toHaveCount(0);
+    });
+
+    test('each service should display a name, summary and image', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        for (const card of await cards.all()) {
+            const name = card.locator('h3');
+            const summary = card.locator('p');
+            const image = card.locator('.service-image');
+
+            await expect(name).toBeVisible();
+            await expect(name).toHaveText(/\S/);
+
+            await expect(summary).toBeVisible();
+            await expect(summary).toHaveText(/\S/);
+
+            await expect(image).toBeVisible();
+            await expect(image).toHaveAttribute('alt', /\S/);
+            await expect(image).toHaveAttribute('src', /\S/);
+        }
+    });
+
+    test('all service images should load successfully', async ({ page }) => {
+        const images = page.locator('.service-card .service-image');
+
+        await expect(images).toHaveCount(12);
+
+        for (const image of await images.all()) {
+            await image.scrollIntoViewIfNeeded();
+
+            await expect.poll(async () => {
+                return image.evaluate((element: HTMLImageElement) =>
+                    element.complete && element.naturalWidth > 0
+                );
+            }).toBe(true);
+        }
+    });
+
+    test('service cards should not contain interactive elements', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        for (const card of await cards.all()) {
+            await expect(
+                card.locator('a, button, [role="button"], [role="link"]')
+            ).toHaveCount(0);
+        }
+    });
+
+    test('clicking a service image should not open service details', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        await cards.first().locator('.service-image').click();
+
+        await expect(page).toHaveURL(/\/$/);
+
+        await expect(
+            page.getByRole('dialog')
+        ).toHaveCount(0);
+
+        await expect(cards).toHaveCount(12);
+    });
+
+    test('services should remain accessible on mobile devices', async ({ page }) => {
+        await page.setViewportSize({
+            width: 390,
+            height: 844
+        });
+
+        const cards = page.locator('.service-card');
+
+        await expect(cards).toHaveCount(12);
+
+        for (const card of await cards.all()) {
+            await card.scrollIntoViewIfNeeded();
+            await expect(card).toBeInViewport();
+        }
+    });
 });

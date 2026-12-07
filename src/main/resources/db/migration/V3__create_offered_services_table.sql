@@ -1,5 +1,5 @@
 CREATE TABLE offered_services (
-  service_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  service_id UUID PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
   summary VARCHAR(255) NOT NULL,
   description TEXT NOT NULL,

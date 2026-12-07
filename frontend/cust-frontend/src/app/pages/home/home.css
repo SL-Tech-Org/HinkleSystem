@@ -27,8 +27,7 @@
                     rgba(8, 12, 18, 0.30) 65%,
                     rgba(8, 12, 18, 0.15) 100%
             ),
-            url('../../../../public/images/services/LavageAutomobile.png')
-            center / cover no-repeat;
+            url('../../../../public/images/services/LavageAutomobile.png') center / cover no-repeat;
 
     background-color: #0b0e13;
     color: #ffffff;
@@ -97,11 +96,6 @@
     text-decoration: none;
     transition: background 0.2s ease;
 }
-
-.hero-button:hover {
-    background: #123c85;
-}
-
 .hero-button span {
     font-size: 24px;
 }
@@ -126,7 +120,7 @@
     padding: 20px 28px;
     border-radius: 3px;
     border: 1px solid #ffffff;
-    background: transparent;
+    background: #082865;
     color: #ffffff;
     font-size: 15px;
     font-weight: 600;
@@ -230,24 +224,6 @@
 /* Loading, empty and error states */
 
 .status-message {
-    text-align: center;
-    padding: 48px 20px;
-    color: #666;
-}
-
-.spinner {
-    width: 32px;
-    height: 32px;
-    margin: 0 auto 16px;
-    border: 3px solid #ddd;
-    border-top-color: #245a72;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
-
-/* Loading, empty and error states */
-
-.status-message {
     padding: 48px 20px;
     color: #737373;
     text-align: center;
@@ -282,6 +258,7 @@
 }
 
 .hero-button:focus-visible,
+.booking-link:focus-visible,
 .retry-button:focus-visible {
     outline: 3px solid #527dcd;
     outline-offset: 4px;
