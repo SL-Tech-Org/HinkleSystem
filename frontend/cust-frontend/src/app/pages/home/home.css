@@ -119,6 +119,26 @@
     color: #d0d2d6;
 }
 
+.booking-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 28px;
+    border-radius: 3px;
+    border: 1px solid #ffffff;
+    background: transparent;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.booking-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+
 /* Services section */
 
 .services-section {

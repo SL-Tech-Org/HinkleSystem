@@ -60,6 +60,11 @@ public class    SecurityConfig {
                                 jakarta.servlet.DispatcherType.ERROR
                         ).permitAll()
 
+                        // Public customer registration
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/customers/register"
+                        ).permitAll()
+
                         // Public endpoints
                         .requestMatchers(HttpMethod.GET,
                                 "/",
@@ -125,7 +130,8 @@ public class    SecurityConfig {
 
                         // Appointment availability
                         .requestMatchers(HttpMethod.GET,
-                                "/api/appointments/availability"
+                                "/api/appointments/availability",
+                                "/api/appointments/availability/services"
                         ).hasAnyRole(
                                 "CUSTOMER",
                                 "EMPLOYEE",
@@ -168,6 +174,7 @@ public class    SecurityConfig {
                                 "EMPLOYEE",
                                 "OWNER"
                         )
+
 
                         // Deny unrecognized endpoints
                         .anyRequest().denyAll()

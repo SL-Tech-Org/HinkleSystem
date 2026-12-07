@@ -1,0 +1,57 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppointmentAvailabilityService } from './appointment-availability.service';
+
+describe('AppointmentAvailabilityService', () => {
+  let service: AppointmentAvailabilityService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(AppointmentAvailabilityService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('loads the bookable services', () => {
+    const expected = [{ id: 3, name: 'Exterior wash', durationMinutes: 30 }];
+    let actual: typeof expected | undefined;
+
+    service.getServices().subscribe(result => actual = result);
+    http.expectOne('/api/appointments/availability/services').flush(expected);
+
+    expect(actual).toEqual(expected);
+  });
+
+  it('requests availability for the selected service and date', () => {
+    const expected = {
+      serviceId: 3,
+      date: '2030-05-14',
+      durationMinutes: 30,
+      slots: [{
+        startsAt: '2030-05-14T09:00:00',
+        endsAt: '2030-05-14T09:30:00',
+        available: true,
+        availableCapacity: 1,
+      }],
+    };
+    let actual: typeof expected | undefined;
+
+    service.getAvailability(3, '2030-05-14').subscribe(result => actual = result);
+    const request = http.expectOne(req => req.url === '/api/appointments/availability');
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('serviceId')).toBe('3');
+    expect(request.request.params.get('date')).toBe('2030-05-14');
+    request.flush(expected);
+    expect(actual).toEqual(expected);
+  });
+});

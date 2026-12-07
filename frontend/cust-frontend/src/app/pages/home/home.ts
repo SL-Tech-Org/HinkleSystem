@@ -1,14 +1,19 @@
+
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PublicFooter, PublicNavbar } from 'shared';
 import { OfferedServiceService } from './services/offered-service.service';
 import { ServiceSummary } from './services/service.model';
 
 @Component({
-    selector: 'app-home',
-    imports: [PublicNavbar, PublicFooter],
-    templateUrl: './home.html',
-    styleUrl: './home.css'
+  selector: 'app-home',
+  standalone: true,
+  imports: [PublicNavbar, PublicFooter, RouterLink],
+  templateUrl: './home.html',
+  styleUrl: './home.css',
 })
+
 export class Home implements OnInit {
 
     private readonly offeredService = inject(OfferedServiceService);

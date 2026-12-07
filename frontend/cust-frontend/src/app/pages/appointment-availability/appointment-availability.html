@@ -1,0 +1,86 @@
+<lib-public-navbar />
+<main class="main-content">
+    <div class="breadcrumb">APPOINTMENTS / BOOK APPOINTMENT</div>
+    <h1>Select date and time</h1>
+    <p class="intro">Choose an available date, then select a time.</p>
+
+    <ol class="steps" aria-label="Booking steps">
+      <li>1&nbsp; Service</li>
+      <li class="current" aria-current="step">2&nbsp; Date &amp; time</li>
+      <li>3&nbsp; Information</li>
+      <li>4&nbsp; Summary</li>
+      <li>5&nbsp; Confirmation</li>
+    </ol>
+
+    @if (isLoadingServices()) {
+      <p class="notice" role="status">Loading services…</p>
+    } @else if (services().length === 0 && servicesErrorMessage()) {
+      <p class="error-message" role="alert">{{ servicesErrorMessage() }}</p>
+    } @else if (services().length === 0) {
+      <p class="notice" role="status">No bookable services are configured yet.</p>
+    } @else {
+      <div class="booking-grid">
+        <lib-availability-calendar [selectedDate]="selectedDate()" (dateSelected)="chooseDate($event)" />
+
+        <section class="card times-card" aria-labelledby="times-title">
+          <h2 id="times-title">Choose a time</h2>
+          <p class="selected-date-label">{{ selectedDateLabel() }}</p>
+          <label class="service-label" for="service">Service</label>
+          <select id="service" [value]="selectedServiceId()" (change)="changeService($event)">
+            @for (service of services(); track service.id) {
+              <option [value]="service.id">{{ service.name }}</option>
+            }
+          </select>
+
+          @if (isLoadingSlots()) {
+            <p class="notice" role="status">Checking available times…</p>
+          } @else if (availabilityErrorMessage()) {
+            <p class="error-message" role="alert">{{ availabilityErrorMessage() }}</p>
+          } @else if (slots().length === 0) {
+            <p class="empty-times">No appointment times are available on this date.</p>
+          } @else {
+            <div class="time-grid" aria-label="Appointment times">
+              @for (slot of slots(); track slot.startsAt) {
+                <button
+                  type="button"
+                  class="time"
+                  [disabled]="!slot.available"
+                  [class.selected]="selectedSlot()?.startsAt === slot.startsAt"
+                  [class.unavailable]="!slot.available"
+                  [attr.aria-pressed]="selectedSlot()?.startsAt === slot.startsAt"
+                  (click)="chooseSlot(slot)">
+                  {{ formatTime(slot.startsAt) }}
+                </button>
+              }
+            </div>
+            <p class="availability-note">Fully booked times are disabled.</p>
+          }
+        </section>
+
+        <aside class="card summary-card" aria-labelledby="summary-title">
+          <h2 id="summary-title">Your booking</h2>
+          @if (selectedService(); as service) {
+            <p class="summary-label">SERVICE</p>
+            <strong>{{ service.name }}</strong>
+            <p class="summary-label">DURATION</p>
+            <span>{{ service.durationMinutes }} min</span>
+            <p class="summary-label">DATE</p>
+            <span>{{ selectedDateLabel() }}</span>
+            <p class="summary-label">SELECTED TIME</p>
+            <strong>{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time' }}</strong>
+          }
+          <button
+            type="button"
+            class="continue-button"
+            [disabled]="!selectedSlot()"
+            (click)="continueToDetails()">
+            Continue to information
+          </button>
+          @if (continueMessage()) {
+            <p class="selection-message" role="status">{{ continueMessage() }}</p>
+          }
+        </aside>
+      </div>
+    }
+
+</main>
