@@ -1,7 +1,9 @@
 package org.sltech.hinkle.services.DataAccessLayer;
 
 public enum VehicleType {
-    SMALL_CAR,
+    CAR,
     SUV,
-    TRUCK
+    MINIVAN,
+    TRUCK,
+    PICKUP_TRUCK
 }
