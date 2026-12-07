@@ -10,11 +10,12 @@ public class VehicleTypeTest {
 
     @Test
     void values_shouldReturnAllVehicleTypes() {
-
         VehicleType[] expected = {
-                VehicleType.SMALL_CAR,
+                VehicleType.CAR,
                 VehicleType.SUV,
-                VehicleType.TRUCK
+                VehicleType.MINIVAN,
+                VehicleType.TRUCK,
+                VehicleType.PICKUP_TRUCK
         };
 
         assertArrayEquals(expected, VehicleType.values());
@@ -22,15 +23,11 @@ public class VehicleTypeTest {
 
     @Test
     void valueOf_shouldReturnCorrectVehicleType() {
-
-        assertEquals(VehicleType.SMALL_CAR,
-                VehicleType.valueOf("SMALL_CAR"));
-
-        assertEquals(VehicleType.SUV,
-                VehicleType.valueOf("SUV"));
-
-        assertEquals(VehicleType.TRUCK,
-                VehicleType.valueOf("TRUCK"));
+        assertEquals(VehicleType.CAR, VehicleType.valueOf("CAR"));
+        assertEquals(VehicleType.SUV, VehicleType.valueOf("SUV"));
+        assertEquals(VehicleType.MINIVAN, VehicleType.valueOf("MINIVAN"));
+        assertEquals(VehicleType.TRUCK, VehicleType.valueOf("TRUCK"));
+        assertEquals(VehicleType.PICKUP_TRUCK, VehicleType.valueOf("PICKUP_TRUCK"));
     }
 
     @Test
