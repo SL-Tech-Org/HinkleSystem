@@ -4,14 +4,12 @@ import {
   AvailabilitySlot,
   ServiceOption,
 } from './appointment-availability.service';
-import { PublicNavbar } from 'shared';
-
-type CalendarDay = { date: string; number: number; disabled: boolean };
+import { AvailabilityCalendar, PublicNavbar } from 'shared';
 
 @Component({
   selector: 'app-appointment-availability',
   standalone: true,
-  imports: [PublicNavbar],
+  imports: [AvailabilityCalendar, PublicNavbar],
   templateUrl: './appointment-availability.html',
   styleUrl: './appointment-availability.css',
 })
@@ -19,7 +17,6 @@ export class AppointmentAvailabilityPage {
   private readonly availabilityApi = inject(AppointmentAvailabilityService);
   private requestSequence = 0;
 
-  protected readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   protected readonly services = signal<ServiceOption[]>([]);
   protected readonly selectedServiceId = signal<number | null>(null);
   protected readonly selectedDate = signal(this.localDateString(new Date()));
@@ -27,35 +24,12 @@ export class AppointmentAvailabilityPage {
   protected readonly slots = signal<AvailabilitySlot[]>([]);
   protected readonly isLoadingServices = signal(true);
   protected readonly isLoadingSlots = signal(false);
-  protected readonly errorMessage = signal('');
+  protected readonly servicesErrorMessage = signal('');
+  protected readonly availabilityErrorMessage = signal('');
   protected readonly continueMessage = signal('');
-  private readonly visibleMonth = signal(this.firstOfMonth(new Date()));
-  protected readonly canGoPrevious = computed(() => {
-    const visible = this.visibleMonth();
-    const today = new Date();
-    return visible.getFullYear() > today.getFullYear() ||
-      (visible.getFullYear() === today.getFullYear() && visible.getMonth() > today.getMonth());
-  });
-
   protected readonly selectedService = computed(
     () => this.services().find(service => service.id === this.selectedServiceId()) ?? null,
   );
-  protected readonly monthLabel = computed(
-    () => this.visibleMonth().toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
-  );
-  protected readonly calendarDays = computed<(CalendarDay | null)[]>(() => {
-    const month = this.visibleMonth();
-    const offset = (month.getDay() + 6) % 7;
-    const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-    const today = this.localDateString(new Date());
-    const days: (CalendarDay | null)[] = Array(offset).fill(null);
-    for (let number = 1; number <= count; number++) {
-      const date = this.localDateString(new Date(month.getFullYear(), month.getMonth(), number));
-      days.push({ date, number, disabled: date < today });
-    }
-    return days;
-  });
-
   constructor() {
     this.availabilityApi.getServices().subscribe({
       next: services => {
@@ -67,7 +41,7 @@ export class AppointmentAvailabilityPage {
         }
       },
       error: () => {
-        this.errorMessage.set('Services could not be loaded. Check that the backend is running, then refresh.');
+        this.servicesErrorMessage.set('Services could not be loaded. Check that the backend is running, then refresh.');
         this.isLoadingServices.set(false);
       },
     });
@@ -81,24 +55,8 @@ export class AppointmentAvailabilityPage {
     this.refreshSlots();
   }
 
-  protected chooseDate(day: CalendarDay): void {
-    if (day.disabled) return;
-    this.selectedDate.set(day.date);
-    this.selectedSlot.set(null);
-    this.continueMessage.set('');
-    this.refreshSlots();
-  }
-
-  protected changeMonth(offset: number): void {
-    const current = this.visibleMonth();
-    const nextMonth = new Date(current.getFullYear(), current.getMonth() + offset, 1);
-    const today = new Date();
-    const initialDay =
-      nextMonth.getFullYear() === today.getFullYear() && nextMonth.getMonth() === today.getMonth()
-        ? today
-        : new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1);
-    this.visibleMonth.set(nextMonth);
-    this.selectedDate.set(this.localDateString(initialDay));
+  protected chooseDate(date: string): void {
+    this.selectedDate.set(date);
     this.selectedSlot.set(null);
     this.continueMessage.set('');
     this.refreshSlots();
@@ -139,7 +97,7 @@ export class AppointmentAvailabilityPage {
     }
     const request = ++this.requestSequence;
     this.isLoadingSlots.set(true);
-    this.errorMessage.set('');
+    this.availabilityErrorMessage.set('');
     this.slots.set([]);
     this.availabilityApi.getAvailability(serviceId, this.selectedDate()).subscribe({
       next: response => {
@@ -149,14 +107,10 @@ export class AppointmentAvailabilityPage {
       },
       error: () => {
         if (request !== this.requestSequence) return;
-        this.errorMessage.set('Availability could not be loaded. Check that the backend is running, then refresh.');
+        this.availabilityErrorMessage.set('Availability could not be loaded. Check that the backend is running, then refresh.');
         this.isLoadingSlots.set(false);
       },
     });
-  }
-
-  private firstOfMonth(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), 1);
   }
 
   private localDateString(date: Date): string {

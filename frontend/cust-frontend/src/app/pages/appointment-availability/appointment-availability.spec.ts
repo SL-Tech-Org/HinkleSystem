@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppointmentAvailabilityService,
@@ -69,6 +69,73 @@ describe('AppointmentAvailabilityPage', () => {
     const [, refreshedDate] = api.getAvailability.mock.calls.at(-1) as [number, string];
 
     expect(refreshedDate).not.toBe(initialDate);
+  });
+
+  it('clears the previously selected slot when another day in the same month is selected', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click();
+    const date = api.getAvailability.mock.calls.at(-1)![1] as string;
+    const [year, month, day] = date.split('-').map(Number);
+    const nextDay = new Date(year, month - 1, day + 1);
+    const nextDayText = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
+
+    host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
+    fixture.detectChanges();
+    expect(host.querySelector<HTMLButtonElement>('.continue-button')!.disabled).toBe(false);
+
+    host.querySelector<HTMLButtonElement>(`[aria-label="${nextDayText}"]`)!.click();
+    fixture.detectChanges();
+
+    expect(api.getAvailability.mock.calls.at(-1)![1]).toBe(nextDayText);
+    expect(host.querySelector<HTMLButtonElement>('.continue-button')!.disabled).toBe(true);
+  });
+
+  it('does not let a slower previous request overwrite the latest slots', () => {
+    const oldResponse = new Subject<AvailabilityResponse>();
+    const latestResponse = new Subject<AvailabilityResponse>();
+    api.getAvailability.mockReset();
+    api.getAvailability
+      .mockReturnValueOnce(oldResponse)
+      .mockReturnValueOnce(latestResponse);
+    const host = fixture.nativeElement as HTMLElement;
+
+    const serviceSelect = host.querySelector<HTMLSelectElement>('#service')!;
+    serviceSelect.value = '4';
+    serviceSelect.dispatchEvent(new Event('change'));
+    host.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click();
+
+    latestResponse.next({
+      serviceId: 4,
+      date: '2030-06-01',
+      durationMinutes: 45,
+      slots: [{ startsAt: '2030-06-01T11:00:00', endsAt: '2030-06-01T11:45:00', available: true, availableCapacity: 1 }],
+    });
+    fixture.detectChanges();
+    oldResponse.next({
+      serviceId: 4,
+      date: '2030-05-14',
+      durationMinutes: 45,
+      slots: [{ startsAt: '2030-05-14T12:00:00', endsAt: '2030-05-14T12:45:00', available: true, availableCapacity: 1 }],
+    });
+    fixture.detectChanges();
+
+    expect(host.querySelectorAll('.time')).toHaveLength(1);
+    expect(host.querySelector('.time')?.textContent?.trim()).toBe(
+      new Date(2000, 0, 1, 11, 0).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    );
+  });
+
+  it('shows an availability request error instead of the empty result message', async () => {
+    const { throwError } = await import('rxjs');
+    api.getAvailability.mockReturnValue(throwError(() => new Error('offline')));
+    const host = fixture.nativeElement as HTMLElement;
+    const serviceSelect = host.querySelector<HTMLSelectElement>('#service')!;
+    serviceSelect.value = '4';
+    serviceSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Availability could not be loaded');
+    expect(host.querySelector('.empty-times')).toBeNull();
   });
 
   it('allows selecting an available slot and keeps continue disabled until selection', () => {

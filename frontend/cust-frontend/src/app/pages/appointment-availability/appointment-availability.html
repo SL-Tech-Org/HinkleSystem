@@ -14,43 +14,13 @@
 
     @if (isLoadingServices()) {
       <p class="notice" role="status">Loading services…</p>
-    } @else if (services().length === 0 && errorMessage()) {
-      <p class="error-message" role="alert">{{ errorMessage() }}</p>
+    } @else if (services().length === 0 && servicesErrorMessage()) {
+      <p class="error-message" role="alert">{{ servicesErrorMessage() }}</p>
     } @else if (services().length === 0) {
       <p class="notice" role="status">No bookable services are configured yet.</p>
     } @else {
       <div class="booking-grid">
-        <section class="card calendar-card" aria-labelledby="date-title">
-          <h2 id="date-title">Choose a date</h2>
-          <div class="month-heading">
-            <button type="button" aria-label="Previous month" [disabled]="!canGoPrevious()" (click)="changeMonth(-1)">‹</button>
-            <strong>{{ monthLabel() }}</strong>
-            <button type="button" aria-label="Next month" (click)="changeMonth(1)">›</button>
-          </div>
-          <div class="calendar-grid" role="grid" aria-label="Choose an appointment date">
-            @for (weekday of weekdays; track weekday) {
-              <span class="weekday" role="columnheader">{{ weekday }}</span>
-            }
-            @for (day of calendarDays(); track $index) {
-              @if (day) {
-                <button
-                  type="button"
-                  class="day"
-                  role="gridcell"
-                  [disabled]="day.disabled"
-                  [class.selected]="selectedDate() === day.date"
-                  [attr.aria-pressed]="selectedDate() === day.date"
-                  [attr.aria-label]="day.date"
-                  (click)="chooseDate(day)">
-                  {{ day.number }}
-                </button>
-              } @else {
-                <span class="day blank" aria-hidden="true"></span>
-              }
-            }
-          </div>
-          <p class="calendar-note">Past dates are unavailable.</p>
-        </section>
+        <lib-availability-calendar [selectedDate]="selectedDate()" (dateSelected)="chooseDate($event)" />
 
         <section class="card times-card" aria-labelledby="times-title">
           <h2 id="times-title">Choose a time</h2>
@@ -64,6 +34,8 @@
 
           @if (isLoadingSlots()) {
             <p class="notice" role="status">Checking available times…</p>
+          } @else if (availabilityErrorMessage()) {
+            <p class="error-message" role="alert">{{ availabilityErrorMessage() }}</p>
           } @else if (slots().length === 0) {
             <p class="empty-times">No appointment times are available on this date.</p>
           } @else {
@@ -111,7 +83,4 @@
       </div>
     }
 
-    @if (errorMessage() && services().length > 0) {
-      <p class="error-message" role="alert">{{ errorMessage() }}</p>
-    }
 </main>
