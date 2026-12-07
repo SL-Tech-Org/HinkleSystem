@@ -185,7 +185,7 @@ jobs:
         run: |
           docker exec -i "$POSTGRES_CONTAINER_ID" \
             psql -v ON_ERROR_STOP=1 -U hinkle -d hinkle_test \
-            < src/main/resources/offered-services-data.sql  
+            < src/main/resources/offered-services-data.sql
 
       - name: Build shared library
         run: npm run build:shared

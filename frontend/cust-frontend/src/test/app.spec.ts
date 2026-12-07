@@ -25,5 +25,4 @@ describe('App', () => {
             fixture.nativeElement.querySelector('router-outlet')
         ).not.toBeNull();
     });
-       
 });
