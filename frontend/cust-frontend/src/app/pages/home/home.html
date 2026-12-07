@@ -1,7 +1,178 @@
 <lib-public-navbar />
 
 <main class="home-content">
-    <!-- Homepage content to write -->
+
+    <!-- Hero section -->
+    <section class="hero">
+        <div class="hero-content">
+
+            <h1>The joy of a clean car.</h1>
+
+            <p>
+                Professional care for your vehicle,
+                inside and out.
+            </p>
+
+            <a href="#offered-services" class="hero-button">
+                Explore our services
+            </a>
+
+        </div>
+    </section>
+
+    <!-- Offered services -->
+    <section id="offered-services" class="services-section">
+
+        <div class="section-heading">
+            <h2>Our Services</h2>
+
+            <p>
+                Discover our professional car cleaning services.
+            </p>
+        </div>
+
+        @if (loading()) {
+
+            <div class="status-message" role="status">
+                <div class="spinner"></div>
+                <p>Loading services...</p>
+            </div>
+
+        } @else if (error()) {
+
+            <div class="status-message" role="alert">
+                <p>{{ error() }}</p>
+
+                <button
+                        class="retry-button"
+                        type="button"
+                        (click)="loadServices()">
+                    Try again
+                </button>
+            </div>
+
+        } @else if (services().length === 0) {
+
+            <div class="status-message">
+                <p>No services are currently available.</p>
+            </div>
+
+        } @else {
+
+            <div class="services-grid">
+
+                @for (service of services(); track service.serviceId) {
+
+                    <button
+                            type="button"
+                            class="service-card"
+                            (click)="viewService(service.serviceId)">
+
+                        <img
+                                class="service-image"
+                                [src]="getServiceImage(service.serviceId)"
+                                [alt]="service.name"
+                                loading="lazy"
+                        />
+
+                        <div class="service-card-content">
+
+                            <h3>{{ service.name }}</h3>
+
+                            <p>{{ service.summary }}</p>
+
+                            <span class="view-details">
+                                View details &rarr;
+                            </span>
+
+                        </div>
+
+                    </button>
+
+                }
+
+            </div>
+
+        }
+
+    </section>
+
+    <!-- Selected service details -->
+    @if (detailsOpen()) {
+
+        <div class="details-section">
+
+            <div class="details-header">
+
+                <h2>Service Details</h2>
+
+                <button
+                        type="button"
+                        class="close-button"
+                        (click)="closeDetails()">
+                    Close
+                </button>
+
+            </div>
+
+            @if (detailsLoading()) {
+
+                <div class="status-message" role="status">
+                    <div class="spinner"></div>
+                    <p>Loading service details...</p>
+                </div>
+
+            } @else if (detailsError()) {
+
+                <div class="status-message" role="alert">
+                    <p>{{ detailsError() }}</p>
+                </div>
+
+            } @else {
+
+                @if (selectedService(); as service) {
+
+                    <div class="service-details">
+
+                        <img
+                                class="details-image"
+                                [src]="getServiceImage(service.serviceId)"
+                                [alt]="service.name"
+                        />
+
+                        <div class="details-content">
+
+                            <h2>{{ service.name }}</h2>
+
+                            <p>{{ service.description }}</p>
+
+                            @if (service.inclusions.length > 0) {
+
+                                <h3>What's included</h3>
+
+                                <ul>
+                                    @for (
+                                        inclusion of service.inclusions;
+                                        track $index
+                                            ) {
+                                        <li>{{ inclusion }}</li>
+                                    }
+                                </ul>
+
+                            }
+
+                        </div>
+
+                    </div>
+
+                }
+
+            }
+
+        </div>
+
+    }
+
 </main>
 
 <lib-public-footer />

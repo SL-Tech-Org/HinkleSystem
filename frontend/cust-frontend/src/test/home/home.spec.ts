@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { AuthService, AuthorizationService } from 'shared';
-import { Home } from '../app/pages/home/home';
+import { Home } from '../../app/pages/home/home';
 
 describe('Home', () => {
 
