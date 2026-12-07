@@ -12,4 +12,7 @@ public interface ServiceRepository extends JpaRepository<Service, UUID> {
     List<Service> findByActiveTrueOrderByNameAscIdAsc();
 
     Optional<Service> findByIdAndActiveTrue(UUID id);
+
+    List<Service> findAllByActiveTrueAndDurationMinutesIsNotNullOrderByNameAscIdAsc();
+    Optional<Service> findByIdAndActiveTrueAndDurationMinutesIsNotNull(UUID id);
 }

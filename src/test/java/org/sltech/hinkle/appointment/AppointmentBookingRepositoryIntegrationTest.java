@@ -24,21 +24,17 @@ class AppointmentBookingRepositoryIntegrationTest {
     @Autowired private AppointmentBookingRepository appointments;
     @Autowired private JdbcTemplate jdbc;
 
-    private Long serviceId;
+    private UUID serviceId;
     private String employeeId;
     private LocalDateTime confirmedStartsAt;
 
     @BeforeEach
     void setUp() {
-        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbc.update(connection -> {
-            var statement = connection.prepareStatement(
-                    "INSERT INTO bookable_services (name, duration_minutes, active) VALUES (?, 30, TRUE)",
-                    new String[] {"id"});
-            statement.setString(1, "repository-test-" + UUID.randomUUID());
-            return statement;
-        }, keyHolder);
-        serviceId = keyHolder.getKey().longValue();
+        serviceId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO offered_services (service_id, name, summary, description, duration_minutes, active)
+                VALUES (?, ?, 'Test summary', 'Test description', 30, TRUE)
+                """, serviceId, "repository-test-" + UUID.randomUUID());
         employeeId = "repository-test-" + UUID.randomUUID();
         confirmedStartsAt = LocalDateTime.now().plusDays(30).withHour(9).withMinute(0).withSecond(0).withNano(0);
         jdbc.update("INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active) VALUES (?, ?, 1, TRUE)",
@@ -51,7 +47,7 @@ class AppointmentBookingRepositoryIntegrationTest {
     void cleanUp() {
         jdbc.update("DELETE FROM appointment_bookings WHERE employee_id = ?", employeeId);
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
-        jdbc.update("DELETE FROM bookable_services WHERE id = ?", serviceId);
+        jdbc.update("DELETE FROM offered_services WHERE service_id = ?", serviceId);
     }
 
     @Test

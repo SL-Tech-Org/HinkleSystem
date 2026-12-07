@@ -31,6 +31,9 @@ public class Service {
 
     private boolean active = true;
 
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
     @ElementCollection
     @CollectionTable(
             name = "service_inclusions",

@@ -2,6 +2,7 @@ package org.sltech.hinkle.appointment;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
 import org.sltech.hinkle.appointment.dto.ServiceOption;
@@ -29,7 +30,7 @@ public class AppointmentAvailabilityController {
 
     @GetMapping
     public AvailabilityResponse getAvailability(
-            @RequestParam Long serviceId,
+            @RequestParam UUID serviceId,
             @RequestParam @DateTimeFormat(iso = DATE) LocalDate date) {
         return availability.getAvailability(serviceId, date);
     }

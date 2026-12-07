@@ -40,7 +40,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     private final HttpClient client = HttpClient.newHttpClient();
-    private Long serviceId;
+    private UUID serviceId;
     private String employeeId;
     private LocalDate appointmentDate;
     private LocalTime businessOpensAt;
@@ -56,15 +56,11 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         }
 
         String serviceName = "availability-test-" + UUID.randomUUID();
-        GeneratedKeyHolder keyHolder = new GeneratedKeyHolder();
-        jdbc.update(connection -> {
-            var statement = connection.prepareStatement(
-                    "INSERT INTO bookable_services (name, duration_minutes, active) VALUES (?, 30, TRUE)",
-                    new String[] {"id"});
-            statement.setString(1, serviceName);
-            return statement;
-        }, keyHolder);
-        serviceId = keyHolder.getKey().longValue();
+        serviceId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO offered_services (service_id, name, summary, description, duration_minutes, active)
+                VALUES (?, ?, 'Test summary', 'Test description', 30, TRUE)
+                """, serviceId, serviceName);
         employeeId = "availability-test-" + UUID.randomUUID();
         appointmentDate = LocalDate.now(BUSINESS_ZONE).plusDays(30);
         jdbc.update("INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active) VALUES (?, ?, 1, TRUE)",
@@ -92,7 +88,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @AfterEach
     void cleanUp() {
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
-        jdbc.update("DELETE FROM bookable_services WHERE id = ?", serviceId);
+        jdbc.update("DELETE FROM offered_services WHERE service_id = ?", serviceId);
         if (insertedHours) {
             jdbc.update("DELETE FROM business_hours WHERE day_of_week = ? AND opens_at = ?",
                     appointmentDate.getDayOfWeek().name(), businessOpensAt);
@@ -107,7 +103,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             HttpResponse<String> servicesResponse = send(
                     "/api/appointments/availability/services", role.name());
             assertEquals(200, servicesResponse.statusCode());
-            assertTrue(servicesResponse.body().contains("\"id\":" + serviceId));
+            assertTrue(servicesResponse.body().contains("\"id\":\"" + serviceId + "\""));
 
             HttpResponse<String> slotsResponse = send(
                     "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate,
