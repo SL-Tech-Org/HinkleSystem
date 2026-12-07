@@ -17,7 +17,7 @@ VALUES
         'Interior Cleaning',
         'A refreshed interior for a more enjoyable drive, down to the smallest detail.',
         'Our interior cleaning service provides thorough cleaning of your vehicle''s seats, floor mats, dashboard, center console, doors and interior windows.',
-        TRUE
+        FALSE
     ),
     (
         'a1000000-0000-4000-8000-000000000003',
@@ -76,9 +76,7 @@ WHERE service_id IN (
     );
 
 -- ==================================================
--- Additional treatments
--- Inactive until their availability as separate
--- services is confirmed by the client
+-- Additional car cleaning and detailing services
 -- ==================================================
 
 INSERT INTO offered_services
@@ -93,9 +91,9 @@ VALUES
     ),
     (
         'a1000000-0000-4000-8000-000000000005',
-        'Seat Shampooing',
-        'Deep cleaning of fabric seats to remove dirt and stains.',
-        'Fabric seats are cleaned using a suitable cleaning product, gentle brushing and extraction when necessary.',
+        'Full Shampooing (Seats & Carpets)',
+        'Deep cleaning of vehicle seats, floor mats and carpets.',
+        'A complete shampooing service for fabric seats, floor mats and carpets to remove accumulated dirt and stains.',
         TRUE
     ),
     (
@@ -141,3 +139,72 @@ VALUES
     ('a1000000-0000-4000-8000-000000000006', 'Carpet cleaning'),
     ('a1000000-0000-4000-8000-000000000006', 'Extractor cleaning'),
     ('a1000000-0000-4000-8000-000000000006', 'Cleaning product residue removal');
+
+-- ==================================================
+-- Additional services
+-- ==================================================
+
+INSERT INTO offered_services
+(service_id, name, summary, description, active)
+VALUES
+    (
+        'a1000000-0000-4000-8000-000000000007',
+        'Leather Cleaning & Treatment',
+        'Cleaning and care for your vehicle''s leather surfaces.',
+        'A service designed to clean and maintain the leather surfaces inside your vehicle.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000008',
+        'Interior & Exterior Restoration',
+        'Refresh the overall appearance of your vehicle.',
+        'A comprehensive detailing service focused on restoring the appearance of your vehicle, inside and out.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000009',
+        'Calcium Removal (Per Unit)',
+        'Remove accumulated calcium deposits.',
+        'A targeted cleaning service for calcium deposits and residue.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000010',
+        'Engine Cleaning',
+        'Refresh the appearance of your engine compartment.',
+        'Cleaning of accumulated dirt and residue in the engine compartment.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000011',
+        'Headlight Buffing & Polishing',
+        'Restore the appearance of cloudy headlights.',
+        'A polishing service designed to improve the clarity and appearance of vehicle headlights.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000012',
+        'Decontamination',
+        'Remove contaminants from your vehicle''s surfaces.',
+        'A detailing service focused on removing accumulated surface contaminants.',
+        TRUE
+    ),
+    (
+        'a1000000-0000-4000-8000-000000000013',
+        'Rim Cleaning (Per Rim)',
+        'Targeted cleaning for individual rims.',
+        'Cleaning of accumulated dirt and residue from individual vehicle rims.',
+        TRUE
+    );
+
+-- ==================================================
+-- Full Shampooing additional carpet inclusions
+-- ==================================================
+
+INSERT INTO service_inclusions (service_id, inclusion)
+SELECT
+    'a1000000-0000-4000-8000-000000000005'::UUID,
+    inclusion
+FROM service_inclusions
+WHERE service_id =
+      'a1000000-0000-4000-8000-000000000006';
