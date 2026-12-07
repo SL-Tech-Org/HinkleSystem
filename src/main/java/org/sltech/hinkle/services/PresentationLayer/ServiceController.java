@@ -13,21 +13,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/services")
 public class ServiceController {
 
-    private final ServiceService offeredServiceService;
+    private final ServiceService serviceService;
 
-    public ServiceController(ServiceService offeredServiceService) {
-        this.offeredServiceService = offeredServiceService;
+    public ServiceController(ServiceService serviceService) {
+        this.serviceService = serviceService;
     }
 
     @GetMapping
     public List<ServiceSummaryResponseModel> getAllActiveServices() {
-
-        return offeredServiceService.getAllActiveServices();
+        return serviceService.getAllActiveServices();
     }
 
     @GetMapping("/{serviceId}")
-    public ServiceDetailsResponseModel getServiceById(@PathVariable UUID serviceId) {
+    public ServiceDetailsResponseModel getServiceById(
+            @PathVariable UUID serviceId) {
 
-        return offeredServiceService.getServiceById(serviceId);
+        return serviceService.getServiceById(serviceId);
     }
 }
