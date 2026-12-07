@@ -179,14 +179,6 @@ jobs:
         run: npm ci
         working-directory: frontend
 
-      - name: Seed offered services for browser tests
-        env:
-          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
-        run: |
-          docker exec -i "$POSTGRES_CONTAINER_ID" \
-            psql -v ON_ERROR_STOP=1 -U hinkle -d hinkle_test \
-            < src/main/resources/offered-services-data.sql
-
       - name: Build shared library
         run: npm run build:shared
         working-directory: frontend
