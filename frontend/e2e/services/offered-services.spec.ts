@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { loginAs } from '../helpers/rbac';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -129,5 +130,64 @@ test.describe('Browse active services', () => {
             await card.scrollIntoViewIfNeeded();
             await expect(card).toBeInViewport();
         }
+    });
+
+    test.describe('Browse active services as an authenticated customer', () => {
+
+        test.beforeEach(async ({ page }) => {
+            await loginAs(page, 'CUSTOMER');
+            await expect(page).toHaveURL('/');
+        });
+
+        test('a signed-in customer can view all 12 active services', async ({ page }) => {
+            const cards = page.locator('.service-card');
+
+            await expect(cards).toHaveCount(12);
+
+            for (const card of await cards.all()) {
+                await expect(card).toBeVisible();
+            }
+        });
+
+        test('inactive services should not be displayed to signed-in customers', async ({ page }) => {
+            const cards = page.locator('.service-card');
+
+            await expect(cards).toHaveCount(12);
+
+            await expect(
+                cards.getByRole('heading', {
+                    name: 'Interior Cleaning',
+                    exact: true
+                })
+            ).toHaveCount(0);
+        });
+
+        test('a signed-in customer can view service names, summaries and images', async ({ page }) => {
+            const cards = page.locator('.service-card');
+
+            await expect(cards).toHaveCount(12);
+
+            for (const card of await cards.all()) {
+                await expect(card.locator('h3')).toBeVisible();
+                await expect(card.locator('h3')).toHaveText(/\S/);
+
+                await expect(card.locator('p')).toBeVisible();
+                await expect(card.locator('p')).toHaveText(/\S/);
+
+                await expect(card.locator('.service-image')).toBeVisible();
+            }
+        });
+
+        test('a signed-in customer can browse services without opening service details', async ({ page }) => {
+            const cards = page.locator('.service-card');
+
+            await expect(cards).toHaveCount(12);
+
+            await cards.first().locator('.service-image').click();
+
+            await expect(page).toHaveURL('/');
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+            await expect(cards).toHaveCount(12);
+        });
     });
 });
