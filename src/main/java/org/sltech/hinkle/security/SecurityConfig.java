@@ -125,7 +125,8 @@ public class SecurityConfig {
 
                         // Appointment availability
                         .requestMatchers(HttpMethod.GET,
-                                "/api/appointments/availability"
+                                "/api/appointments/availability",
+                                "/api/appointments/availability/services"
                         ).hasAnyRole(
                                 "CUSTOMER",
                                 "EMPLOYEE",

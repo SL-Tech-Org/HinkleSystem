@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+
+test('customer can view availability and select an available appointment slot', async ({ page }) => {
+  const availabilityRequests: URL[] = [];
+
+  await page.route('**/api/appointments/availability/services', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify([
+      { id: 3, name: 'Exterior wash', durationMinutes: 30 },
+      { id: 4, name: 'Interior cleaning', durationMinutes: 45 },
+    ]),
+  }));
+  await page.route('**/api/appointments/availability?*', route => {
+    const requestUrl = new URL(route.request().url());
+    availabilityRequests.push(requestUrl);
+    const date = requestUrl.searchParams.get('date')!;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        serviceId: Number(requestUrl.searchParams.get('serviceId')),
+        date,
+        durationMinutes: Number(requestUrl.searchParams.get('serviceId')) === 3 ? 30 : 45,
+        slots: [
+          { startsAt: `${date}T09:00:00`, endsAt: `${date}T09:30:00`, available: true, availableCapacity: 1 },
+          { startsAt: `${date}T09:30:00`, endsAt: `${date}T10:00:00`, available: false, availableCapacity: 0 },
+        ],
+      }),
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByLabel('Email address').fill(process.env.CUSTOMER_TEST_EMAIL!);
+  await page.getByLabel('Password', { exact: true }).fill(process.env.CUSTOMER_TEST_PASSWORD!);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page).toHaveURL('/');
+
+  await page.goto('/appointments/availability');
+  await expect(page.getByRole('heading', { name: 'Select date and time' })).toBeVisible();
+  await expect(page.locator('.time')).toHaveCount(2);
+  await expect(page.locator('.time').nth(0)).toBeEnabled();
+  await expect(page.locator('.time').nth(1)).toBeDisabled();
+
+  const initialDate = availabilityRequests.at(-1)?.searchParams.get('date');
+  await page.getByLabel('Service').selectOption('4');
+  await expect.poll(() => availabilityRequests.at(-1)?.searchParams.get('serviceId')).toBe('4');
+  await expect.poll(() => availabilityRequests.at(-1)?.searchParams.get('date')).toBe(initialDate);
+
+  await page.getByRole('button', { name: 'Next month' }).click();
+  await expect.poll(() => availabilityRequests.at(-1)?.searchParams.get('date')).not.toBe(initialDate);
+
+  await page.locator('.time').nth(0).click();
+  await expect(page.getByRole('button', { name: 'Continue to information' })).toBeEnabled();
+});

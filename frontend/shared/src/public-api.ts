@@ -16,3 +16,4 @@ export * from './lib/layout/portal-layout/portal-layout';
 export * from './lib/layout/empty-workspace';
 export * from './lib/layout/public-navbar/public-navbar';
 export * from './lib/layout/public-footer/public-footer';
+export * from './lib/calendar/availability-calendar';
