@@ -9,7 +9,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -61,7 +60,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         jdbc.update(connection -> {
             var statement = connection.prepareStatement(
                     "INSERT INTO bookable_services (name, duration_minutes, active) VALUES (?, 30, TRUE)",
-                    Statement.RETURN_GENERATED_KEYS);
+                    new String[] {"id"});
             statement.setString(1, serviceName);
             return statement;
         }, keyHolder);

@@ -2,7 +2,6 @@ package org.sltech.hinkle.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +34,7 @@ class AppointmentBookingRepositoryIntegrationTest {
         jdbc.update(connection -> {
             var statement = connection.prepareStatement(
                     "INSERT INTO bookable_services (name, duration_minutes, active) VALUES (?, 30, TRUE)",
-                    Statement.RETURN_GENERATED_KEYS);
+                    new String[] {"id"});
             statement.setString(1, "repository-test-" + UUID.randomUUID());
             return statement;
         }, keyHolder);
