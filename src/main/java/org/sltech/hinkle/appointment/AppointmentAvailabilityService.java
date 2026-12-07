@@ -2,7 +2,7 @@ package org.sltech.hinkle.appointment;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
+import java.time.Clock;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,6 +11,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
+import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
+import org.sltech.hinkle.appointment.dto.ServiceOption;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,16 +28,33 @@ public class AppointmentAvailabilityService {
     private final BusinessHoursRepository businessHours;
     private final EmployeeServiceCapacityRepository capacities;
     private final AppointmentBookingRepository appointments;
+    private final ZoneId businessTimeZone;
+    private final Clock clock;
 
+    @Autowired
     public AppointmentAvailabilityService(
             BookableServiceRepository services,
             BusinessHoursRepository businessHours,
             EmployeeServiceCapacityRepository capacities,
-            AppointmentBookingRepository appointments) {
+            AppointmentBookingRepository appointments,
+            @Value("${hinkle.business.time-zone:America/Toronto}") String businessTimeZone) {
+        this(services, businessHours, capacities, appointments,
+                ZoneId.of(businessTimeZone), Clock.systemUTC());
+    }
+
+    AppointmentAvailabilityService(
+            BookableServiceRepository services,
+            BusinessHoursRepository businessHours,
+            EmployeeServiceCapacityRepository capacities,
+            AppointmentBookingRepository appointments,
+            ZoneId businessTimeZone,
+            Clock clock) {
         this.services = services;
         this.businessHours = businessHours;
         this.capacities = capacities;
         this.appointments = appointments;
+        this.businessTimeZone = businessTimeZone;
+        this.clock = clock;
     }
 
     public List<ServiceOption> getServices() {
@@ -64,16 +86,17 @@ public class AppointmentAvailabilityService {
                 .computeIfAbsent(booking.getEmployeeId(), ignored -> new ArrayList<>())
                 .add(booking));
 
-        Map<LocalTime, Slot> slots = new LinkedHashMap<>();
-        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
+        Map<LocalDateTime, AvailabilitySlot> slots = new LinkedHashMap<>();
+        LocalDateTime now = LocalDateTime.now(clock.withZone(businessTimeZone));
         for (BusinessHours window : hours) {
-            LocalTime candidate = window.getOpensAt();
-            while (!candidate.plusMinutes(service.getDurationMinutes()).isAfter(window.getClosesAt())) {
-                LocalDateTime startsAt = date.atTime(candidate);
-                if (!startsAt.isAfter(now)) {
+            LocalDateTime candidate = date.atTime(window.getOpensAt());
+            LocalDateTime closesAt = date.atTime(window.getClosesAt());
+            while (!candidate.plusMinutes(service.getDurationMinutes()).isAfter(closesAt)) {
+                if (!candidate.isAfter(now)) {
                     candidate = candidate.plusMinutes(SLOT_INTERVAL_MINUTES);
                     continue;
                 }
+                LocalDateTime startsAt = candidate;
                 LocalDateTime endsAt = startsAt.plusMinutes(service.getDurationMinutes());
                 int freeCapacity = qualifiedEmployees.stream()
                         .mapToInt(employee -> freeCapacity(
@@ -82,13 +105,13 @@ public class AppointmentAvailabilityService {
                                 startsAt,
                                 endsAt))
                         .sum();
-                slots.put(candidate, new Slot(startsAt, endsAt, freeCapacity > 0, freeCapacity));
+                slots.put(startsAt, new AvailabilitySlot(startsAt, endsAt, freeCapacity > 0, freeCapacity));
                 candidate = candidate.plusMinutes(SLOT_INTERVAL_MINUTES);
             }
         }
 
-        List<Slot> sortedSlots = slots.values().stream()
-                .sorted(Comparator.comparing(Slot::startsAt))
+        List<AvailabilitySlot> sortedSlots = slots.values().stream()
+                .sorted(Comparator.comparing(AvailabilitySlot::startsAt))
                 .toList();
         return new AvailabilityResponse(serviceId, date, service.getDurationMinutes(), sortedSlots);
     }
@@ -101,15 +124,32 @@ public class AppointmentAvailabilityService {
         if (employee.getCapacity() <= 0) {
             return 0;
         }
-        long overlapping = bookings == null ? 0 : bookings.stream()
-                .filter(booking -> booking.getStartsAt().isBefore(endsAt) && booking.getEndsAt().isAfter(startsAt))
-                .count();
-        return (int) Math.max(0, employee.getCapacity() - overlapping);
+        if (bookings == null) {
+            return employee.getCapacity();
+        }
+
+        List<CapacityChange> changes = new ArrayList<>();
+        for (AppointmentBooking booking : bookings) {
+            LocalDateTime overlapStart = booking.getStartsAt().isAfter(startsAt)
+                    ? booking.getStartsAt() : startsAt;
+            LocalDateTime overlapEnd = booking.getEndsAt().isBefore(endsAt)
+                    ? booking.getEndsAt() : endsAt;
+            if (overlapStart.isBefore(overlapEnd)) {
+                changes.add(new CapacityChange(overlapStart, 1));
+                changes.add(new CapacityChange(overlapEnd, -1));
+            }
+        }
+
+        changes.sort(Comparator.comparing(CapacityChange::at)
+                .thenComparingInt(CapacityChange::delta));
+        int concurrentAppointments = 0;
+        int peakConcurrentAppointments = 0;
+        for (CapacityChange change : changes) {
+            concurrentAppointments += change.delta();
+            peakConcurrentAppointments = Math.max(peakConcurrentAppointments, concurrentAppointments);
+        }
+        return Math.max(0, employee.getCapacity() - peakConcurrentAppointments);
     }
 
-    public record ServiceOption(Long id, String name, int durationMinutes) {}
-
-    public record Slot(LocalDateTime startsAt, LocalDateTime endsAt, boolean available, int availableCapacity) {}
-
-    public record AvailabilityResponse(Long serviceId, LocalDate date, int durationMinutes, List<Slot> slots) {}
+    private record CapacityChange(LocalDateTime at, int delta) {}
 }

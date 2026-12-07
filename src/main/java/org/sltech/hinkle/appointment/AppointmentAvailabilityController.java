@@ -3,6 +3,8 @@ package org.sltech.hinkle.appointment;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
+import org.sltech.hinkle.appointment.dto.ServiceOption;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,12 +23,12 @@ public class AppointmentAvailabilityController {
     }
 
     @GetMapping("/services")
-    public List<AppointmentAvailabilityService.ServiceOption> getServices() {
+    public List<ServiceOption> getServices() {
         return availability.getServices();
     }
 
     @GetMapping
-    public AppointmentAvailabilityService.AvailabilityResponse getAvailability(
+    public AvailabilityResponse getAvailability(
             @RequestParam Long serviceId,
             @RequestParam @DateTimeFormat(iso = DATE) LocalDate date) {
         return availability.getAvailability(serviceId, date);
