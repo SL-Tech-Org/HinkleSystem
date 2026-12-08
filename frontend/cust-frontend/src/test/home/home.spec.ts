@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -6,6 +7,8 @@ import { of, throwError, Subject } from 'rxjs';
 
 import { AuthService, AuthorizationService } from 'shared';
 import { Home } from '../../app/pages/home/home';
+import { ServiceCatalog } from '../../app/pages/services/service-catalog';
+import { ServicesPage } from '../../app/pages/services/services-page';
 import { OfferedServiceService } from '../../app/pages/home/services/offered-service.service';
 import { ServiceSummary } from '../../app/pages/home/services/service.model';
 
@@ -39,7 +42,7 @@ describe('Home', () => {
             imports: [Home],
             providers: [
                 provideRouter([
-                    { path: 'services', component: Home }
+                    { path: 'services', component: ServicesPage }
                 ]),
                 {
                     provide: AuthService,
@@ -59,6 +62,10 @@ describe('Home', () => {
             ]
         }).compileComponents();
     });
+
+    function catalog(fixture: ComponentFixture<Home>): ServiceCatalog {
+        return fixture.debugElement.query(By.directive(ServiceCatalog)).componentInstance;
+    }
 
     // Homepage tests
 
@@ -90,6 +97,15 @@ describe('Home', () => {
         expect(link?.textContent.trim()).toBe('Services');
     });
 
+    it('links to the services page below the grid', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const link = fixture.nativeElement.querySelector('.services-grid + .catalog-actions a[href="/services"]');
+        expect(link?.querySelector('.all-services-label')?.textContent?.trim())
+            .toBe('View all services');
+    });
+
     // Active services tests
 
     it('should load active services when the homepage initializes', () => {
@@ -101,7 +117,7 @@ describe('Home', () => {
         ).toHaveBeenCalledTimes(1);
 
         expect(
-            fixture.componentInstance.services()
+            catalog(fixture).services()
         ).toEqual(mockServices);
     });
 
@@ -155,7 +171,7 @@ describe('Home', () => {
             expect(
                 images[index].getAttribute('src')
             ).toBe(
-                fixture.componentInstance.getServiceImage(
+                catalog(fixture).getServiceImage(
                     service.serviceId
                 )
             );
@@ -201,7 +217,7 @@ describe('Home', () => {
         fixture.detectChanges();
 
         expect(
-            fixture.componentInstance.loading()
+            catalog(fixture).loading()
         ).toBe(true);
 
         expect(
@@ -218,7 +234,7 @@ describe('Home', () => {
         fixture.detectChanges();
 
         expect(
-            fixture.componentInstance.loading()
+            catalog(fixture).loading()
         ).toBe(false);
 
         expect(
@@ -256,7 +272,7 @@ describe('Home', () => {
         fixture.detectChanges();
 
         expect(
-            fixture.componentInstance.loading()
+            catalog(fixture).loading()
         ).toBe(false);
 
         expect(
@@ -289,7 +305,7 @@ describe('Home', () => {
         ).toHaveBeenCalledTimes(2);
 
         expect(
-            fixture.componentInstance.error()
+            catalog(fixture).error()
         ).toBe('');
 
         expect(
@@ -301,8 +317,9 @@ describe('Home', () => {
 
     it('should return the correct image for a known service', () => {
         const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
 
-        const image = fixture.componentInstance.getServiceImage(
+        const image = catalog(fixture).getServiceImage(
             'a1000000-0000-4000-8000-000000000001'
         );
 
@@ -311,8 +328,9 @@ describe('Home', () => {
 
     it('should return a fallback image for an unknown service', () => {
         const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
 
-        const image = fixture.componentInstance.getServiceImage(
+        const image = catalog(fixture).getServiceImage(
             'unknown-service-id'
         );
 
