@@ -16,7 +16,11 @@ class FooterStub {}
 
 describe('MyVehicles', () => {
     let fixture: ComponentFixture<MyVehicles>;
-    const api = { getMyVehicles: vi.fn(), addVehicle: vi.fn() };
+    const api = { getMyVehicles: vi.fn(), addVehicle: vi.fn(), completeProfile: vi.fn() };
+    const missingProfile = () => throwError(() => new HttpErrorResponse({
+        status: 404, error: { code: 'CUSTOMER_PROFILE_MISSING' },
+    }));
+    const profile = { firstName: 'Test', lastName: 'Customer', phoneNumber: '5145550123' };
     const saved: SavedVehicle = { vehicleId: '123', label: 'Civic', vehicleType: 'CAR' };
 
     beforeEach(async () => {
@@ -82,6 +86,78 @@ describe('MyVehicles', () => {
         expect(c.form.controls.label.value).toBe('Civic');
         expect(c.vehicles()).toEqual([]);
         expect(fixture.nativeElement.textContent).toContain('Invalid vehicle label.');
+    });
+
+    it('completes a missing profile once and immediately allows vehicle registration', () => {
+        const c = fixture.componentInstance;
+        api.getMyVehicles.mockReturnValueOnce(missingProfile());
+        c.loadVehicles();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain('Complete your customer profile');
+        expect(fixture.nativeElement.textContent).not.toContain('No saved vehicles yet');
+        expect(fixture.nativeElement.querySelector('.page-header button')).toBeNull();
+
+        c.completeProfile();
+        fixture.detectChanges();
+        expect(api.completeProfile).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.textContent).toContain('Enter a valid 10 or 11-digit phone number');
+
+        const pending = new Subject<void>();
+        api.completeProfile.mockReturnValue(pending);
+        c.profileForm.setValue(profile);
+        c.completeProfile();
+        c.completeProfile();
+        expect(api.completeProfile).toHaveBeenCalledExactlyOnceWith(profile);
+        expect(c.profileForm.disabled).toBe(true);
+        pending.next();
+        pending.complete();
+        fixture.detectChanges();
+
+        expect(c.profileMissing()).toBe(false);
+        expect(fixture.nativeElement.textContent).toContain('No saved vehicles yet');
+        expect(fixture.nativeElement.textContent).toContain('Your profile is complete');
+
+        api.addVehicle.mockReturnValue(of(saved));
+        api.getMyVehicles.mockReturnValue(of([saved]));
+        c.openForm();
+        c.form.setValue({ label: 'Civic', vehicleType: 'CAR' });
+        c.save();
+        fixture.detectChanges();
+        expect(c.vehicles()).toEqual([saved]);
+    });
+
+    it('preserves a vehicle draft during recovery and lets the customer retry profile errors', () => {
+        const c = fixture.componentInstance;
+        c.openForm();
+        c.form.setValue({ label: 'Civic', vehicleType: 'CAR' });
+        api.addVehicle.mockReturnValue(missingProfile());
+        c.save();
+        fixture.detectChanges();
+        expect(c.profileMissing()).toBe(true);
+        expect(fixture.nativeElement.querySelector('#vehicle-label')).toBeNull();
+
+        c.profileForm.setValue(profile);
+        api.completeProfile.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400 })));
+        c.completeProfile();
+        expect(c.profileForm.enabled).toBe(true);
+        expect(c.profileForm.getRawValue()).toEqual(profile);
+        expect(c.profileError()).toContain('check your profile information');
+
+        api.completeProfile.mockReturnValueOnce(of({}));
+        c.completeProfile();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('#vehicle-label').value).toBe('Civic');
+        expect(c.profileError()).toBe('');
+    });
+
+    it('keeps unrelated 404s as retryable list errors', () => {
+        const c = fixture.componentInstance;
+        api.getMyVehicles.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+        c.loadVehicles();
+        fixture.detectChanges();
+        expect(c.profileMissing()).toBe(false);
+        expect(fixture.nativeElement.textContent).toContain('Your vehicles could not be loaded');
     });
 
     it('allows cancellation without saving and retries a failed list request', () => {

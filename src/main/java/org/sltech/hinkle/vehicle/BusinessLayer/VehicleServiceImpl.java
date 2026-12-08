@@ -7,6 +7,7 @@ import org.sltech.hinkle.services.DataAccessLayer.VehicleType;
 import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.sltech.hinkle.vehicle.DataMapper.VehicleResponseMapper;
+import org.sltech.hinkle.vehicle.ExceptionHandling.CustomerProfileNotFoundException;
 import org.sltech.hinkle.vehicle.PresentationLayer.VehicleRequestDTO;
 import org.sltech.hinkle.vehicle.PresentationLayer.VehicleResponseDTO;
 import org.springframework.http.HttpStatus;
@@ -60,7 +61,6 @@ public class VehicleServiceImpl implements VehicleService {
 
     private Customer currentCustomer() {
         String uid = authorization.requireCustomerUid();
-        return customers.findByFirebaseUid(uid).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer profile not found."));
+        return customers.findByFirebaseUid(uid).orElseThrow(CustomerProfileNotFoundException::new);
     }
 }

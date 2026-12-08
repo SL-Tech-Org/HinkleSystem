@@ -3,6 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { SavedVehicle, VehicleRequest } from './vehicle.model';
 
+export interface CustomerProfileRequest {
+    firstName: string;
+    lastName: string;
+    phoneNumber: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class VehicleService {
     private readonly http = inject(HttpClient);
@@ -14,5 +20,9 @@ export class VehicleService {
 
     addVehicle(vehicle: VehicleRequest): Observable<SavedVehicle> {
         return this.http.post<SavedVehicle>(this.url, vehicle);
+    }
+
+    completeProfile(profile: CustomerProfileRequest): Observable<unknown> {
+        return this.http.post('/api/customers/register', profile);
     }
 }

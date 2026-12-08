@@ -2,6 +2,8 @@ package org.sltech.hinkle.vehicle.PresentationLayer;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
+import com.google.firebase.auth.UserRecord;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.*;
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
@@ -38,6 +40,7 @@ class VehicleControllerIntegrationTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private Customer a;
     private Customer b;
+    private String missingUid;
 
     @BeforeEach
     void setup() throws Exception {
@@ -47,12 +50,14 @@ class VehicleControllerIntegrationTest {
         stubToken("B", b.getFirebaseUid(), "CUSTOMER");
         stubToken("OWNER", "vehicle-owner", "OWNER");
         stubToken("EMPLOYEE", "vehicle-employee", "EMPLOYEE");
-        stubToken("MISSING", "missing-" + UUID.randomUUID(), "CUSTOMER");
+        missingUid = "missing-" + UUID.randomUUID();
+        stubToken("MISSING", missingUid, "CUSTOMER");
     }
 
     @AfterEach
     void cleanup() {
-        for (Customer owner : new Customer[]{a, b}) {
+        var recovered = missingUid == null ? null : customers.findByFirebaseUid(missingUid).orElse(null);
+        for (Customer owner : new Customer[]{a, b, recovered}) {
             if (owner != null) {
                 jdbc.update("DELETE FROM vehicle WHERE customer_id = ?", owner.getCustomerId());
                 customers.deleteById(owner.getCustomerId());
@@ -124,8 +129,54 @@ class VehicleControllerIntegrationTest {
 
     @Test
     void missingProfileDoesNotCreateVehicle() throws Exception {
+        var json = new JsonMapper();
+        for (String method : List.of("GET", "POST")) {
+            var response = request(method, PATH, "MISSING", method.equals("POST") ? VALID : null);
+            assertEquals(404, response.statusCode());
+            assertEquals("CUSTOMER_PROFILE_MISSING", json.readTree(response.body()).path("code").asText());
+        }
+        assertTrue(customers.findByFirebaseUid(missingUid).isEmpty());
+    }
+
+    @Test
+    void completesExistingFirebaseProfileOnceAndPreservesItsSavedVehicles() throws Exception {
+        String register = "/api/customers/register";
+        String profile = """
+                {"firstName":"Test","lastName":"Customer","phoneNumber":"5145550123"}
+                """;
+        var token = mock(FirebaseToken.class);
+        when(token.getUid()).thenReturn(missingUid);
+        when(firebaseAuth.verifyIdToken("MISSING", false)).thenReturn(token);
+        var user = mock(UserRecord.class);
+        when(user.getEmail()).thenReturn(missingUid + "@example.invalid");
+        when(user.getCustomClaims()).thenReturn(Map.of("role", "CUSTOMER"));
+        when(firebaseAuth.getUser(missingUid)).thenReturn(user);
+
         assertEquals(404, request("GET", PATH, "MISSING", null).statusCode());
-        assertEquals(404, request("POST", PATH, "MISSING", VALID).statusCode());
+        assertEquals(400, request("POST", register, "MISSING", profile.replace("5145550123", "123")).statusCode());
+        assertTrue(customers.findByFirebaseUid(missingUid).isEmpty());
+
+        var completed = request("POST", register, "MISSING", profile);
+        assertEquals(200, completed.statusCode(), completed.body());
+        var recovered = customers.findByFirebaseUid(missingUid).orElseThrow();
+        assertEquals("Test", recovered.getFirstName());
+        assertEquals("5145550123", recovered.getPhoneNumber());
+        assertEquals("[]", request("GET", PATH, "MISSING", null).body());
+
+        var added = request("POST", PATH, "MISSING", VALID);
+        assertEquals(201, added.statusCode(), added.body());
+        var retried = request("POST", register, "MISSING", profile.replace("Test", "Changed"));
+        assertEquals(200, retried.statusCode(), retried.body());
+        var unchanged = customers.findByFirebaseUid(missingUid).orElseThrow();
+        assertEquals(recovered.getCustomerId(), unchanged.getCustomerId());
+        assertEquals("Test", unchanged.getFirstName());
+
+        var own = request("GET", PATH, "MISSING", null);
+        assertEquals(200, own.statusCode());
+        var json = new JsonMapper();
+        assertEquals(json.readTree(added.body()), json.readTree(own.body()).get(0));
+        assertEquals("[]", request("GET", PATH, "B", null).body());
+        verify(firebaseAuth, never()).setCustomUserClaims(eq(missingUid), any());
     }
 
     private Customer customer() {

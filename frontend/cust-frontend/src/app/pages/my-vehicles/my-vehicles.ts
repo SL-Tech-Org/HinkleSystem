@@ -37,22 +37,85 @@ export class MyVehicles {
         }),
     });
 
+    readonly profileMissing = signal(false);
+    readonly profileSaving = signal(false);
+    readonly profileAttempted = signal(false);
+    readonly profileError = signal('');
+
+    readonly profileForm = new FormGroup({
+        firstName: new FormControl('', {
+            nonNullable: true,
+            validators: [Validators.required, Validators.pattern(/^\S.{1,13}\S$/)],
+        }),
+        lastName: new FormControl('', {
+            nonNullable: true,
+            validators: [Validators.required, Validators.pattern(/^\S.{1,13}\S$/)],
+        }),
+        phoneNumber: new FormControl('', {
+            nonNullable: true,
+            validators: [Validators.required, Validators.pattern(/^(?=(?:\D*\d){10,11}\D*$)[0-9 ().+-]+$/)],
+        }),
+    });
+
     constructor() { this.loadVehicles(); }
 
+
     loadVehicles(): void {
-        if (this.loading() || this.saving()) return;
+        if (this.loading() || this.saving() || this.profileSaving()) return;
         this.loading.set(true);
         this.listError.set('');
         this.api.getMyVehicles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: vehicles => { this.vehicles.set(vehicles); this.loading.set(false); },
+            next: vehicles => {
+                this.vehicles.set(vehicles);
+                this.profileMissing.set(false);
+                this.loading.set(false);
+            },
             error: error => {
                 this.loading.set(false);
-                this.listError.set(this.errorMessage(error, 'Your vehicles could not be loaded. Please try again.'));
+                if (!this.handleMissingProfile(error)) {
+                    this.listError.set(this.errorMessage(error, 'Your vehicles could not be loaded. Please try again.'));
+                }
+            },
+        });
+    }
+
+    completeProfile(): void {
+        if (!this.profileMissing() || this.profileSaving()) return;
+
+        this.profileAttempted.set(true);
+        this.profileError.set('');
+        if (this.profileForm.invalid) {
+            this.profileForm.markAllAsTouched();
+            return;
+        }
+
+        const { firstName, lastName, phoneNumber } = this.profileForm.getRawValue();
+        this.profileSaving.set(true);
+        this.profileForm.disable();
+        this.api.completeProfile({
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            phoneNumber: phoneNumber.trim(),
+        }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: () => {
+                this.profileSaving.set(false);
+                this.profileForm.enable();
+                this.profileForm.reset();
+                this.profileAttempted.set(false);
+                this.profileMissing.set(false);
+                this.success.set('Your profile is complete. You can now add vehicles.');
+                this.loadVehicles();
+            },
+            error: error => {
+                this.profileSaving.set(false);
+                this.profileForm.enable();
+                this.profileError.set(this.profileErrorMessage(error));
             },
         });
     }
 
     openForm(): void {
+        if (this.profileMissing()) return;
         this.success.set('');
         this.formOpen.set(true);
     }
@@ -71,7 +134,7 @@ export class MyVehicles {
     }
 
     save(): void {
-        if (this.saving() || this.loading()) return;
+        if (this.saving() || this.loading() || this.profileMissing() || this.profileSaving()) return;
         this.attempted.set(true);
         this.fieldErrors.set({});
         this.saveError.set('');
@@ -99,6 +162,7 @@ export class MyVehicles {
             error: error => {
                 this.saving.set(false);
                 this.form.enable();
+                if (this.handleMissingProfile(error)) return;
                 if (error instanceof HttpErrorResponse && error.status === 400) {
                     const errors = error.error?.errors;
                     if (errors && typeof errors === 'object') this.fieldErrors.set(errors);
@@ -112,11 +176,33 @@ export class MyVehicles {
         return this.types.find(item => item.value === type)?.label ?? type;
     }
 
+    private handleMissingProfile(error: unknown): boolean {
+        if (!(error instanceof HttpErrorResponse)
+            || error.status !== 404 || error.error?.code !== 'CUSTOMER_PROFILE_MISSING') {
+            return false;
+        }
+
+        this.profileMissing.set(true);
+        this.vehicles.set([]);
+        this.listError.set('');
+        this.saveError.set('');
+        this.success.set('');
+        return true;
+    }
+
+    private profileErrorMessage(error: unknown): string {
+        if (error instanceof HttpErrorResponse) {
+            if (error.status === 400) return 'Please check your profile information.';
+            if (error.status === 401) return 'Your session has expired. Please sign in again.';
+            if (error.status === 403) return 'Only customer accounts can complete this profile.';
+        }
+        return 'Your profile could not be completed. Please try again.';
+    }
+
     private errorMessage(error: unknown, fallback: string): string {
         if (error instanceof HttpErrorResponse) {
             if (error.status === 401) return 'Your session has expired. Please sign in again.';
             if (error.status === 403) return 'Only customers can manage personal vehicles.';
-            if (error.status === 404) return 'Your customer profile could not be found. Please contact support.';
             if (error.status === 400) return 'Check the vehicle information and try again.';
         }
         return fallback;

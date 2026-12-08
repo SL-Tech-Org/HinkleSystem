@@ -18,6 +18,15 @@ describe('VehicleService', () => {
     });
     afterEach(() => http.verify());
 
+    it('completes the profile using the existing registration endpoint', () => {
+        const profile = { firstName: 'Test', lastName: 'Customer', phoneNumber: '5145550123' };
+        service.completeProfile(profile).subscribe();
+        const req = http.expectOne('/api/customers/register');
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual(profile);
+        req.flush({});
+    });
+
     it('retrieves the current customer list', () => {
         let actual: SavedVehicle[] | undefined;
         service.getMyVehicles().subscribe(value => actual = value);
