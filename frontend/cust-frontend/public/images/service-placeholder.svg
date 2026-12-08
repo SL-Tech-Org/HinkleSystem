@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Service image not available">
+  <rect width="640" height="360" fill="#e9eef4"/>
+  <path d="M190 218 L215 155 Q225 137 250 137 H390 Q415 137 425 155 L450 218 V253 H190 Z" fill="none" stroke="#6a8098" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M204 190 H436" stroke="#6a8098" stroke-width="7"/>
+  <circle cx="238" cy="249" r="18" fill="#6a8098"/><circle cx="402" cy="249" r="18" fill="#6a8098"/>
+</svg>

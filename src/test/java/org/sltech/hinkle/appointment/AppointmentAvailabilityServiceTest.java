@@ -7,6 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+import org.sltech.hinkle.services.DataAccessLayer.Service;
+import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.lang.reflect.Constructor;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -20,23 +29,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.sltech.hinkle.services.DataAccessLayer.Service;
-import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
-
 class AppointmentAvailabilityServiceTest {
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Toronto");
     private static final LocalTime OPENS_AT = LocalTime.of(9, 0);
     private static final LocalDate FIXED_TODAY = LocalDate.of(2030, 5, 1);
-    private static final Clock FIXED_CLOCK = Clock.fixed(
-            ZonedDateTime.of(2030, 5, 1, 10, 45, 0, 0, BUSINESS_ZONE).toInstant(),
-            ZoneId.of("UTC"));
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(
+                    ZonedDateTime.of(2030, 5, 1, 10, 45, 0, 0, BUSINESS_ZONE).toInstant(),
+                    ZoneId.of("UTC"));
 
     @Mock private ServiceRepository services;
     @Mock private BusinessHoursRepository businessHours;
@@ -50,52 +51,69 @@ class AppointmentAvailabilityServiceTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        availability = new AppointmentAvailabilityService(
-                services, businessHours, capacities, appointments, BUSINESS_ZONE, FIXED_CLOCK);
+        availability =
+                new AppointmentAvailabilityService(
+                        services,
+                        businessHours,
+                        capacities,
+                        appointments,
+                        BUSINESS_ZONE,
+                        FIXED_CLOCK);
         futureDate = FIXED_TODAY.plusDays(30);
         service = entity(Service.class);
         ReflectionTestUtils.setField(service, "id", SERVICE_ID);
         ReflectionTestUtils.setField(service, "name", "Exterior wash");
-        ReflectionTestUtils.setField(service, "durationMinutes", 30);
+        ReflectionTestUtils.setField(service, "maxDuration", 30);
+        service.setMinDuration(30);
 
-        when(services.findByIdAndActiveTrueAndDurationMinutesIsNotNull(SERVICE_ID)).thenReturn(Optional.of(service));
+        when(services.findByIdAndActiveTrueAndMaxDurationIsNotNull(SERVICE_ID))
+                .thenReturn(Optional.of(service));
         when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek()))
-                .thenReturn(List.of(hours(futureDate.getDayOfWeek(), OPENS_AT, LocalTime.of(11, 0))));
+                .thenReturn(
+                        List.of(hours(futureDate.getDayOfWeek(), OPENS_AT, LocalTime.of(11, 0))));
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
                 .thenReturn(List.of(capacity("employee-1", 1)));
         when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                org.mockito.ArgumentMatchers.anyCollection(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any()))
+                        org.mockito.ArgumentMatchers.anyCollection(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any()))
                 .thenReturn(List.of());
     }
 
     @Test
     void generatesOnlySlotsThatFitInsideOperatingHoursUsingServiceDuration() {
-        ReflectionTestUtils.setField(service, "durationMinutes", 60);
+        ReflectionTestUtils.setField(service, "maxDuration", 60);
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
         assertEquals(60, result.durationMinutes());
-        assertEquals(List.of(OPENS_AT, OPENS_AT.plusMinutes(30), OPENS_AT.plusMinutes(60)),
+        assertEquals(
+                List.of(OPENS_AT, OPENS_AT.plusMinutes(30), OPENS_AT.plusMinutes(60)),
                 result.slots().stream().map(slot -> slot.startsAt().toLocalTime()).toList());
         assertEquals(LocalTime.of(11, 0), result.slots().get(2).endsAt().toLocalTime());
     }
 
     @Test
     void usesSimultaneousBookingsRatherThanEveryBookingThatTouchesTheRequestedSlot() {
-        ReflectionTestUtils.setField(service, "durationMinutes", 60);
+        ReflectionTestUtils.setField(service, "maxDuration", 60);
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
                 .thenReturn(List.of(capacity("employee-1", 2)));
         when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                org.mockito.ArgumentMatchers.anyCollection(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any()))
-                .thenReturn(List.of(
-                        booking("employee-1", futureDate.atTime(9, 0), futureDate.atTime(9, 30)),
-                        booking("employee-1", futureDate.atTime(9, 30), futureDate.atTime(10, 0))));
+                        org.mockito.ArgumentMatchers.anyCollection(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any()))
+                .thenReturn(
+                        List.of(
+                                booking(
+                                        "employee-1",
+                                        futureDate.atTime(9, 0),
+                                        futureDate.atTime(9, 30)),
+                                booking(
+                                        "employee-1",
+                                        futureDate.atTime(9, 30),
+                                        futureDate.atTime(10, 0))));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -111,13 +129,20 @@ class AppointmentAvailabilityServiceTest {
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
                 .thenReturn(List.of(capacity("employee-1", 2)));
         when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                org.mockito.ArgumentMatchers.anyCollection(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any()))
-                .thenReturn(List.of(
-                        booking("employee-1", futureDate.atTime(9, 0), futureDate.atTime(10, 0)),
-                        booking("employee-1", futureDate.atTime(9, 15), futureDate.atTime(9, 45))));
+                        org.mockito.ArgumentMatchers.anyCollection(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any()))
+                .thenReturn(
+                        List.of(
+                                booking(
+                                        "employee-1",
+                                        futureDate.atTime(9, 0),
+                                        futureDate.atTime(10, 0)),
+                                booking(
+                                        "employee-1",
+                                        futureDate.atTime(9, 15),
+                                        futureDate.atTime(9, 45))));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -141,19 +166,27 @@ class AppointmentAvailabilityServiceTest {
     @Test
     void requestsNonCancelledAppointmentsAndTreatsTouchingBookingsAsNonOverlapping() {
         when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                org.mockito.ArgumentMatchers.anyCollection(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any()))
-                .thenReturn(List.of(booking("employee-1", futureDate.atTime(9, 0), futureDate.atTime(9, 30))));
+                        org.mockito.ArgumentMatchers.anyCollection(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any(),
+                        org.mockito.ArgumentMatchers.any()))
+                .thenReturn(
+                        List.of(
+                                booking(
+                                        "employee-1",
+                                        futureDate.atTime(9, 0),
+                                        futureDate.atTime(9, 30))));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
         assertFalse(result.slots().get(0).available());
         assertTrue(result.slots().get(1).available());
-        verify(appointments).findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                List.of("employee-1"), futureDate.plusDays(1).atStartOfDay(), futureDate.atStartOfDay(),
-                AppointmentStatus.CANCELLED);
+        verify(appointments)
+                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
+                        List.of("employee-1"),
+                        futureDate.plusDays(1).atStartOfDay(),
+                        futureDate.atStartOfDay(),
+                        AppointmentStatus.CANCELLED);
     }
 
     @Test
@@ -185,13 +218,15 @@ class AppointmentAvailabilityServiceTest {
 
         var result = availability.getAvailability(SERVICE_ID, FIXED_TODAY);
 
-        assertEquals(List.of(LocalTime.of(11, 0), LocalTime.of(11, 30)),
+        assertEquals(
+                List.of(LocalTime.of(11, 0), LocalTime.of(11, 30)),
                 result.slots().stream().map(slot -> slot.startsAt().toLocalTime()).toList());
     }
 
     @Test
     void returnsNoSlotsWhenBusinessIsClosed() {
-        when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek())).thenReturn(List.of());
+        when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek()))
+                .thenReturn(List.of());
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -200,9 +235,14 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void doesNotWrapSlotEndTimePastMidnight() {
-        ReflectionTestUtils.setField(service, "durationMinutes", 60);
+        ReflectionTestUtils.setField(service, "maxDuration", 60);
         when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek()))
-                .thenReturn(List.of(hours(futureDate.getDayOfWeek(), LocalTime.of(23, 0), LocalTime.of(23, 30))));
+                .thenReturn(
+                        List.of(
+                                hours(
+                                        futureDate.getDayOfWeek(),
+                                        LocalTime.of(23, 0),
+                                        LocalTime.of(23, 30))));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -211,9 +251,12 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void rejectsInactiveOrUnknownServices() {
-        when(services.findByIdAndActiveTrueAndDurationMinutesIsNotNull(SERVICE_ID)).thenReturn(Optional.empty());
+        when(services.findByIdAndActiveTrueAndMaxDurationIsNotNull(SERVICE_ID))
+                .thenReturn(Optional.empty());
 
-        assertThrows(ResponseStatusException.class, () -> availability.getAvailability(SERVICE_ID, futureDate));
+        assertThrows(
+                ResponseStatusException.class,
+                () -> availability.getAvailability(SERVICE_ID, futureDate));
     }
 
     private static BusinessHours hours(DayOfWeek day, LocalTime opensAt, LocalTime closesAt) {
@@ -231,7 +274,8 @@ class AppointmentAvailabilityServiceTest {
         return capacity;
     }
 
-    private static AppointmentBooking booking(String employeeId, LocalDateTime startsAt, LocalDateTime endsAt) {
+    private static AppointmentBooking booking(
+            String employeeId, LocalDateTime startsAt, LocalDateTime endsAt) {
         AppointmentBooking booking = entity(AppointmentBooking.class);
         ReflectionTestUtils.setField(booking, "employeeId", employeeId);
         ReflectionTestUtils.setField(booking, "startsAt", startsAt);
@@ -247,5 +291,26 @@ class AppointmentAvailabilityServiceTest {
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException(exception);
         }
+    }
+
+    @Test
+    void serviceOptionsExposeRangeAndReserveMaximum() {
+        service.setMinDuration(30);
+        service.setMaxDuration(60);
+        when(services.findAllByActiveTrueAndMaxDurationIsNotNullOrderByNameAscIdAsc())
+                .thenReturn(List.of(service));
+        var option = availability.getServices().getFirst();
+        assertEquals(30, option.minDuration());
+        assertEquals(60, option.maxDuration());
+        assertEquals(60, option.durationMinutes());
+        var result = availability.getAvailability(SERVICE_ID, futureDate);
+        assertFalse(result.slots().isEmpty());
+        result.slots()
+                .forEach(
+                        slot ->
+                                assertEquals(
+                                        60L,
+                                        java.time.Duration.between(slot.startsAt(), slot.endsAt())
+                                                .toMinutes()));
     }
 }

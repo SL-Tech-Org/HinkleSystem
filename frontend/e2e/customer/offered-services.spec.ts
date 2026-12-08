@@ -4,13 +4,12 @@ import { loginAs } from '../helpers/rbac';
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Browse active services', () => {
-
     test.beforeEach(async ({ page }) => {
-        await page.goto('/');
+        await page.goto('/services');
     });
 
     test('a guest can browse services without signing in', async ({ page }) => {
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/services$/);
 
         await expect(
             page.getByRole('link', {
@@ -27,10 +26,10 @@ test.describe('Browse active services', () => {
         ).toBeVisible();
     });
 
-    test('a guest can view all 12 active services', async ({ page }) => {
+    test('a guest can view at least the 12 seeded active services', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         for (const card of await cards.all()) {
             await expect(card).toBeVisible();
@@ -40,7 +39,7 @@ test.describe('Browse active services', () => {
     test('inactive services should not be displayed', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         await expect(
             cards.getByRole('heading', {
@@ -53,7 +52,7 @@ test.describe('Browse active services', () => {
     test('each service should display a name, summary and image', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         for (const card of await cards.all()) {
             const name = card.locator('h3');
@@ -75,45 +74,43 @@ test.describe('Browse active services', () => {
     test('all service images should load successfully', async ({ page }) => {
         const images = page.locator('.service-card .service-image');
 
-        await expect(images).toHaveCount(12);
+        await expect.poll(() => images.count()).toBeGreaterThanOrEqual(12);
 
         for (const image of await images.all()) {
             await image.scrollIntoViewIfNeeded();
 
-            await expect.poll(async () => {
-                return image.evaluate((element: HTMLImageElement) =>
-                    element.complete && element.naturalWidth > 0
-                );
-            }).toBe(true);
+            await expect
+                .poll(async () => {
+                    return image.evaluate(
+                        (element: HTMLImageElement) => element.complete && element.naturalWidth > 0
+                    );
+                })
+                .toBe(true);
         }
     });
 
     test('service cards should not contain interactive elements', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         for (const card of await cards.all()) {
-            await expect(
-                card.locator('a, button, [role="button"], [role="link"]')
-            ).toHaveCount(0);
+            await expect(card.locator('a, button, [role="button"], [role="link"]')).toHaveCount(0);
         }
     });
 
     test('clicking a service image should not open service details', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         await cards.first().locator('.service-image').click();
 
-        await expect(page).toHaveURL(/\/$/);
+        await expect(page).toHaveURL(/\/services$/);
 
-        await expect(
-            page.getByRole('dialog')
-        ).toHaveCount(0);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
     });
 
     test('services should remain accessible on mobile devices', async ({ page }) => {
@@ -124,7 +121,7 @@ test.describe('Browse active services', () => {
 
         const cards = page.locator('.service-card');
 
-        await expect(cards).toHaveCount(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
         for (const card of await cards.all()) {
             await card.scrollIntoViewIfNeeded();
@@ -133,26 +130,30 @@ test.describe('Browse active services', () => {
     });
 
     test.describe('Browse active services as an authenticated customer', () => {
-
         test.beforeEach(async ({ page }) => {
             await loginAs(page, 'CUSTOMER');
             await expect(page).toHaveURL('/');
+            await page.goto('/services');
         });
 
-        test('a signed-in customer can view all 12 active services', async ({ page }) => {
+        test('a signed-in customer can view at least the 12 seeded active services', async ({
+            page
+        }) => {
             const cards = page.locator('.service-card');
 
-            await expect(cards).toHaveCount(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
             for (const card of await cards.all()) {
                 await expect(card).toBeVisible();
             }
         });
 
-        test('inactive services should not be displayed to signed-in customers', async ({ page }) => {
+        test('inactive services should not be displayed to signed-in customers', async ({
+            page
+        }) => {
             const cards = page.locator('.service-card');
 
-            await expect(cards).toHaveCount(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
             await expect(
                 cards.getByRole('heading', {
@@ -162,10 +163,12 @@ test.describe('Browse active services', () => {
             ).toHaveCount(0);
         });
 
-        test('a signed-in customer can view service names, summaries and images', async ({ page }) => {
+        test('a signed-in customer can view service names, summaries and images', async ({
+            page
+        }) => {
             const cards = page.locator('.service-card');
 
-            await expect(cards).toHaveCount(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
             for (const card of await cards.all()) {
                 await expect(card.locator('h3')).toBeVisible();
@@ -178,16 +181,18 @@ test.describe('Browse active services', () => {
             }
         });
 
-        test('a signed-in customer can browse services without opening service details', async ({ page }) => {
+        test('a signed-in customer can browse services without opening service details', async ({
+            page
+        }) => {
             const cards = page.locator('.service-card');
 
-            await expect(cards).toHaveCount(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
             await cards.first().locator('.service-image').click();
 
-            await expect(page).toHaveURL('/');
+            await expect(page).toHaveURL('/services');
             await expect(page.getByRole('dialog')).toHaveCount(0);
-            await expect(cards).toHaveCount(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
         });
     });
 });

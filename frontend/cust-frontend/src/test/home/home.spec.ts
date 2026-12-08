@@ -13,12 +13,14 @@ import { OfferedServiceService } from '../../app/pages/home/services/offered-ser
 import { ServiceSummary } from '../../app/pages/home/services/service.model';
 
 describe('Home', () => {
-
     const mockServices: ServiceSummary[] = [
         {
             serviceId: 'a1000000-0000-4000-8000-000000000001',
             name: 'Exterior Wash',
-            summary: 'Enjoy a clean exterior.'
+            summary: 'Enjoy a clean exterior.',
+            imageUrl: '/api/services/a1000000-0000-4000-8000-000000000001/image',
+            minDuration: 30,
+            maxDuration: 60
         },
         {
             serviceId: 'a1000000-0000-4000-8000-000000000003',
@@ -32,18 +34,14 @@ describe('Home', () => {
     };
 
     beforeEach(async () => {
-
         vi.resetAllMocks();
 
-        offeredServiceMock.getAllActiveServices
-            .mockReturnValue(of(mockServices));
+        offeredServiceMock.getAllActiveServices.mockReturnValue(of(mockServices));
 
         await TestBed.configureTestingModule({
             imports: [Home],
             providers: [
-                provideRouter([
-                    { path: 'services', component: ServicesPage }
-                ]),
+                provideRouter([{ path: 'services', component: ServicesPage }]),
                 {
                     provide: AuthService,
                     useValue: {
@@ -80,9 +78,7 @@ describe('Home', () => {
         fixture.detectChanges();
 
         expect(
-            fixture.nativeElement.querySelector(
-                'lib-public-navbar + main + lib-public-footer'
-            )
+            fixture.nativeElement.querySelector('lib-public-navbar + main + lib-public-footer')
         ).not.toBeNull();
     });
 
@@ -90,9 +86,7 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const link = fixture.nativeElement.querySelector(
-            'lib-public-navbar a[href="/services"]'
-        );
+        const link = fixture.nativeElement.querySelector('lib-public-navbar a[href="/services"]');
 
         expect(link?.textContent.trim()).toBe('Services');
     });
@@ -101,9 +95,12 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const link = fixture.nativeElement.querySelector('.services-grid + .catalog-actions a[href="/services"]');
-        expect(link?.querySelector('.all-services-label')?.textContent?.trim())
-            .toBe('View all services');
+        const link = fixture.nativeElement.querySelector(
+            '.services-grid + .catalog-actions a[href="/services"]'
+        );
+        expect(link?.querySelector('.all-services-label')?.textContent?.trim()).toBe(
+            'View all services'
+        );
     });
 
     // Active services tests
@@ -112,22 +109,16 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        expect(
-            offeredServiceMock.getAllActiveServices
-        ).toHaveBeenCalledTimes(1);
+        expect(offeredServiceMock.getAllActiveServices).toHaveBeenCalledTimes(1);
 
-        expect(
-            catalog(fixture).services()
-        ).toEqual(mockServices);
+        expect(catalog(fixture).services()).toEqual(mockServices);
     });
 
     it('should display one card for each returned service', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const cards = fixture.nativeElement.querySelectorAll(
-            '.service-card'
-        );
+        const cards = fixture.nativeElement.querySelectorAll('.service-card');
 
         expect(cards.length).toBe(mockServices.length);
     });
@@ -136,20 +127,14 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const cards = fixture.nativeElement.querySelectorAll(
-            '.service-card'
-        );
+        const cards = fixture.nativeElement.querySelectorAll('.service-card');
 
         mockServices.forEach((service, index) => {
             const card = cards[index];
 
-            expect(
-                card.querySelector('h3').textContent.trim()
-            ).toBe(service.name);
+            expect(card.querySelector('h3').textContent.trim()).toBe(service.name);
 
-            expect(
-                card.querySelector('p').textContent.trim()
-            ).toBe(service.summary);
+            expect(card.querySelector('p').textContent.trim()).toBe(service.summary);
         });
     });
 
@@ -157,23 +142,15 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const images = fixture.nativeElement.querySelectorAll(
-            '.service-image'
-        );
+        const images = fixture.nativeElement.querySelectorAll('.service-image');
 
         expect(images.length).toBe(mockServices.length);
 
         mockServices.forEach((service, index) => {
-            expect(
-                images[index].getAttribute('alt')
-            ).toBe(service.name);
+            expect(images[index].getAttribute('alt')).toBe(service.name);
 
-            expect(
-                images[index].getAttribute('src')
-            ).toBe(
-                catalog(fixture).getServiceImage(
-                    service.serviceId
-                )
+            expect(images[index].getAttribute('src')).toBe(
+                catalog(fixture).getServiceImage(service)
             );
         });
     });
@@ -187,12 +164,10 @@ describe('Home', () => {
 
         expect(cards.length).toBe(mockServices.length);
 
-        cards.forEach(card => {
+        cards.forEach((card) => {
             expect(card.tagName).toBe('ARTICLE');
 
-            expect(
-                card.querySelector('a, button')
-            ).toBeNull();
+            expect(card.querySelector('a, button')).toBeNull();
         });
     });
 
@@ -200,9 +175,7 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        expect(
-            fixture.nativeElement.querySelector('.view-details')
-        ).toBeNull();
+        expect(fixture.nativeElement.querySelector('.view-details')).toBeNull();
     });
 
     // Loading state
@@ -210,107 +183,79 @@ describe('Home', () => {
     it('should display a loading message while retrieving services', () => {
         const pendingServices = new Subject<ServiceSummary[]>();
 
-        offeredServiceMock.getAllActiveServices
-            .mockReturnValue(pendingServices);
+        offeredServiceMock.getAllActiveServices.mockReturnValue(pendingServices);
 
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        expect(
-            catalog(fixture).loading()
-        ).toBe(true);
+        expect(catalog(fixture).loading()).toBe(true);
 
-        expect(
-            fixture.nativeElement.querySelector('.spinner')
-        ).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.spinner')).not.toBeNull();
 
-        expect(
-            fixture.nativeElement.textContent
-        ).toContain('Loading services...');
+        expect(fixture.nativeElement.textContent).toContain('Loading services...');
 
         pendingServices.next(mockServices);
         pendingServices.complete();
 
         fixture.detectChanges();
 
-        expect(
-            catalog(fixture).loading()
-        ).toBe(false);
+        expect(catalog(fixture).loading()).toBe(false);
 
-        expect(
-            fixture.nativeElement.querySelector('.spinner')
-        ).toBeNull();
+        expect(fixture.nativeElement.querySelector('.spinner')).toBeNull();
     });
 
     // Empty state
 
     it('should display a message when no services are available', () => {
-        offeredServiceMock.getAllActiveServices
-            .mockReturnValue(of([]));
+        offeredServiceMock.getAllActiveServices.mockReturnValue(of([]));
 
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        expect(
-            fixture.nativeElement.textContent
-        ).toContain('No services are currently available.');
+        expect(fixture.nativeElement.textContent).toContain('No services are currently available.');
 
-        expect(
-            fixture.nativeElement.querySelectorAll('.service-card').length
-        ).toBe(0);
+        expect(fixture.nativeElement.querySelectorAll('.service-card').length).toBe(0);
     });
 
     // Error state
 
     it('should display an error message when loading services fails', () => {
-        offeredServiceMock.getAllActiveServices
-            .mockReturnValue(
-                throwError(() => new Error('Server error'))
-            );
+        offeredServiceMock.getAllActiveServices.mockReturnValue(
+            throwError(() => new Error('Server error'))
+        );
 
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        expect(
-            catalog(fixture).loading()
-        ).toBe(false);
+        expect(catalog(fixture).loading()).toBe(false);
 
-        expect(
-            fixture.nativeElement.textContent
-        ).toContain('Unable to load services. Please try again.');
+        expect(fixture.nativeElement.textContent).toContain(
+            'Unable to load services. Please try again.'
+        );
 
-        expect(
-            fixture.nativeElement.querySelector('.retry-button')
-        ).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.retry-button')).not.toBeNull();
     });
 
     it('should reload services when the retry button is clicked', () => {
         offeredServiceMock.getAllActiveServices
-            .mockReturnValueOnce(
-                throwError(() => new Error('Server error'))
-            )
+            .mockReturnValueOnce(throwError(() => new Error('Server error')))
             .mockReturnValueOnce(of(mockServices));
 
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const retryButton =
-            fixture.nativeElement.querySelector('.retry-button');
+        const retryButton = fixture.nativeElement.querySelector('.retry-button');
 
         retryButton.click();
         fixture.detectChanges();
 
-        expect(
-            offeredServiceMock.getAllActiveServices
-        ).toHaveBeenCalledTimes(2);
+        expect(offeredServiceMock.getAllActiveServices).toHaveBeenCalledTimes(2);
 
-        expect(
-            catalog(fixture).error()
-        ).toBe('');
+        expect(catalog(fixture).error()).toBe('');
 
-        expect(
-            fixture.nativeElement.querySelectorAll('.service-card').length
-        ).toBe(mockServices.length);
+        expect(fixture.nativeElement.querySelectorAll('.service-card').length).toBe(
+            mockServices.length
+        );
     });
 
     // Service image tests
@@ -319,23 +264,28 @@ describe('Home', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const image = catalog(fixture).getServiceImage(
-            'a1000000-0000-4000-8000-000000000001'
-        );
+        const image = catalog(fixture).getServiceImage(mockServices[0]);
 
-        expect(image).toBe('/images/services/exterior-wash.jpg');
+        expect(image).toBe('/api/services/a1000000-0000-4000-8000-000000000001/image');
     });
 
     it('should return a fallback image for an unknown service', () => {
         const fixture = TestBed.createComponent(Home);
         fixture.detectChanges();
 
-        const image = catalog(fixture).getServiceImage(
-            'unknown-service-id'
-        );
+        const image = catalog(fixture).getServiceImage({
+            serviceId: 'unknown',
+            name: 'Unknown',
+            summary: 'Unknown'
+        });
 
-        expect(image).toBe(
-            '/images/services/hand-exterior-wash.png'
+        expect(image).toBe('/images/service-placeholder.svg');
+    });
+    it('renders the estimated duration range', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.service-duration')?.textContent).toContain(
+            '30–60 min'
         );
     });
 });
