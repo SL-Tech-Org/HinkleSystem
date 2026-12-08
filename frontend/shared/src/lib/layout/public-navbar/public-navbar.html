@@ -67,6 +67,10 @@
 
             <div class="account-dropdown">
 
+                @if (canShowVehicles()) {
+                    <a class="account-link" routerLink="/customer-portal/vehicles" (click)="closeAccount()">My vehicles</a>
+                }
+
                 <button type="button" class="logout-button" (click)="logout()">
 
                     Sign out

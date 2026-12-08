@@ -1,0 +1,85 @@
+<lib-public-navbar />
+<main class="vehicles-page">
+    <div class="content">
+        <nav aria-label="Breadcrumb" class="breadcrumb"><a routerLink="/">Home</a> / My vehicles</nav>
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">MY ACCOUNT</p>
+                <h1>My vehicles</h1>
+                <p class="subtitle">Save your vehicles now to make future appointments easier.</p>
+            </div>
+            @if (!formOpen()) {
+                <button class="primary" type="button" (click)="openForm()">+ Add vehicle</button>
+            }
+        </header>
+        @if (success()) { <p class="success" role="status">{{ success() }}</p> }
+        @if (formOpen()) {
+            <section class="panel form-panel" aria-labelledby="add-heading">
+                <h2 id="add-heading">Add a vehicle</h2>
+                <p class="subtitle">Only a label and vehicle type are required.</p>
+                <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+                    <div class="field">
+                        <label for="vehicle-label">Vehicle label <span aria-hidden="true">*</span></label>
+                        <input id="vehicle-label" formControlName="label" placeholder="e.g. My Honda Civic"
+                               maxlength="100" required aria-describedby="label-help label-error"
+                               [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
+                        <small id="label-help">Choose a name you can easily recognize (up to 100 characters).</small>
+                        <div id="label-error" class="field-error" aria-live="polite">
+                            @if (attempted() && form.controls.label.invalid) {
+                                Enter a vehicle label between 1 and 100 characters.
+                            } @else if (fieldErrors()['label']) { {{ fieldErrors()['label'] }} }
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="vehicle-type">Vehicle type <span aria-hidden="true">*</span></label>
+                        <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
+                                [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
+                            <option value="">Select a vehicle type</option>
+                            @for (type of types; track type.value) { <option [value]="type.value">{{ type.label }}</option> }
+                        </select>
+                        <div id="type-error" class="field-error" aria-live="polite">
+                            @if (attempted() && form.controls.vehicleType.invalid) { Vehicle type is required. }
+                            @else if (fieldErrors()['vehicleType']) { {{ fieldErrors()['vehicleType'] }} }
+                        </div>
+                    </div>
+                    @if (saveError()) { <p class="error" role="alert">{{ fieldErrors()['request'] || saveError() }}</p> }
+                    <div class="actions">
+                        <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">Cancel</button>
+                        <button type="submit" class="primary" [disabled]="saving() || loading()">
+                            {{ saving() ? 'Saving…' : 'Save vehicle' }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+        }
+        <section aria-labelledby="saved-heading" class="saved-section">
+            <h2 id="saved-heading">Saved vehicles</h2>
+            @if (loading()) { <p role="status">Loading your vehicles…</p> }
+            @if (listError()) {
+                <div class="panel"><p class="error" role="alert">{{ listError() }}</p>
+                    <button type="button" class="secondary" (click)="loadVehicles()" [disabled]="saving()">Retry</button>
+                </div>
+            }
+            @if (!loading() && !listError() && vehicles().length === 0) {
+                <div class="panel empty">
+                    <h3>No saved vehicles yet</h3>
+                    <p>Adding a vehicle is optional. You can add one whenever you're ready.</p>
+                    @if (!formOpen()) { <button class="secondary" type="button" (click)="openForm()">Add your first vehicle</button> }
+                </div>
+            }
+            @if (vehicles().length > 0) {
+                <ul class="vehicle-grid" aria-label="Your saved vehicles">
+                    @for (vehicle of vehicles(); track vehicle.vehicleId) {
+                        <li class="panel vehicle-card">
+                            <svg class="vehicle-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                                <path d="M8 26l5-12h22l5 12v11H8z M8 26h32 M14 30h5 M29 30h5 M13 37v4 M35 37v4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div><h3>{{ vehicle.label }}</h3><p>{{ typeLabel(vehicle.vehicleType) }}</p></div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</main>
+<lib-public-footer />

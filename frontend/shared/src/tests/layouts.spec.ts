@@ -111,6 +111,27 @@ describe('public and portal layouts', () => {
         expect(navigate).toHaveBeenLastCalledWith(['/']);
     });
 
+    it('shows My vehicles only for a verified customer when the route exists', () => {
+        const router = TestBed.inject(Router);
+        router.resetConfig([...router.config.filter(route => route.path !== 'customer-portal'), {
+            path: 'customer-portal', children: [{ path: 'vehicles', component: AccessDenied }]
+        }]);
+        account.set({ email: 'customer@example.invalid' });
+        role.set({ role: Role.CUSTOMER });
+        const fixture = TestBed.createComponent(PublicNavbar);
+        fixture.detectChanges();
+        fixture.componentInstance.toggleAccount();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.account-link')?.getAttribute('href'))
+            .toBe('/customer-portal/vehicles');
+        role.set({ role: Role.OWNER });
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.account-link')).toBeNull();
+        role.set({ role: Role.EMPLOYEE });
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.account-link')).toBeNull();
+    });
+
     it('renders role-specific navigation and handles sign-out', async () => {
         const fixture = TestBed.createComponent(PortalLayout);
         const portal = fixture.componentInstance;

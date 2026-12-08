@@ -1,0 +1,39 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { VehicleService } from './vehicle.service';
+import { SavedVehicle } from './vehicle.model';
+
+describe('VehicleService', () => {
+    let service: VehicleService;
+    let http: HttpTestingController;
+    const url = '/api/customers/me/vehicles';
+    const saved: SavedVehicle = { vehicleId: '123', label: 'Civic', vehicleType: 'CAR' };
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+        service = TestBed.inject(VehicleService);
+        http = TestBed.inject(HttpTestingController);
+    });
+    afterEach(() => http.verify());
+
+    it('retrieves the current customer list', () => {
+        let actual: SavedVehicle[] | undefined;
+        service.getMyVehicles().subscribe(value => actual = value);
+        const req = http.expectOne(url);
+        expect(req.request.method).toBe('GET');
+        req.flush([saved]);
+        expect(actual).toEqual([saved]);
+    });
+
+    it('posts only label and vehicle type, not an owner id', () => {
+        let actual: SavedVehicle | undefined;
+        service.addVehicle({ label: 'Civic', vehicleType: 'CAR' }).subscribe(value => actual = value);
+        const req = http.expectOne(url);
+        expect(req.request.method).toBe('POST');
+        expect(req.request.body).toEqual({ label: 'Civic', vehicleType: 'CAR' });
+        req.flush(saved, { status: 201, statusText: 'Created' });
+        expect(actual).toEqual(saved);
+    });
+});

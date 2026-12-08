@@ -183,6 +183,19 @@
     z-index: 100;
 }
 
+.account-link {
+    display: block;
+    padding: 12px;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    color: var(--navy);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.account-link:hover { background: #edf2f8; }
+
 .logout-button {
     width: 100%;
     padding: 12px;

@@ -1,0 +1,47 @@
+:host { display: block; color: #101216; --navy: #002147; --border: #dde0e5; }
+.vehicles-page { background: #f7f9fc; min-height: 70vh; padding: 44px 5% 72px; }
+.content { max-width: 1060px; margin: 0 auto; }
+.breadcrumb { color: #666b74; font-size: 14px; margin-bottom: 28px; }
+.breadcrumb a { color: var(--navy); }
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 30px; }
+.eyebrow { font-size: 12px; letter-spacing: 2px; font-weight: 700; color: var(--navy); }
+h1 { color: var(--navy); font-size: clamp(32px, 5vw, 52px); margin: 0 0 12px; letter-spacing: -0.04em; }
+h2 { margin: 0 0 10px; font-size: 23px; color: var(--navy); }
+h3 { margin: 0 0 6px; font-size: 17px; overflow-wrap: anywhere; }
+.subtitle, .empty p, .vehicle-card p { color: #555e68; line-height: 1.55; margin: 0; }
+.panel { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+.form-panel { max-width: 680px; margin-bottom: 32px; }
+form { margin-top: 24px; }
+.field { display: grid; gap: 8px; margin-bottom: 18px; }
+label { font-weight: 600; font-size: 14px; }
+input, select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #aab4c0; border-radius: 4px; background: white; color: #101216; font: inherit; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #b91c1c; }
+small { color: #555e68; font-size: 13px; }
+.field-error { font-size: 13px; color: #a61b1b; }
+.field-error:empty { display: none; }
+.primary, .secondary { min-height: 44px; padding: 12px 20px; border: 1px solid var(--navy); border-radius: 4px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
+.primary { background: var(--navy); color: white; }
+.primary:hover:not(:disabled) { background: #173c65; }
+.secondary { background: white; color: var(--navy); }
+.secondary:hover:not(:disabled) { background: #f1f5fe; }
+button:disabled { opacity: .65; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #729ddd; outline-offset: 3px; }
+.actions { display: flex; justify-content: flex-end; gap: 12px; }
+.success, .error { border-radius: 4px; padding: 12px; line-height: 1.5; }
+.success { color: #166534; background: #e9f7ef; }
+.error { color: #991b1b; background: #fef2f2; }
+.saved-section { margin-top: 20px; }
+.empty { text-align: center; padding: 40px 24px; }
+.empty button { margin-top: 20px; }
+.vehicle-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 16px 0 0; }
+.vehicle-card { display: flex; gap: 18px; align-items: center; min-width: 0; }
+.vehicle-card div { min-width: 0; }
+.vehicle-icon { width: 62px; height: 62px; flex: 0 0 62px; background: #edf2f8; border-radius: 8px; padding: 8px; color: var(--navy); }
+@media (max-width: 640px) {
+    .vehicles-page { padding: 28px 16px 48px; }
+    .page-header { flex-direction: column; align-items: stretch; }
+    .vehicle-grid { grid-template-columns: 1fr; }
+    .panel { padding: 20px; }
+    .actions { flex-wrap: wrap; }
+    .actions button { flex: 1; }
+}
