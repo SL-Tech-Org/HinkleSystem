@@ -1,15 +1,19 @@
 package org.sltech.hinkle.security;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.*;
+
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseToken;
 import com.google.firebase.auth.FirebaseAuthException;
+import com.google.firebase.auth.FirebaseToken;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-
+import org.sltech.hinkle.services.BusinessLayer.ServiceService;
+import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
@@ -18,41 +22,29 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import org.sltech.hinkle.services.BusinessLayer.ServiceService;
-import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
-import java.util.UUID;
-import java.util.List;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.*;
-
-@SpringBootTest(
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
-)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(SecurityConfigTest.TestEndpoints.class)
 class SecurityConfigTest {
 
-    @LocalServerPort
-    private int port;
+    @LocalServerPort private int port;
 
-    @MockitoBean
-    private FirebaseAuth firebaseAuth;
+    @MockitoBean private FirebaseAuth firebaseAuth;
 
-    @MockitoBean
-    private ServiceService serviceService;
+    @MockitoBean private ServiceService serviceService;
 
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
 
-    private final HttpClient client =
-            HttpClient.newHttpClient();
+    private final HttpClient client = HttpClient.newHttpClient();
 
     @BeforeEach
     void setUp() throws FirebaseAuthException {
@@ -61,45 +53,34 @@ class SecurityConfigTest {
 
             FirebaseToken token = mock(FirebaseToken.class);
 
-            when(token.getUid())
-                    .thenReturn("test-" + role.name());
+            when(token.getUid()).thenReturn("test-" + role.name());
 
-            when(token.getClaims())
-                    .thenReturn(Map.of("role", role.name()));
+            when(token.getClaims()).thenReturn(Map.of("role", role.name()));
 
-            when(firebaseAuth.verifyIdToken(role.name()))
-                    .thenReturn(token);
+            when(firebaseAuth.verifyIdToken(role.name())).thenReturn(token);
         }
 
+        when(serviceService.getAllServicesForOwner()).thenReturn(List.of());
+        when(serviceService.getServiceImage(SERVICE_ID)).thenReturn("data:image/png;base64,AQ==");
         // Mock public service endpoints
-        when(serviceService.getAllActiveServices())
-                .thenReturn(List.of());
+        when(serviceService.getAllActiveServices()).thenReturn(List.of());
 
         when(serviceService.getServiceById(SERVICE_ID))
-                .thenReturn(new ServiceDetailsResponseModel(
-                        SERVICE_ID,
-                        "Exterior Wash",
-                        "Exterior hand wash",
-                        "Complete exterior cleaning",
-                        List.of("Wheel cleaning")
-                ));
+                .thenReturn(
+                        new ServiceDetailsResponseModel(
+                                SERVICE_ID,
+                                "Exterior Wash",
+                                "Exterior hand wash",
+                                "Complete exterior cleaning",
+                                List.of("Wheel cleaning")));
     }
 
-    @ParameterizedTest(
-            name = "{0} {1} as {2} should return {3}"
-    )
+    @ParameterizedTest(name = "{0} {1} as {2} should return {3}")
     @MethodSource("permissionCases")
     void shouldEnforceEndpointPermissions(
-            String method,
-            String path,
-            String token,
-            int expectedStatus
-    ) throws Exception {
+            String method, String path, String token, int expectedStatus) throws Exception {
 
-        assertEquals(
-                expectedStatus,
-                sendRequest(method, path, token)
-        );
+        assertEquals(expectedStatus, sendRequest(method, path, token));
     }
 
     static Stream<Arguments> permissionCases() {
@@ -118,7 +99,12 @@ class SecurityConfigTest {
                 Arguments.of("POST", "/api/services", null, 401),
                 Arguments.of("POST", "/api/services", "CUSTOMER", 403),
                 Arguments.of("POST", "/api/services", "EMPLOYEE", 403),
-                Arguments.of("POST", "/api/services", "OWNER", 200),
+                Arguments.of("POST", "/api/services", "OWNER", 400),
+                Arguments.of("GET", "/api/services/manage", null, 401),
+                Arguments.of("GET", "/api/services/manage", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/services/manage", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/services/manage", "OWNER", 200),
+                Arguments.of("GET", "/api/services/" + SERVICE_ID + "/image", null, 200),
 
                 // Customer account
                 Arguments.of("GET", "/api/customers/me", null, 401),
@@ -224,8 +210,7 @@ class SecurityConfigTest {
                 Arguments.of("GET", "/api/unknown", "OWNER", 403),
 
                 // Unrecognized appointment actions are denied
-                Arguments.of("POST", "/api/appointments/1/unknown", "OWNER", 403)
-        );
+                Arguments.of("POST", "/api/appointments/1/unknown", "OWNER", 403));
     }
 
     @Test
@@ -234,14 +219,7 @@ class SecurityConfigTest {
         when(firebaseAuth.verifyIdToken("invalid-token"))
                 .thenThrow(mock(FirebaseAuthException.class));
 
-        assertEquals(
-                401,
-                sendRequest(
-                        "GET",
-                        "/api/auth/current-user",
-                        "invalid-token"
-                )
-        );
+        assertEquals(401, sendRequest("GET", "/api/auth/current-user", "invalid-token"));
     }
 
     @Test
@@ -249,69 +227,34 @@ class SecurityConfigTest {
 
         FirebaseToken token = mock(FirebaseToken.class);
 
-        when(token.getClaims())
-                .thenReturn(Map.of("role", "ADMIN"));
+        when(token.getClaims()).thenReturn(Map.of("role", "ADMIN"));
 
-        when(firebaseAuth.verifyIdToken("unknown-role"))
-                .thenReturn(token);
+        when(firebaseAuth.verifyIdToken("unknown-role")).thenReturn(token);
 
-        assertEquals(
-                403,
-                sendRequest(
-                        "GET",
-                        "/api/auth/current-user",
-                        "unknown-role"
-                )
-        );
+        assertEquals(403, sendRequest("GET", "/api/auth/current-user", "unknown-role"));
     }
 
     @Test
-    void shouldNotReuseAuthenticationAcrossRequests()
-            throws Exception {
+    void shouldNotReuseAuthenticationAcrossRequests() throws Exception {
 
-        assertEquals(
-                200,
-                sendRequest(
-                        "GET",
-                        "/api/reports/popularity",
-                        "OWNER"
-                )
-        );
+        assertEquals(200, sendRequest("GET", "/api/reports/popularity", "OWNER"));
 
-        assertEquals(
-                401,
-                sendRequest(
-                        "GET",
-                        "/api/reports/popularity",
-                        null
-                )
-        );
+        assertEquals(401, sendRequest("GET", "/api/reports/popularity", null));
     }
 
-    private int sendRequest(
-            String method,
-            String path,
-            String token
-    ) throws Exception {
+    private int sendRequest(String method, String path, String token) throws Exception {
 
-        HttpRequest.Builder builder = HttpRequest.newBuilder()
-                .uri(URI.create("http://localhost:" + port + path))
-                .method(
-                        method,
-                        HttpRequest.BodyPublishers.noBody()
-                );
+        HttpRequest.Builder builder =
+                HttpRequest.newBuilder()
+                        .uri(URI.create("http://localhost:" + port + path))
+                        .method(method, HttpRequest.BodyPublishers.noBody());
 
+        if ("POST".equals(method)) builder.header("Content-Type", "application/json");
         if (token != null) {
-            builder.header(
-                    "Authorization",
-                    "Bearer " + token
-            );
+            builder.header("Authorization", "Bearer " + token);
         }
 
-        return client.send(
-                builder.build(),
-                HttpResponse.BodyHandlers.ofString()
-        ).statusCode();
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString()).statusCode();
     }
 
     // These endpoints exist exclusively in the test environment.
@@ -319,28 +262,27 @@ class SecurityConfigTest {
     static class TestEndpoints {
 
         @RequestMapping({
-                "/api/services",
-                "/api/services/{id}",
-                "/api/services/{id}/prices",
-                "/api/services/{id}/reviews",
-                "/api/services/{id}/discounts",
-                "/api/discounts",
-                "/api/customers",
-                "/api/customers/me",
-                "/api/customers/me/vehicles",
-                "/api/customers/{id}/vehicles",
-                "/api/reports/popularity",
-                "/api/expenses",
-                "/api/employees",
-                "/api/schedules/me",
-                "/api/schedules/employees/{id}",
-                "/api/appointments",
-                "/api/appointments/{id}",
-                "/api/appointments/{id}/status",
-                "/api/appointments/{id}/employees",
-                "/api/appointments/{id}/unknown",
-                "/api/reviews",
-                "/api/unknown"
+            "/api/services/{id}",
+            "/api/services/{id}/prices",
+            "/api/services/{id}/reviews",
+            "/api/services/{id}/discounts",
+            "/api/discounts",
+            "/api/customers",
+            "/api/customers/me",
+            "/api/customers/me/vehicles",
+            "/api/customers/{id}/vehicles",
+            "/api/reports/popularity",
+            "/api/expenses",
+            "/api/employees",
+            "/api/schedules/me",
+            "/api/schedules/employees/{id}",
+            "/api/appointments",
+            "/api/appointments/{id}",
+            "/api/appointments/{id}/status",
+            "/api/appointments/{id}/employees",
+            "/api/appointments/{id}/unknown",
+            "/api/reviews",
+            "/api/unknown"
         })
         public String testEndpoint() {
             return "OK";

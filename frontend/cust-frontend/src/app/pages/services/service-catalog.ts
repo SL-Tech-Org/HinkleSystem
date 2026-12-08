@@ -8,11 +8,9 @@ import { ServiceSummary } from '../home/services/service.model';
     standalone: true,
     imports: [RouterLink],
     templateUrl: './service-catalog.html',
-    styleUrl: './service-catalog.css',
+    styleUrl: './service-catalog.css'
 })
-
 export class ServiceCatalog implements OnInit {
-
     private readonly offeredService = inject(OfferedServiceService);
 
     readonly services = signal<ServiceSummary[]>([]);
@@ -21,7 +19,6 @@ export class ServiceCatalog implements OnInit {
 
     readonly loading = signal(true);
     readonly error = signal('');
-
 
     ngOnInit(): void {
         this.loadServices();
@@ -37,48 +34,19 @@ export class ServiceCatalog implements OnInit {
                 this.loading.set(false);
             },
             error: () => {
-                this.error.set(
-                    'Unable to load services. Please try again.'
-                );
+                this.error.set('Unable to load services. Please try again.');
                 this.loading.set(false);
             }
         });
     }
 
-    getServiceImage(serviceId: string): string {
-        const images: Record<string, string> = {
-            'a1000000-0000-4000-8000-000000000001':
-                '/images/services/exterior-wash.jpg',
+    getServiceImage(service: ServiceSummary): string {
+        return service.imageUrl || '/images/service-placeholder.svg';
+    }
 
-            'a1000000-0000-4000-8000-000000000003':
-                '/images/services/interior-exterior.jpg',
-
-            'a1000000-0000-4000-8000-000000000004':
-                '/images/services/professional-waxing.png',
-
-            'a1000000-0000-4000-8000-000000000005':
-                '/images/services/full-shampoo.png',
-
-            'a1000000-0000-4000-8000-000000000006':
-                '/images/services/floor-mat-shampooing.png',
-
-            'a1000000-0000-4000-8000-000000000007':
-                '/images/services/leather-cleaning-and-treatment.png',
-
-            'a1000000-0000-4000-8000-000000000009':
-                '/images/services/salt-stain-removal.png',
-
-            'a1000000-0000-4000-8000-000000000010':
-                '/images/services/engine-cleaning.png',
-
-            'a1000000-0000-4000-8000-000000000011':
-                '/images/services/headlight-polishing.png',
-
-            'a1000000-0000-4000-8000-000000000012':
-                '/images/services/spot-stain-removal.png'
-        };
-
-        return images[serviceId]
-            ?? '/images/services/hand-exterior-wash.png';
+    durationLabel(service: ServiceSummary): string {
+        const min = service.minDuration,
+            max = service.maxDuration;
+        return min == null || max == null ? '' : min === max ? `${min} min` : `${min}–${max} min`;
     }
 }

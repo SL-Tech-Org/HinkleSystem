@@ -6,6 +6,8 @@ export interface ServiceOption {
     id: string;
     name: string;
     durationMinutes: number;
+    minDuration?: number;
+    maxDuration?: number;
 }
 
 export interface AvailabilitySlot {

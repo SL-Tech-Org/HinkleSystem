@@ -1,14 +1,8 @@
 import { Routes } from '@angular/router';
 
-import {
-    Login,
-    AccessDenied,
-    EmptyWorkspace,
-    PortalLayout,
-    Role,
-    roleGuard
-} from 'shared';
+import { Login, AccessDenied, EmptyWorkspace, PortalLayout, Role, roleGuard } from 'shared';
 import { Dashboard } from './pages/dashboard/dashboard';
+import { Services } from './pages/services/services';
 
 export const routes: Routes = [
     {
@@ -80,7 +74,7 @@ export const routes: Routes = [
             },
             {
                 path: 'services',
-                component: EmptyWorkspace,
+                component: Services,
                 data: { roles: [Role.OWNER] }
             },
             {

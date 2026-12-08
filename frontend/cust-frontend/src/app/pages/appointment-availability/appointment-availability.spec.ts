@@ -3,21 +3,41 @@ import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  AppointmentAvailabilityService,
-  AvailabilityResponse,
-  AvailabilitySlot,
-  ServiceOption,
+    AppointmentAvailabilityService,
+    AvailabilityResponse,
+    AvailabilitySlot,
+    ServiceOption
 } from './appointment-availability.service';
 import { AppointmentAvailabilityPage } from './appointment-availability';
 
 describe('AppointmentAvailabilityPage', () => {
     const services: ServiceOption[] = [
-        { id: 'a1000000-0000-4000-8000-000000000001', name: 'Exterior wash', durationMinutes: 30 },
-        { id: 'a1000000-0000-4000-8000-000000000002', name: 'Interior cleaning', durationMinutes: 45 },
+        {
+            id: 'a1000000-0000-4000-8000-000000000001',
+            name: 'Exterior wash',
+            durationMinutes: 30,
+            minDuration: 20,
+            maxDuration: 30
+        },
+        {
+            id: 'a1000000-0000-4000-8000-000000000002',
+            name: 'Interior cleaning',
+            durationMinutes: 45
+        }
     ];
     const slots: AvailabilitySlot[] = [
-        { startsAt: '2030-05-14T09:00:00', endsAt: '2030-05-14T09:30:00', available: true, availableCapacity: 1 },
-        { startsAt: '2030-05-14T09:30:00', endsAt: '2030-05-14T10:00:00', available: false, availableCapacity: 0 },
+        {
+            startsAt: '2030-05-14T09:00:00',
+            endsAt: '2030-05-14T09:30:00',
+            available: true,
+            availableCapacity: 1
+        },
+        {
+            startsAt: '2030-05-14T09:30:00',
+            endsAt: '2030-05-14T10:00:00',
+            available: false,
+            availableCapacity: 0
+        }
     ];
     let api: {
         getServices: ReturnType<typeof vi.fn>;
@@ -28,26 +48,31 @@ describe('AppointmentAvailabilityPage', () => {
     beforeEach(async () => {
         api = {
             getServices: vi.fn(() => of(services)),
-            getAvailability: vi.fn((serviceId: string, date: string) => of({
-                serviceId,
-                date,
-                durationMinutes: services.find(service => service.id === serviceId)?.durationMinutes ?? 30,
-                slots,
-            } satisfies AvailabilityResponse)),
+            getAvailability: vi.fn((serviceId: string, date: string) =>
+                of({
+                    serviceId,
+                    date,
+                    durationMinutes:
+                        services.find((service) => service.id === serviceId)?.durationMinutes ?? 30,
+                    slots
+                } satisfies AvailabilityResponse)
+            )
         };
         await TestBed.configureTestingModule({
             imports: [AppointmentAvailabilityPage],
             providers: [
                 provideRouter([]),
-                { provide: AppointmentAvailabilityService, useValue: api },
-            ],
+                { provide: AppointmentAvailabilityService, useValue: api }
+            ]
         }).compileComponents();
         fixture = TestBed.createComponent(AppointmentAvailabilityPage);
         fixture.detectChanges();
     });
 
     it('renders slots and disables times with no capacity', () => {
-        const timeButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.time');
+        const timeButtons = (
+            fixture.nativeElement as HTMLElement
+        ).querySelectorAll<HTMLButtonElement>('.time');
 
         expect(timeButtons).toHaveLength(2);
         expect(timeButtons[0].disabled).toBe(false);
@@ -56,16 +81,23 @@ describe('AppointmentAvailabilityPage', () => {
 
     it('refreshes availability when the selected service changes', () => {
         const initialDate = api.getAvailability.mock.calls[0][1] as string;
-        const serviceSelect = (fixture.nativeElement as HTMLElement).querySelector('#service') as HTMLSelectElement;
+        const serviceSelect = (fixture.nativeElement as HTMLElement).querySelector(
+            '#service'
+        ) as HTMLSelectElement;
         serviceSelect!.value = 'a1000000-0000-4000-8000-000000000002';
         serviceSelect!.dispatchEvent(new Event('change'));
 
-        expect(api.getAvailability).toHaveBeenLastCalledWith('a1000000-0000-4000-8000-000000000002', initialDate);
+        expect(api.getAvailability).toHaveBeenLastCalledWith(
+            'a1000000-0000-4000-8000-000000000002',
+            initialDate
+        );
     });
 
     it('refreshes availability when the selected date changes', () => {
         const initialDate = api.getAvailability.mock.calls[0][1] as string;
-        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click();
+        (fixture.nativeElement as HTMLElement)
+            .querySelector<HTMLButtonElement>('[aria-label="Next month"]')!
+            .click();
         const [, refreshedDate] = api.getAvailability.mock.calls.at(-1) as [string, string];
 
         expect(refreshedDate).not.toBe(initialDate);
@@ -94,9 +126,7 @@ describe('AppointmentAvailabilityPage', () => {
         const oldResponse = new Subject<AvailabilityResponse>();
         const latestResponse = new Subject<AvailabilityResponse>();
         api.getAvailability.mockReset();
-        api.getAvailability
-            .mockReturnValueOnce(oldResponse)
-            .mockReturnValueOnce(latestResponse);
+        api.getAvailability.mockReturnValueOnce(oldResponse).mockReturnValueOnce(latestResponse);
         const host = fixture.nativeElement as HTMLElement;
 
         const serviceSelect = host.querySelector<HTMLSelectElement>('#service')!;
@@ -108,20 +138,37 @@ describe('AppointmentAvailabilityPage', () => {
             serviceId: 'a1000000-0000-4000-8000-000000000002',
             date: '2030-06-01',
             durationMinutes: 45,
-            slots: [{ startsAt: '2030-06-01T11:00:00', endsAt: '2030-06-01T11:45:00', available: true, availableCapacity: 1 }],
+            slots: [
+                {
+                    startsAt: '2030-06-01T11:00:00',
+                    endsAt: '2030-06-01T11:45:00',
+                    available: true,
+                    availableCapacity: 1
+                }
+            ]
         });
         fixture.detectChanges();
         oldResponse.next({
             serviceId: 'a1000000-0000-4000-8000-000000000002',
             date: '2030-05-14',
             durationMinutes: 45,
-            slots: [{ startsAt: '2030-05-14T12:00:00', endsAt: '2030-05-14T12:45:00', available: true, availableCapacity: 1 }],
+            slots: [
+                {
+                    startsAt: '2030-05-14T12:00:00',
+                    endsAt: '2030-05-14T12:45:00',
+                    available: true,
+                    availableCapacity: 1
+                }
+            ]
         });
         fixture.detectChanges();
 
         expect(host.querySelectorAll('.time')).toHaveLength(1);
         expect(host.querySelector('.time')?.textContent?.trim()).toBe(
-            new Date(2000, 0, 1, 11, 0).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            new Date(2000, 0, 1, 11, 0).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit'
+            })
         );
     });
 
@@ -134,7 +181,9 @@ describe('AppointmentAvailabilityPage', () => {
         serviceSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
 
-        expect(host.querySelector('[role="alert"]')?.textContent).toContain('Availability could not be loaded');
+        expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+            'Availability could not be loaded'
+        );
         expect(host.querySelector('.empty-times')).toBeNull();
     });
 

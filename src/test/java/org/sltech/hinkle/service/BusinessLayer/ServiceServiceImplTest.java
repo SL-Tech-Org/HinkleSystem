@@ -1,5 +1,8 @@
 package org.sltech.hinkle.service.BusinessLayer;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,19 +22,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
-
 @ExtendWith(MockitoExtension.class)
 public class ServiceServiceImplTest {
-    @Mock
-    private ServiceRepository repository;
+    @Mock private ServiceRepository repository;
 
-    @Mock
-    private ServiceResponseMapper mapper;
+    @Mock private ServiceResponseMapper mapper;
 
-    @InjectMocks
-    private ServiceServiceImpl serviceService;
+    @Mock private org.sltech.hinkle.services.DataMapper.ServiceRequestMapper requestMapper;
+
+    @InjectMocks private ServiceServiceImpl serviceService;
 
     private UUID serviceId;
     private Service service;
@@ -50,37 +49,28 @@ public class ServiceServiceImplTest {
         service.setDescription("Complete exterior cleaning");
         service.setActive(true);
 
-        service.setInclusions(List.of(
-                "Wheel cleaning",
-                "Window cleaning"
-        ));
+        service.setInclusions(List.of("Wheel cleaning", "Window cleaning"));
 
-        summary = new ServiceSummaryResponseModel(
-                serviceId,
-                service.getName(),
-                service.getSummary()
-        );
+        summary =
+                new ServiceSummaryResponseModel(serviceId, service.getName(), service.getSummary());
 
-        details = new ServiceDetailsResponseModel(
-                serviceId,
-                service.getName(),
-                service.getSummary(),
-                service.getDescription(),
-                service.getInclusions()
-        );
+        details =
+                new ServiceDetailsResponseModel(
+                        serviceId,
+                        service.getName(),
+                        service.getSummary(),
+                        service.getDescription(),
+                        service.getInclusions());
     }
 
     @Test
     void getAllActiveServices_shouldReturnServiceSummaries() {
 
-        when(repository.findByActiveTrueOrderByNameAscIdAsc())
-                .thenReturn(List.of(service));
+        when(repository.findByActiveTrueOrderByNameAscIdAsc()).thenReturn(List.of(service));
 
-        when(mapper.toSummary(service))
-                .thenReturn(summary);
+        when(mapper.toSummary(service)).thenReturn(summary);
 
-        List<ServiceSummaryResponseModel> result =
-                serviceService.getAllActiveServices();
+        List<ServiceSummaryResponseModel> result = serviceService.getAllActiveServices();
 
         assertEquals(1, result.size());
         assertEquals(serviceId, result.getFirst().getServiceId());
@@ -94,11 +84,9 @@ public class ServiceServiceImplTest {
     @Test
     void getAllActiveServices_whenNoServices_shouldReturnEmptyList() {
 
-        when(repository.findByActiveTrueOrderByNameAscIdAsc())
-                .thenReturn(List.of());
+        when(repository.findByActiveTrueOrderByNameAscIdAsc()).thenReturn(List.of());
 
-        List<ServiceSummaryResponseModel> result =
-                serviceService.getAllActiveServices();
+        List<ServiceSummaryResponseModel> result = serviceService.getAllActiveServices();
 
         assertTrue(result.isEmpty());
 
@@ -109,14 +97,11 @@ public class ServiceServiceImplTest {
     @Test
     void getServiceById_whenServiceExists_shouldReturnDetails() {
 
-        when(repository.findByIdAndActiveTrue(serviceId))
-                .thenReturn(Optional.of(service));
+        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.of(service));
 
-        when(mapper.toDetails(service))
-                .thenReturn(details);
+        when(mapper.toDetails(service)).thenReturn(details);
 
-        ServiceDetailsResponseModel result =
-                serviceService.getServiceById(serviceId);
+        ServiceDetailsResponseModel result = serviceService.getServiceById(serviceId);
 
         assertEquals(serviceId, result.getServiceId());
         assertEquals("Exterior Wash", result.getName());
@@ -130,17 +115,52 @@ public class ServiceServiceImplTest {
     @Test
     void getServiceById_whenServiceNotFound_shouldThrow404() {
 
-        when(repository.findByIdAndActiveTrue(serviceId))
-                .thenReturn(Optional.empty());
+        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> serviceService.getServiceById(serviceId)
-        );
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> serviceService.getServiceById(serviceId));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
 
         verify(repository).findByIdAndActiveTrue(serviceId);
         verifyNoInteractions(mapper);
+    }
+
+    @Test
+    void createService_savesMappedEntityAndReturnsDetails() {
+        var request = new org.sltech.hinkle.services.PresentationLayer.ServiceRequestModel();
+        when(requestMapper.toEntity(request)).thenReturn(service);
+        when(repository.saveAndFlush(service)).thenReturn(service);
+        when(mapper.toDetails(service)).thenReturn(details);
+        assertSame(details, serviceService.createService(request));
+        verify(repository).saveAndFlush(service);
+    }
+
+    @Test
+    void ownerManagementIncludesInactiveServices() {
+        service.setActive(false);
+        when(repository.findAllByOrderByNameAscIdAsc()).thenReturn(List.of(service));
+        when(mapper.toDetails(service)).thenReturn(details);
+        assertEquals(List.of(details), serviceService.getAllServicesForOwner());
+    }
+
+    @Test
+    void getImageReturnsStoredImageForActiveService() {
+        service.setImageDataUrl("data:image/png;base64,fixture");
+        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.of(service));
+        assertEquals(service.getImageDataUrl(), serviceService.getServiceImage(serviceId));
+    }
+
+    @Test
+    void getImageReturns404WhenMissing() {
+        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.of(service));
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> serviceService.getServiceImage(serviceId))
+                        .getStatusCode());
     }
 }

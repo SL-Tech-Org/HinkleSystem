@@ -5,26 +5,33 @@ const services = [
         serviceId: 'a1000000-0000-4000-8000-000000000001',
         name: 'Exterior Wash',
         summary: 'Enjoy a clean exterior.',
-        image: '/images/services/exterior-wash.jpg',
+        image: '/api/services/a1000000-0000-4000-8000-000000000001/image'
     },
     {
         serviceId: 'a1000000-0000-4000-8000-000000000003',
         name: 'Interior & Exterior Wash',
         summary: 'Complete cleaning inside and out.',
-        image: '/images/services/interior-exterior.jpg',
+        image: '/api/services/a1000000-0000-4000-8000-000000000003/image'
     },
     ...Array.from({ length: 10 }, (_, index) => ({
         serviceId: `test-service-${index + 3}`,
         name: `Test service ${index + 3}`,
         summary: `Summary ${index + 3}.`,
-        image: '/images/services/hand-exterior-wash.png',
-    })),
+        image: '/images/service-placeholder.svg'
+    }))
 ];
 
 test.beforeEach(async ({ page }) => {
-    await page.route('**/api/services', route => route.fulfill({
-        json: services.map(({ serviceId, name, summary }) => ({ serviceId, name, summary })),
-    }));
+    await page.route('**/api/services', (route) =>
+        route.fulfill({
+            json: services.map(({ serviceId, name, summary, image }) => ({
+                serviceId,
+                name,
+                summary,
+                imageUrl: image
+            }))
+        })
+    );
 });
 
 test('Home previews six services and the navbar opens the full catalog', async ({ page }) => {
@@ -40,7 +47,10 @@ test('Home previews six services and the navbar opens the full catalog', async (
             const card = cards.nth(index);
             await expect(card.getByRole('heading')).toHaveText(service.name);
             await expect(card.locator('p')).toHaveText(service.summary);
-            await expect(card.getByRole('img', { name: service.name })).toHaveAttribute('src', service.image);
+            await expect(card.getByRole('img', { name: service.name })).toHaveAttribute(
+                'src',
+                service.image
+            );
         }
     }
 
@@ -59,10 +69,13 @@ test('Home previews six services and the navbar opens the full catalog', async (
 test('the home page button opens the services page', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.service-card')).toHaveCount(6);
-    await page.locator('.services-grid + .catalog-actions').getByRole('link', {
-        name: 'View all services',
-        exact: true,
-    }).click();
+    await page
+        .locator('.services-grid + .catalog-actions')
+        .getByRole('link', {
+            name: 'View all services',
+            exact: true
+        })
+        .click();
 
     await expect(page).toHaveURL(/\/services$/);
     await expect(page.getByRole('heading', { name: 'Our services', exact: true })).toBeVisible();
@@ -71,7 +84,8 @@ test('the home page button opens the services page', async ({ page }) => {
 test('the footer Services link opens the full catalog', async ({ page }) => {
     await page.goto('/');
 
-    await page.getByRole('navigation', { name: 'Footer navigation' })
+    await page
+        .getByRole('navigation', { name: 'Footer navigation' })
         .getByRole('link', { name: 'Services', exact: true })
         .click();
 

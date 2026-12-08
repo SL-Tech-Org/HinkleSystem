@@ -62,6 +62,19 @@ class FirebaseAuthenticationFilterTest {
     }
 
     @Test
+    void delegatesRegistrationTokenVerificationToTheRegistrationEndpoint() throws Exception {
+        request.setMethod("POST");
+        request.setServletPath("/api/customers/register");
+        request.addHeader("Authorization", "Bearer registration-token");
+
+        filter.doFilter(request, response, filterChain);
+
+        verify(filterChain).doFilter(request, response);
+        verifyNoInteractions(firebaseAuth);
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
     void shouldContinueWhenAuthorizationHeaderIsMissing()
             throws Exception {
 

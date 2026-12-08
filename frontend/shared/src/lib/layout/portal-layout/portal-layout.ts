@@ -16,7 +16,6 @@ interface NavigationItem {
     styleUrl: './portal-layout.css'
 })
 export class PortalLayout {
-
     private readonly authService = inject(AuthService);
     private readonly authorizationService = inject(AuthorizationService);
     private readonly router = inject(Router);
@@ -24,9 +23,7 @@ export class PortalLayout {
     readonly menuOpen = signal(false);
     readonly logoutError = signal('');
 
-    readonly role = computed(
-        () => this.authorizationService.user()?.role
-    );
+    readonly role = computed(() => this.authorizationService.user()?.role);
 
     readonly dashboardPath = computed(() => {
         switch (this.role()) {
@@ -46,11 +43,13 @@ export class PortalLayout {
         }
 
         // Add business navigation only when its page is implemented.
-        return [{ label: 'Dashboard', path: this.dashboardPath() }];
+        const items: NavigationItem[] = [{ label: 'Dashboard', path: this.dashboardPath() }];
+        if (role === Role.OWNER) items.push({ label: 'Services', path: '/owner-portal/services' });
+        return items;
     });
 
     toggleMenu(): void {
-        this.menuOpen.update(open => !open);
+        this.menuOpen.update((open) => !open);
     }
 
     closeMenu(): void {
@@ -67,11 +66,8 @@ export class PortalLayout {
             this.closeMenu();
 
             await this.router.navigate(['/']);
-
         } catch {
-            this.logoutError.set(
-                'Unable to sign out. Please try again.'
-            );
+            this.logoutError.set('Unable to sign out. Please try again.');
         }
     }
 }

@@ -1,6 +1,7 @@
 package org.sltech.hinkle.services.DataAccessLayer;
 
 import jakarta.persistence.*;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,33 +13,51 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "offered_services")
-@Setter
 @Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 public class Service {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "service_id")
     private UUID id;
 
+    @Column(nullable = false, length = 255)
     private String name;
 
+    @Column(nullable = false, length = 255)
     private String summary;
 
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
 
+    @Column(nullable = false)
     private boolean active = true;
 
-    @Column(name = "duration_minutes")
-    private Integer durationMinutes;
+    @Column(name = "min_duration")
+    private Integer minDuration;
+
+    @Column(name = "max_duration")
+    private Integer maxDuration;
+
+    @Column(name = "image_data_url", columnDefinition = "TEXT")
+    private String imageDataUrl;
 
     @ElementCollection
-    @CollectionTable(
-            name = "service_inclusions",
-            joinColumns = @JoinColumn(name = "service_id")
-    )
-    @Column(name = "inclusion")
+    @CollectionTable(name = "service_inclusions", joinColumns = @JoinColumn(name = "service_id"))
+    @Column(name = "inclusion", nullable = false, length = 255)
     private List<String> inclusions = new ArrayList<>();
+
+    @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ServicePrice> servicePrices = new ArrayList<>();
+
+    public void addServicePrice(ServicePrice price) {
+        servicePrices.add(price);
+        price.setService(this);
+    }
+
+    public void removeServicePrice(ServicePrice price) {
+        if (servicePrices.remove(price)) price.setService(null);
+    }
 }

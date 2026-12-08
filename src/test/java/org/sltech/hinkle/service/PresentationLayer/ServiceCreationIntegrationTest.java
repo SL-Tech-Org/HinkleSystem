@@ -1,0 +1,204 @@
+package org.sltech.hinkle.service.PresentationLayer;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseToken;
+
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.sltech.hinkle.services.DataAccessLayer.Service;
+import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.net.URI;
+import java.net.http.*;
+import java.util.*;
+
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
+@ActiveProfiles("test")
+class ServiceCreationIntegrationTest {
+    @LocalServerPort int port;
+    @MockitoBean FirebaseAuth firebaseAuth;
+    @Autowired ServiceRepository repository;
+    @Autowired JdbcTemplate jdbc;
+    private final HttpClient client = HttpClient.newHttpClient();
+    private String name;
+
+    @BeforeEach
+    void setup() throws Exception {
+        name = "SLH-19 integration " + UUID.randomUUID();
+        for (String role : List.of("OWNER", "EMPLOYEE", "CUSTOMER")) {
+            FirebaseToken token = mock(FirebaseToken.class);
+            when(token.getUid()).thenReturn("test-" + role);
+            when(token.getClaims()).thenReturn(Map.of("role", role));
+            when(firebaseAuth.verifyIdToken(role)).thenReturn(token);
+        }
+    }
+
+    @AfterEach
+    void cleanup() {
+        repository.findAll().stream()
+                .filter(s -> name.equals(s.getName()))
+                .forEach(repository::delete);
+    }
+
+    private Optional<Service> saved() {
+        return repository.findAll().stream().filter(s -> name.equals(s.getName())).findFirst();
+    }
+
+    private String payload() {
+        return """
+            {"name":"%s","summary":"Short summary","description":"Full description","minDuration":30,"maxDuration":60,
+             "inclusions":["Rim cleaning"],"prices":[{"vehicleType":"CAR","methodType":"BY_HAND","pricingType":"Per rim","amount":4.00,"currency":"CAD"}],"imageDataUrl":null}
+            """
+                .formatted(name);
+    }
+
+    private HttpResponse<String> request(String method, String path, String role, String body)
+            throws Exception {
+        var builder =
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                        .method(
+                                method,
+                                body == null
+                                        ? HttpRequest.BodyPublishers.noBody()
+                                        : HttpRequest.BodyPublishers.ofString(body));
+        if (body != null) builder.header("Content-Type", "application/json");
+        if (role != null) builder.header("Authorization", "Bearer " + role);
+        return client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void ownerCreatesAndPublicCatalogAndAppointmentsSeePersistedService() throws Exception {
+        var created = request("POST", "/api/services", "OWNER", payload());
+        assertEquals(201, created.statusCode(), created.body());
+        var s = saved().orElseThrow();
+        var id = s.getId();
+        assertEquals("/api/services/" + id, created.headers().firstValue("Location").orElseThrow());
+        assertEquals(30, s.getMinDuration());
+        assertEquals(60, s.getMaxDuration());
+        assertEquals(
+                1,
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM service_price WHERE service_id = ?",
+                        Integer.class,
+                        id));
+        assertTrue(created.body().contains("Per rim"));
+        assertTrue(request("GET", "/api/services", null, null).body().contains(name));
+        assertTrue(
+                request("GET", "/api/services/" + id, null, null).body().contains("Rim cleaning"));
+        assertTrue(request("GET", "/api/services/manage", "OWNER", null).body().contains(name));
+        var options = request("GET", "/api/appointments/availability/services", "CUSTOMER", null);
+        assertEquals(200, options.statusCode());
+        assertTrue(options.body().contains(id.toString()));
+        assertTrue(options.body().contains("\"maxDuration\":60"));
+    }
+
+    @Test
+    void guestCannotCreate() throws Exception {
+        assertEquals(401, request("POST", "/api/services", null, payload()).statusCode());
+        assertTrue(saved().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CUSTOMER", "EMPLOYEE"})
+    void otherRolesCannotCreateOrManage(String role) throws Exception {
+        assertEquals(403, request("POST", "/api/services", role, payload()).statusCode());
+        assertEquals(403, request("GET", "/api/services/manage", role, null).statusCode());
+        assertTrue(saved().isEmpty());
+    }
+
+    @Test
+    void managementListRequiresAuthentication() throws Exception {
+        assertEquals(401, request("GET", "/api/services/manage", null, null).statusCode());
+    }
+
+    @Test
+    void invalidRequestsCannotCreateRows() throws Exception {
+        for (String invalid :
+                List.of(
+                        payload().replace("4.00", "-4.00"),
+                        payload().replace("4.00", "4.001"),
+                        payload().replace("Short summary", " "),
+                        payload().replace("\"maxDuration\":60", "\"maxDuration\":10"),
+                        payload().replace("\"CAR\"", "\"MINIVAN\""),
+                        payload()
+                                .replace(
+                                        "\"imageDataUrl\":null",
+                                        "\"imageDataUrl\":\"data:image/png;base64,YWJj\""))) {
+            var response = request("POST", "/api/services", "OWNER", invalid);
+            assertEquals(400, response.statusCode(), response.body());
+            assertTrue(saved().isEmpty());
+        }
+    }
+
+    @Test
+    void zeroPriceIsValid() throws Exception {
+        assertEquals(
+                201,
+                request("POST", "/api/services", "OWNER", payload().replace("4.00", "0.00"))
+                        .statusCode());
+        assertTrue(saved().isPresent());
+    }
+
+    @Test
+    void uploadedImageIsPublicOnlyForActiveService() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(
+                new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png",
+                bytes);
+        String data =
+                "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes.toByteArray());
+        var created =
+                request(
+                        "POST",
+                        "/api/services",
+                        "OWNER",
+                        payload()
+                                .replace(
+                                        "\"imageDataUrl\":null",
+                                        "\"imageDataUrl\":\"" + data + "\""));
+        assertEquals(201, created.statusCode(), created.body());
+        Service s = saved().orElseThrow();
+        assertEquals(data, s.getImageDataUrl());
+        String path = "/api/services/" + s.getId() + "/image";
+        var image =
+                client.send(
+                        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                                .GET()
+                                .build(),
+                        HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, image.statusCode());
+        assertEquals("image/png", image.headers().firstValue("Content-Type").orElseThrow());
+        assertArrayEquals(bytes.toByteArray(), image.body());
+        assertTrue(request("GET", "/api/services", null, null).body().contains(path));
+        s.setActive(false);
+        repository.saveAndFlush(s);
+        assertEquals(404, request("GET", path, null, null).statusCode());
+        assertFalse(request("GET", "/api/services", null, null).body().contains(name));
+    }
+
+    @Test
+    void missingImageIs404() throws Exception {
+        assertEquals(201, request("POST", "/api/services", "OWNER", payload()).statusCode());
+        assertEquals(
+                404,
+                request(
+                                "GET",
+                                "/api/services/" + saved().orElseThrow().getId() + "/image",
+                                null,
+                                null)
+                        .statusCode());
+    }
+}

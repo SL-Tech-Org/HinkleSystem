@@ -1,0 +1,322 @@
+<main class="services-page">
+    <header class="page-heading">
+        <div><h1>Services</h1><p class="muted">Manage the services offered to customers.</p></div>
+        <button type="button" class="primary-button" (click)="openCreateDialog()"
+            >+ Create Service</button
+        >
+    </header>
+    @if (successMessage()) {
+        <p class="success" role="status">{{ successMessage() }}</p>
+    }
+    <section aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading">Service catalog</h2>
+        @if (loading()) {
+            <p role="status">Loading services...</p>
+        } @else if (catalogError()) {
+            <p role="alert" class="error">{{ catalogError() }}</p>
+            <button type="button" class="secondary-button" (click)="loadServices()">Retry</button>
+        } @else if (!services().length) {
+            <p>No services have been created yet.</p>
+        } @else {
+            <div class="service-grid">
+                @for (service of services(); track service.serviceId) {
+                    <article class="service-card">
+                        @if (service.imageUrl) {
+                            <img
+                                class="service-image"
+                                [src]="service.imageUrl"
+                                [alt]="service.name"
+                                loading="lazy"
+                            />
+                        } @else {
+                            <div class="image-placeholder">No service image</div>
+                        }
+                        <div class="card-body">
+                            <span
+                                class="status"
+                                [class.inactive]="!service.active"
+                                >{{ service.active ? 'Active' : 'Inactive' }}</span
+                            >
+                            <h3>{{ service.name }}</h3
+                            ><p>{{ service.summary }}</p>
+                            <p
+                                class="muted"
+                                >{{ durationLabel(service.minDuration, service.maxDuration) }}</p
+                            >
+                            <details
+                                ><summary>Service details</summary><p>{{ service.description }}</p>
+                                @if (service.inclusions.length) {
+                                    <ul>
+                                        @for (item of service.inclusions; track $index) {
+                                            <li>{{ item }}</li>
+                                        }
+                                    </ul>
+                                }
+                            </details>
+                            @if (service.prices.length) {
+                                <ul class="price-list">
+                                    @for (price of service.prices; track price.servicePriceId) {
+                                        <li
+                                            ><span
+                                                >{{ vehicleLabel(price.vehicleType) }} ·
+                                                {{ methodLabel(price.methodType) }}</span
+                                            >
+                                            <strong
+                                                >{{ price.amount | currency:price.currency }}
+                                                {{ price.pricingType }}</strong
+                                            ></li
+                                        >
+                                    }
+                                </ul>
+                            } @else {
+                                <p class="muted">Pricing not yet available.</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+    <dialog
+        #createDialog
+        class="create-dialog"
+        aria-labelledby="create-heading"
+        (cancel)="onDialogCancel($event)"
+    >
+        <header class="modal-header">
+            <div
+                ><h2 id="create-heading">Create a service</h2
+                ><p class="muted">Add a new service to your catalog.</p></div
+            >
+            <button
+                type="button"
+                class="close-button"
+                aria-label="Close create service dialog"
+                [disabled]="saving()"
+                (click)="closeCreateDialog()"
+                >×</button
+            >
+        </header>
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            @if (errorMessage()) {
+                <p class="error" role="alert">{{ errorMessage() }}</p>
+            }
+            <fieldset class="form-fields" [disabled]="saving()">
+                <div class="upload-area">
+                    <label for="service-image">Service image (optional)</label>
+                    @if (imageDataUrl(); as image) {
+                        <img
+                            [src]="image"
+                            alt="Preview of the uploaded service image"
+                            class="image-preview"
+                        />
+                    } @else {
+                        <div class="upload-placeholder"
+                            >Upload a service image <small>JPG or PNG, maximum 1 MB</small></div
+                        >
+                    }
+                    <input
+                        #imageInput
+                        id="service-image"
+                        type="file"
+                        accept="image/jpeg,image/png"
+                        (change)="onImageSelected($event)"
+                    />
+                    @if (imageLoading()) {
+                        <p role="status">Reading image...</p>
+                    }
+                    @if (imageError()) {
+                        <p class="error" role="alert">{{ imageError() }}</p>
+                    }
+                    @if (imageDataUrl() || imageError() || imageLoading()) {
+                        <button type="button" class="secondary-button" (click)="removeImage()"
+                            >Remove image</button
+                        >
+                    }
+                </div>
+                <h3>General information</h3>
+                <label for="service-name">Service name *</label>
+                <input id="service-name" formControlName="name" maxlength="255" required />
+                @if (submitted() && form.controls.name.invalid) {
+                    <small class="error">Enter a service name (maximum 255 characters).</small>
+                }
+                <label for="service-summary">Short summary *</label>
+                <input id="service-summary" formControlName="summary" maxlength="255" required />
+                @if (submitted() && form.controls.summary.invalid) {
+                    <small class="error">Enter a short summary (maximum 255 characters).</small>
+                }
+                <label for="service-description">Description *</label>
+                <textarea
+                    id="service-description"
+                    formControlName="description"
+                    rows="4"
+                    required
+                ></textarea>
+                @if (submitted() && form.controls.description.invalid) {
+                    <small class="error">Enter a description.</small>
+                }
+                <div class="two-columns">
+                    <div
+                        ><label for="min-duration">Minimum duration (minutes) *</label
+                        ><input
+                            id="min-duration"
+                            type="number"
+                            min="1"
+                            step="1"
+                            formControlName="minDuration"
+                            required
+                    /></div>
+                    <div
+                        ><label for="max-duration">Maximum duration (minutes) *</label
+                        ><input
+                            id="max-duration"
+                            type="number"
+                            min="1"
+                            step="1"
+                            formControlName="maxDuration"
+                            required
+                    /></div>
+                </div>
+                @if (
+                    submitted() && (form.controls.minDuration.invalid || form.controls.maxDuration.invalid || !durationRangeValid())
+                ) {
+                    <small class="error"
+                        >Enter positive whole minutes; maximum must be at least the minimum.</small
+                    >
+                }
+                <h3>Service inclusions</h3>
+                <div formArrayName="inclusions" class="rows">
+                    @for (item of inclusions.controls; track item; let i = $index) {
+                        <div class="inclusion-row"
+                            ><input
+                                [formControlName]="i"
+                                [attr.aria-label]="'Inclusion ' + (i + 1)"
+                                maxlength="255"
+                                placeholder="e.g. Window cleaning"
+                            /><button
+                                type="button"
+                                class="secondary-button"
+                                (click)="removeInclusion(i)"
+                                [attr.aria-label]="'Remove inclusion ' + (i + 1)"
+                                >Remove</button
+                            ></div
+                        >
+                        @if (submitted() && item.invalid) {
+                            <small class="error">Enter a valid inclusion or remove it.</small>
+                        }
+                    }
+                </div>
+                <button
+                    type="button"
+                    class="secondary-button align-start"
+                    [disabled]="inclusions.length >= 100"
+                    (click)="addInclusion()"
+                    >+ Add inclusion</button
+                >
+                <h3>Service pricing</h3>
+                <p class="muted"
+                    >Add at least one applicable vehicle and cleaning method. Use the pricing label
+                    for text such as “Per rim” or “Starting price”.</p
+                >
+                <div formArrayName="prices" class="rows">
+                    @for (price of prices.controls; track price; let i = $index) {
+                        <section
+                            [formGroupName]="i"
+                            class="price-row"
+                            [attr.aria-label]="'Pricing option ' + (i + 1)"
+                        >
+                            <div class="row-heading"
+                                ><h4>Pricing option {{ i + 1 }}</h4
+                                ><button
+                                    type="button"
+                                    class="secondary-button"
+                                    [disabled]="prices.length === 1"
+                                    (click)="removePrice(i)"
+                                    [attr.aria-label]="'Remove pricing option ' + (i + 1)"
+                                    >Remove</button
+                                ></div
+                            >
+                            <div class="two-columns">
+                                <div
+                                    ><label [for]="'vehicle-' + i">Vehicle type *</label
+                                    ><select [id]="'vehicle-' + i" formControlName="vehicleType">
+                                        @for (vehicle of vehicleTypes; track vehicle.value) {
+                                            <option
+                                                [value]="vehicle.value"
+                                                >{{ vehicle.label }}</option
+                                            >
+                                        }
+                                    </select></div
+                                >
+                                <div
+                                    ><label [for]="'method-' + i">Cleaning method *</label
+                                    ><select [id]="'method-' + i" formControlName="methodType">
+                                        @for (method of methodTypes; track method.value) {
+                                            <option
+                                                [value]="method.value"
+                                                >{{ method.label }}</option
+                                            >
+                                        }
+                                    </select></div
+                                >
+                                <div
+                                    ><label [for]="'amount-' + i">Amount (CAD) *</label
+                                    ><input
+                                        [id]="'amount-' + i"
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        formControlName="amount"
+                                        required
+                                        placeholder="0.00"
+                                /></div>
+                                <div
+                                    ><label [for]="'pricing-type-' + i"
+                                        >Pricing type (optional)</label
+                                    ><input
+                                        [id]="'pricing-type-' + i"
+                                        maxlength="100"
+                                        formControlName="pricingType"
+                                        placeholder="e.g. Per rim"
+                                /></div>
+                            </div>
+                            @if (duplicatePrice(i)) {
+                                <small class="error"
+                                    >Duplicate vehicle and method combination.</small
+                                >
+                            }
+                            @if (submitted() && price.controls.amount.invalid) {
+                                <small class="error"
+                                    >Enter a nonnegative amount with at most two decimal
+                                    places.</small
+                                >
+                            }
+                        </section>
+                    }
+                </div>
+                <button
+                    type="button"
+                    class="secondary-button align-start"
+                    [disabled]="prices.length >= 12"
+                    (click)="addPrice()"
+                    >+ Add pricing option</button
+                >
+            </fieldset>
+            <footer class="form-actions">
+                <button
+                    type="button"
+                    class="secondary-button"
+                    [disabled]="saving()"
+                    (click)="closeCreateDialog()"
+                    >Cancel</button
+                >
+                <button
+                    type="submit"
+                    class="primary-button"
+                    [disabled]="saving() || imageLoading()"
+                    >{{ saving() ? 'Creating...' : 'Create service' }}</button
+                >
+            </footer>
+        </form>
+    </dialog>
+</main>

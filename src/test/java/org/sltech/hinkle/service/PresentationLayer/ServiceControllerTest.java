@@ -62,6 +62,22 @@ public class ServiceControllerTest {
     }
 
     @Test
+    void servesJpegWithTheStoredBytesAndContentType() throws Exception {
+        byte[] image;
+        try (var stream = getClass().getResourceAsStream("/service-images/v8/exterior-wash.jpg")) {
+            image = java.util.Objects.requireNonNull(stream).readAllBytes();
+        }
+        when(serviceService.getServiceImage(serviceId))
+                .thenReturn("data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(image));
+
+        mockMvc.perform(get("/api/services/{serviceId}/image", serviceId))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/jpeg"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(image));
+    }
+
+    @Test
     void getAllActiveServices_shouldReturn200() throws Exception {
 
         when(serviceService.getAllActiveServices())

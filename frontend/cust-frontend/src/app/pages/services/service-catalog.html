@@ -1,54 +1,33 @@
 <section id="offered-services" class="services-section">
-
     <ng-content></ng-content>
 
     @if (loading()) {
-
         <div class="status-message" role="status">
             <div class="spinner"></div>
             <p>Loading services...</p>
         </div>
-
     } @else if (error()) {
-
         <div class="status-message" role="alert">
-
             <p>{{ error() }}</p>
 
-            <button
-                    class="retry-button"
-                    type="button"
-                    (click)="loadServices()">
-                Try again
-            </button>
-
+            <button class="retry-button" type="button" (click)="loadServices()"> Try again </button>
         </div>
-
     } @else if (services().length === 0) {
-
         <div class="status-message">
             <p>No services are currently available.</p>
         </div>
-
     } @else {
-
         <div class="services-grid">
-
-            @for (service of visibleServices();
-                track service.serviceId;
-                let i = $index) {
-
+            @for (service of visibleServices(); track service.serviceId; let i = $index) {
                 <article class="service-card">
-
                     <img
-                            class="service-image"
-                            [src]="getServiceImage(service.serviceId)"
-                            [alt]="service.name"
-                            loading="lazy"
+                        class="service-image"
+                        [src]="getServiceImage(service)"
+                        [alt]="service.name"
+                        loading="lazy"
                     />
 
                     <div class="service-card-content">
-
                         <span class="service-number">
                             {{ i + 1 < 10
                             ? '0' + (i + 1)
@@ -58,13 +37,12 @@
                         <h3>{{ service.name }}</h3>
 
                         <p>{{ service.summary }}</p>
-
+                        @if (durationLabel(service); as duration) {
+                            <span class="service-duration">{{ duration }}</span>
+                        }
                     </div>
-
                 </article>
-
             }
-
         </div>
 
         @if (limit() !== undefined) {
@@ -76,5 +54,4 @@
             </div>
         }
     }
-
 </section>
