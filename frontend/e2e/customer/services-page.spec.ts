@@ -60,7 +60,8 @@ test('the home page button opens the services page', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.service-card')).toHaveCount(6);
     await page.locator('.services-grid + .catalog-actions').getByRole('link', {
-        name: 'View all services →', exact: true,
+        name: 'View all services',
+        exact: true,
     }).click();
 
     await expect(page).toHaveURL(/\/services$/);
