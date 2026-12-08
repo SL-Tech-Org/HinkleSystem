@@ -86,10 +86,13 @@ public class ServiceRequestModel {
                 var reader = readers.next();
                 try {
                     reader.setInput(stream, true, true);
-                    return (png ? "PNG" : "JPEG").equalsIgnoreCase(reader.getFormatName())
-                            && reader.getWidth(0) <= 4096
-                            && reader.getHeight(0) <= 4096
-                            && reader.read(0) != null;
+                    if (!(png ? "PNG" : "JPEG").equalsIgnoreCase(reader.getFormatName())
+                            || reader.getWidth(0) > 4096
+                            || reader.getHeight(0) > 4096) {
+                        return false;
+                    }
+                    reader.read(0);
+                    return true;
                 } finally {
                     reader.dispose();
                 }

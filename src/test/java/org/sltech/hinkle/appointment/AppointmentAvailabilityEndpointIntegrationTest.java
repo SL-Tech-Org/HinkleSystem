@@ -31,7 +31,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        useMainMethod = SpringBootTest.UseMainMethod.ALWAYS)
 @ActiveProfiles("test")
 class AppointmentAvailabilityEndpointIntegrationTest {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Toronto");
@@ -39,6 +41,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @LocalServerPort private int port;
     @MockitoBean private FirebaseAuth firebaseAuth;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private BusinessHoursRepository businessHours;
 
     private final HttpClient client = HttpClient.newHttpClient();
     private UUID serviceId;
@@ -112,6 +115,13 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @Test
     void availableServicesAndSlotsAreReachableByEveryAuthenticatedRole() throws Exception {
+        var day = appointmentDate.getDayOfWeek();
+        var hours = businessHours.findAllByDayOfWeekOrderByOpensAt(day).stream()
+                .filter(window -> window.getOpensAt().equals(businessOpensAt))
+                .findFirst().orElseThrow();
+        assertEquals(day, hours.getDayOfWeek());
+        assertEquals(businessOpensAt.plusMinutes(30), hours.getClosesAt());
+
         assertEquals(401, send("/api/appointments/availability/services", null).statusCode());
         for (Role role : Role.values()) {
             HttpResponse<String> servicesResponse =

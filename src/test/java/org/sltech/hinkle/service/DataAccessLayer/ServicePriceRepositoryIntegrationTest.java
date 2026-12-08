@@ -63,6 +63,20 @@ class ServicePriceRepositoryIntegrationTest {
     }
 
     @Test
+    void removingAPriceFromAnotherServiceLeavesItsParentIntact() {
+        var first = service();
+        var second = service();
+        var price = new ServicePrice();
+        second.addServicePrice(price);
+
+        first.removeServicePrice(price);
+
+        assertTrue(first.getServicePrices().isEmpty());
+        assertEquals(java.util.List.of(price), second.getServicePrices());
+        assertSame(second, price.getService());
+    }
+
+    @Test
     void rejectsDuplicateCombination() {
         Service s = service();
         s.addServicePrice(price(MethodType.BY_HAND, "4.00"));

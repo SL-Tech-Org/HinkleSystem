@@ -1,105 +1,78 @@
 package org.sltech.hinkle.Customer.BusinessLayer;
 
-
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseToken;
-import com.google.firebase.auth.UserRecord;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.FirebaseToken;
 import com.google.firebase.auth.UserRecord;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
 import org.sltech.hinkle.Customer.PresentationLayer.CustomerRegistrationRequest;
 import org.sltech.hinkle.security.Role;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class CustomerServiceUnitTest {
-
-    @InjectMocks
-    CustomerServiceImpl customerService;
-
-    @Mock
-    CustomerRepository repository;
-
-    @Mock
-    FirebaseAuth firebaseAuth;
-
-    @Mock
-    FirebaseToken verifiedToken;
-
-    @Mock
-    UserRecord firebaseUser;
-
     private static final String TOKEN = "valid-token";
     private static final String UID = "firebase-uid-1";
+    private static final String EMAIL = "ada@example.com";
+    private static final CustomerRegistrationRequest REQUEST =
+            new CustomerRegistrationRequest(" Ada ", " Lovelace ", " 555-555-5555 ");
+    private static final Map<String, Object> ORIGINAL_CLAIMS = Map.of("region", "CA");
+    private static final Map<String, Object> CUSTOMER_CLAIMS = Map.of("region", "CA", "role", "CUSTOMER");
 
-    @BeforeEach
-    void setUp() throws FirebaseAuthException {
-        when(firebaseAuth.verifyIdToken(TOKEN, false)).thenReturn(verifiedToken);
-        when(verifiedToken.getUid()).thenReturn(UID);
-        when(firebaseAuth.getUser(UID)).thenReturn(firebaseUser);
-        when(firebaseUser.getEmail()).thenReturn("ada@example.com");
-        when(firebaseUser.getCustomClaims()).thenReturn(Map.of());
-    }
-
+    @InjectMocks CustomerServiceImpl customerService;
+    @Mock CustomerRepository repository;
+    @Mock FirebaseAuth firebaseAuth;
+    @Mock FirebaseToken verifiedToken;
+    @Mock UserRecord firebaseUser;
 
     @Test
-    void registersNewCustomerAndAssignsCustomerRole() throws FirebaseAuthException {
-        when(repository.findByFirebaseUid(UID)).thenReturn(Optional.empty());
+    void registersNewCustomerAndPreservesUnrelatedClaims() throws FirebaseAuthException {
+        firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
         when(repository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        var response = customerService.registerCustomer(
-                TOKEN, new CustomerRegistrationRequest(" Ada ", " Lovelace ", " 555-555-5555 "));
+        var response = customerService.registerCustomer(TOKEN, REQUEST);
 
         assertEquals("Lovelace", response.getLastName());
         assertEquals("Ada", response.getFirstName());
-        assertEquals("ada@example.com", response.getEmail());
+        assertEquals(EMAIL, response.getEmail());
         assertEquals("555-555-5555", response.getPhoneNumber());
-        verify(repository).save(argThat(customer ->
+        var order = inOrder(firebaseAuth, repository);
+        order.verify(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
+        order.verify(repository).save(argThat(customer ->
                 UID.equals(customer.getFirebaseUid())
                         && customer.getRole() == Role.CUSTOMER
                         && customer.getCustomerId() != null));
-        verify(firebaseAuth).setCustomUserClaims(UID, Map.of("role", "CUSTOMER"));
     }
 
     @Test
     void returnsExistingCustomerWithoutSavingAgain() throws FirebaseAuthException {
-        Customer existing = Customer.builder()
-                .customerId(UUID.randomUUID()).firebaseUid(UID).firstName("Ada")
-                .lastName("Lovelace").email("ada@example.com").phoneNumber("555-555-5555")
+        firebaseAccount(EMAIL, CUSTOMER_CLAIMS);
+        var existing = Customer.builder()
+                .customerId(UUID.randomUUID()).firebaseUid(UID).firstName("Saved name")
+                .lastName("Lovelace").email(EMAIL).phoneNumber("555-555-5555")
                 .role(Role.CUSTOMER).build();
-        when(firebaseUser.getCustomClaims()).thenReturn(Map.of("role", "CUSTOMER"));
         when(repository.findByFirebaseUid(UID)).thenReturn(Optional.of(existing));
 
-        var response = customerService.registerCustomer(
-                TOKEN, new CustomerRegistrationRequest("Ignored", "Input", "555-555-5555"));
+        var response = customerService.registerCustomer(TOKEN, REQUEST);
 
-        assertEquals("Ada", response.getFirstName());
+        assertEquals("Saved name", response.getFirstName());
         verify(repository, never()).save(any());
         verify(firebaseAuth, never()).setCustomUserClaims(any(), any());
     }
@@ -108,64 +81,107 @@ class CustomerServiceUnitTest {
     void rejectsInvalidFirebaseToken() throws FirebaseAuthException {
         when(firebaseAuth.verifyIdToken(TOKEN, false)).thenThrow(mock(FirebaseAuthException.class));
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN,
-                        new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
+        assertFailure(HttpStatus.UNAUTHORIZED);
 
-        assertEquals(HttpStatus.UNAUTHORIZED, exception.getStatusCode());
         verifyNoInteractions(repository);
     }
 
     @Test
     void reportsUnavailableWhenFirebaseUserLookupFails() throws FirebaseAuthException {
+        verifiedToken();
         when(firebaseAuth.getUser(UID)).thenThrow(mock(FirebaseAuthException.class));
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN,
-                        new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
+        assertFailure(HttpStatus.SERVICE_UNAVAILABLE);
 
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getStatusCode());
         verifyNoInteractions(repository);
     }
 
-    @Test
-    void rejectsFirebaseAccountWithoutEmail() throws FirebaseAuthException {
-        when(firebaseUser.getEmail()).thenReturn("  ");
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "  ")
+    void rejectsFirebaseAccountWithoutEmail(String email) throws FirebaseAuthException {
+        firebaseAccount(email, null);
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN,
-                        new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
+        assertFailure(HttpStatus.BAD_REQUEST);
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verifyNoInteractions(repository);
     }
-
 
     @Test
     void rejectsAccountWithDifferentExistingRole() throws FirebaseAuthException {
-        when(firebaseUser.getCustomClaims()).thenReturn(Map.of("role", "ADMIN"));
+        firebaseAccount(EMAIL, Map.of("role", "OWNER"));
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN,
-                        new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
+        assertFailure(HttpStatus.FORBIDDEN);
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
         verifyNoInteractions(repository);
     }
 
     @Test
     void reportsUnavailableWhenRoleAssignmentFails() throws FirebaseAuthException {
-        when(repository.findByFirebaseUid(UID)).thenReturn(Optional.empty());
-        when(repository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
         doThrow(mock(FirebaseAuthException.class)).when(firebaseAuth)
-                .setCustomUserClaims(UID, Map.of("role", "CUSTOMER"));
+                .setCustomUserClaims(UID, CUSTOMER_CLAIMS);
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN,
-                        new CustomerRegistrationRequest("Ada", "Lovelace", "555-555-5555")));
+        assertFailure(HttpStatus.SERVICE_UNAVAILABLE);
 
-        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getStatusCode());
         verify(repository, never()).save(any(Customer.class));
     }
 
+    @Test
+    void restoresOriginalClaimsWhenSavingTheProfileFails() throws FirebaseAuthException {
+        firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
+        var saveFailure = new IllegalStateException("Database unavailable");
+        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
+
+        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
+
+        var order = inOrder(firebaseAuth, repository);
+        order.verify(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
+        order.verify(repository).save(any(Customer.class));
+        order.verify(firebaseAuth).setCustomUserClaims(UID, ORIGINAL_CLAIMS);
+    }
+
+    @Test
+    void preservesBothFailuresWhenRestoringClaimsAlsoFails() throws FirebaseAuthException {
+        firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
+        var saveFailure = new IllegalStateException("Database unavailable");
+        var rollbackFailure = mock(FirebaseAuthException.class);
+        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
+        doNothing().when(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
+        doThrow(rollbackFailure).when(firebaseAuth).setCustomUserClaims(UID, ORIGINAL_CLAIMS);
+
+        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
+        assertArrayEquals(new Throwable[] {rollbackFailure}, saveFailure.getSuppressed());
+    }
+
+    @Test
+    void leavesExistingCustomerClaimsIntactWhenSavingFails() throws FirebaseAuthException {
+        firebaseAccount(EMAIL, CUSTOMER_CLAIMS);
+        var saveFailure = new IllegalStateException("Database unavailable");
+        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
+
+        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
+        verify(firebaseAuth, never()).setCustomUserClaims(any(), any());
+    }
+
+    private void verifiedToken() throws FirebaseAuthException {
+        when(firebaseAuth.verifyIdToken(TOKEN, false)).thenReturn(verifiedToken);
+        when(verifiedToken.getUid()).thenReturn(UID);
+    }
+
+    private void firebaseAccount(String email, Map<String, Object> claims) throws FirebaseAuthException {
+        verifiedToken();
+        when(firebaseAuth.getUser(UID)).thenReturn(firebaseUser);
+        when(firebaseUser.getEmail()).thenReturn(email);
+        if (claims != null) {
+            when(firebaseUser.getCustomClaims()).thenReturn(claims);
+        }
+    }
+
+    private ResponseStatusException assertFailure(HttpStatus status) {
+        var failure = assertThrows(ResponseStatusException.class,
+                () -> customerService.registerCustomer(TOKEN, REQUEST));
+        assertEquals(status, failure.getStatusCode());
+        return failure;
+    }
 }

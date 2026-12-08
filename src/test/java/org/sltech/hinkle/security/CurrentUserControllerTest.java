@@ -32,6 +32,7 @@ class CurrentUserControllerTest {
                         null,
                         List.<GrantedAuthority>of(
                                 () -> null,
+                                new SimpleGrantedAuthority("READ_PROFILE"),
                                 new SimpleGrantedAuthority(
                                         "ROLE_" + role.name()
                                 )

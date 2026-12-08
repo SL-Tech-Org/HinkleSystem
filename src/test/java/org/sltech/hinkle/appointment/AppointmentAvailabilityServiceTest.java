@@ -190,6 +190,20 @@ class AppointmentAvailabilityServiceTest {
     }
 
     @Test
+    void leavesSlotsUnavailableWhenQualifiedEmployeeHasZeroCapacity() {
+        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
+                .thenReturn(List.of(capacity("employee-1", 0)));
+
+        var slots = availability.getAvailability(SERVICE_ID, futureDate).slots();
+
+        assertFalse(slots.isEmpty());
+        for (var slot : slots) {
+            assertFalse(slot.available());
+            assertEquals(0, slot.availableCapacity());
+        }
+    }
+
+    @Test
     void returnsSlotsAsUnavailableWhenThereAreNoQualifiedEmployees() {
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID)).thenReturn(List.of());
 
