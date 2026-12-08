@@ -1,0 +1,178 @@
+:host {
+    display: block;
+}
+
+/* Services section */
+
+.services-section {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 80px 40px 100px;
+    box-sizing: border-box;
+    scroll-margin-top: 90px;
+}
+
+/* Services grid */
+
+.services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(32px, 7vw, 140px);
+    row-gap: 70px;
+}
+
+.service-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.service-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.04 / 1;
+    object-fit: cover;
+}
+
+.service-card-content {
+    padding-top: 28px;
+}
+
+.service-number {
+    display: block;
+    margin-bottom: 22px;
+
+    color: #082865;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.service-card h3 {
+    margin: 0 0 20px;
+
+    font-size: clamp(21px, 2.1vw, 32px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+}
+
+.service-card p {
+    margin: 0;
+
+    color: #737373;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+/* Loading, empty and error states */
+
+.status-message {
+    padding: 48px 20px;
+    color: #737373;
+    text-align: center;
+}
+
+.spinner {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 16px;
+
+    border: 3px solid #dddddd;
+    border-top-color: #082865;
+    border-radius: 50%;
+
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.retry-button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 3px;
+    background: #082865;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.retry-button:focus-visible {
+    outline: 3px solid #527dcd;
+    outline-offset: 4px;
+}
+
+@media (max-width: 1000px) {
+    .services-section {
+        padding: 60px 32px;
+    }
+
+    .services-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 48px;
+    }
+}
+
+@media (max-width: 650px) {
+    .services-section {
+        padding: 48px 24px;
+    }
+
+    .services-grid {
+        grid-template-columns: 1fr;
+        gap: 48px;
+    }
+
+    .service-card-content {
+        padding-top: 20px;
+    }
+
+    .service-number {
+        margin-bottom: 14px;
+    }
+
+    .service-card h3 {
+        font-size: 26px;
+        margin-bottom: 12px;
+    }
+
+    .service-card p {
+        font-size: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+}
+
+.catalog-actions {
+    margin-top: 48px;
+    text-align: center;
+}
+
+.all-services-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border: 1px solid #082865;
+    border-radius: 3px;
+    color: #082865;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.all-services-link:hover {
+    background: #082865;
+    color: white;
+}
+
+.all-services-link:focus-visible {
+    outline: 3px solid #527dcd;
+    outline-offset: 4px;
+}

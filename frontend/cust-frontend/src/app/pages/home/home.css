@@ -1,16 +1,239 @@
+:host {
+    display: block;
+}
+
 .home-content {
-    min-height: calc(100vh - 80px);
-    background: white;
+    background: #ffffff;
+    color: #101114;
+}
+
+/* Hero section */
+
+.hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    min-height: 90vh;
+    padding: 100px 5.5% 140px;
+    box-sizing: border-box;
+
+    background:
+            linear-gradient(
+                    90deg,
+                    rgba(8, 12, 18, 0.94) 0%,
+                    rgba(8, 12, 18, 0.80) 30%,
+                    rgba(8, 12, 18, 0.30) 65%,
+                    rgba(8, 12, 18, 0.15) 100%
+            ),
+            url('../../../../public/images/services/LavageAutomobile.png') center / cover no-repeat;
+
+    background-color: #0b0e13;
+    color: #ffffff;
+}
+
+.hero-content {
+    max-width: 750px;
+}
+
+.hero-label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 32px;
+
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+}
+
+.hero-label::before {
+    content: '';
+    width: 36px;
+    height: 2px;
+    background: #082d71;
+}
+
+.hero h1 {
+    margin: 0 0 36px;
+
+    font-size: clamp(48px, 6vw, 100px);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+}
+
+.hero p {
+    max-width: 500px;
+    margin: 0 0 40px;
+
+    font-size: 20px;
+    line-height: 1.7;
+    color: #d0d2d6;
+}
+
+.hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 28px;
+}
+
+.hero-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 35px;
+
+    padding: 20px 28px;
+    background: #082865;
+    color: #ffffff;
+    border-radius: 3px;
+
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+.hero-button span {
+    font-size: 24px;
+}
+
+.hero-bottom {
+    position: absolute;
+    bottom: 0;
+    left: 5.5%;
+    right: 3.5%;
+
+    padding: 26px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+
+    font-size: 13px;
+    color: #d0d2d6;
 }
 
 .booking-link {
-    display: inline-block;
-    margin: 48px 5%;
-    padding: 14px 22px;
-    border-radius: 4px;
-    background: #06296e;
-    color: white;
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 28px;
+    border-radius: 3px;
+    border: 1px solid #ffffff;
+    background: #082865;
+    color: #ffffff;
+    font-size: 15px;
     font-weight: 600;
     text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.booking-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+
+.hero-button:focus-visible,
+.booking-link:focus-visible {
+    outline: 3px solid #527dcd;
+    outline-offset: 4px;
+}
+
+/* Responsive design */
+/* Tablet */
+
+@media (max-width: 1000px) {
+    .hero {
+        min-height: 680px;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 650px) {
+    .hero {
+        min-height: 600px;
+        padding: 60px 24px 100px;
+
+        background-position: 65% center;
+    }
+
+    .hero h1 {
+        font-size: 48px;
+    }
+
+    .hero p {
+        font-size: 16px;
+    }
+
+    .hero-label {
+        font-size: 11px;
+        letter-spacing: 2px;
+    }
+
+    .hero-actions {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .hero-bottom {
+        left: 24px;
+        right: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-button {
+        transition: none;
+    }
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 40px;
+    margin-bottom: 60px;
+}
+
+.section-heading h2 {
+    margin: 0;
+
+    font-size: clamp(36px, 4.2vw, 68px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
+}
+
+.section-heading p {
+    max-width: 380px;
+    margin: 0;
+
+    font-size: 18px;
+    line-height: 1.7;
+    color: #737373;
+}
+
+@media (max-width: 1000px) {
+    .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+}
+
+@media (max-width: 650px) {
+    .section-heading {
+        margin-bottom: 36px;
+    }
+
+    .section-heading h2 {
+        font-size: 36px;
+    }
+
+    .section-heading p {
+        font-size: 16px;
+    }
+
 }

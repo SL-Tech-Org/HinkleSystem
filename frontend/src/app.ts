@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
+
 @Component({
   selector: 'app-root',
   template: '<main><h1>Hinkle</h1><p role="status">{{ status() }}</p></main>',

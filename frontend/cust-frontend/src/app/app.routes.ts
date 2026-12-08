@@ -8,6 +8,7 @@ import {
 } from 'shared';
 
 import { Home } from './pages/home/home';
+import { ServicesPage } from './pages/services/services-page';
 import { AppointmentAvailabilityPage } from './pages/appointment-availability/appointment-availability';
 import { Registration } from './pages/registration/registration';
 
@@ -15,6 +16,10 @@ export const routes: Routes = [
     {
         path: '',
         component: Home,
+    },
+    {
+        path: 'services',
+        component: ServicesPage,
     },
     {
         path: 'login',

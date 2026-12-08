@@ -1,0 +1,341 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { of, throwError, Subject } from 'rxjs';
+
+import { AuthService, AuthorizationService } from 'shared';
+import { Home } from '../../app/pages/home/home';
+import { ServiceCatalog } from '../../app/pages/services/service-catalog';
+import { ServicesPage } from '../../app/pages/services/services-page';
+import { OfferedServiceService } from '../../app/pages/home/services/offered-service.service';
+import { ServiceSummary } from '../../app/pages/home/services/service.model';
+
+describe('Home', () => {
+
+    const mockServices: ServiceSummary[] = [
+        {
+            serviceId: 'a1000000-0000-4000-8000-000000000001',
+            name: 'Exterior Wash',
+            summary: 'Enjoy a clean exterior.'
+        },
+        {
+            serviceId: 'a1000000-0000-4000-8000-000000000003',
+            name: 'Interior & Exterior Wash',
+            summary: 'Complete cleaning inside and out.'
+        }
+    ];
+
+    const offeredServiceMock = {
+        getAllActiveServices: vi.fn()
+    };
+
+    beforeEach(async () => {
+
+        vi.resetAllMocks();
+
+        offeredServiceMock.getAllActiveServices
+            .mockReturnValue(of(mockServices));
+
+        await TestBed.configureTestingModule({
+            imports: [Home],
+            providers: [
+                provideRouter([
+                    { path: 'services', component: ServicesPage }
+                ]),
+                {
+                    provide: AuthService,
+                    useValue: {
+                        user: signal(null),
+                        isAuthReady: signal(true)
+                    }
+                },
+                {
+                    provide: AuthorizationService,
+                    useValue: { clear() {} }
+                },
+                {
+                    provide: OfferedServiceService,
+                    useValue: offeredServiceMock
+                }
+            ]
+        }).compileComponents();
+    });
+
+    function catalog(fixture: ComponentFixture<Home>): ServiceCatalog {
+        return fixture.debugElement.query(By.directive(ServiceCatalog)).componentInstance;
+    }
+
+    // Homepage tests
+
+    it('should create the homepage', () => {
+        const fixture = TestBed.createComponent(Home);
+
+        expect(fixture.componentInstance).toBeTruthy();
+    });
+
+    it('should display the public navbar and footer around the homepage content', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector(
+                'lib-public-navbar + main + lib-public-footer'
+            )
+        ).not.toBeNull();
+    });
+
+    it('should display the Services link in the public navbar', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const link = fixture.nativeElement.querySelector(
+            'lib-public-navbar a[href="/services"]'
+        );
+
+        expect(link?.textContent.trim()).toBe('Services');
+    });
+
+    it('links to the services page below the grid', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const link = fixture.nativeElement.querySelector('.services-grid + .catalog-actions a[href="/services"]');
+        expect(link?.querySelector('.all-services-label')?.textContent?.trim())
+            .toBe('View all services');
+    });
+
+    // Active services tests
+
+    it('should load active services when the homepage initializes', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            offeredServiceMock.getAllActiveServices
+        ).toHaveBeenCalledTimes(1);
+
+        expect(
+            catalog(fixture).services()
+        ).toEqual(mockServices);
+    });
+
+    it('should display one card for each returned service', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const cards = fixture.nativeElement.querySelectorAll(
+            '.service-card'
+        );
+
+        expect(cards.length).toBe(mockServices.length);
+    });
+
+    it('should display the name and summary of each service', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const cards = fixture.nativeElement.querySelectorAll(
+            '.service-card'
+        );
+
+        mockServices.forEach((service, index) => {
+            const card = cards[index];
+
+            expect(
+                card.querySelector('h3').textContent.trim()
+            ).toBe(service.name);
+
+            expect(
+                card.querySelector('p').textContent.trim()
+            ).toBe(service.summary);
+        });
+    });
+
+    it('should display an image for each service', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const images = fixture.nativeElement.querySelectorAll(
+            '.service-image'
+        );
+
+        expect(images.length).toBe(mockServices.length);
+
+        mockServices.forEach((service, index) => {
+            expect(
+                images[index].getAttribute('alt')
+            ).toBe(service.name);
+
+            expect(
+                images[index].getAttribute('src')
+            ).toBe(
+                catalog(fixture).getServiceImage(
+                    service.serviceId
+                )
+            );
+        });
+    });
+
+    it('should display service cards without links or buttons', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const cards: NodeListOf<HTMLElement> =
+            fixture.nativeElement.querySelectorAll('.service-card');
+
+        expect(cards.length).toBe(mockServices.length);
+
+        cards.forEach(card => {
+            expect(card.tagName).toBe('ARTICLE');
+
+            expect(
+                card.querySelector('a, button')
+            ).toBeNull();
+        });
+    });
+
+    it('should not display View details links', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('.view-details')
+        ).toBeNull();
+    });
+
+    // Loading state
+
+    it('should display a loading message while retrieving services', () => {
+        const pendingServices = new Subject<ServiceSummary[]>();
+
+        offeredServiceMock.getAllActiveServices
+            .mockReturnValue(pendingServices);
+
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            catalog(fixture).loading()
+        ).toBe(true);
+
+        expect(
+            fixture.nativeElement.querySelector('.spinner')
+        ).not.toBeNull();
+
+        expect(
+            fixture.nativeElement.textContent
+        ).toContain('Loading services...');
+
+        pendingServices.next(mockServices);
+        pendingServices.complete();
+
+        fixture.detectChanges();
+
+        expect(
+            catalog(fixture).loading()
+        ).toBe(false);
+
+        expect(
+            fixture.nativeElement.querySelector('.spinner')
+        ).toBeNull();
+    });
+
+    // Empty state
+
+    it('should display a message when no services are available', () => {
+        offeredServiceMock.getAllActiveServices
+            .mockReturnValue(of([]));
+
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.textContent
+        ).toContain('No services are currently available.');
+
+        expect(
+            fixture.nativeElement.querySelectorAll('.service-card').length
+        ).toBe(0);
+    });
+
+    // Error state
+
+    it('should display an error message when loading services fails', () => {
+        offeredServiceMock.getAllActiveServices
+            .mockReturnValue(
+                throwError(() => new Error('Server error'))
+            );
+
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        expect(
+            catalog(fixture).loading()
+        ).toBe(false);
+
+        expect(
+            fixture.nativeElement.textContent
+        ).toContain('Unable to load services. Please try again.');
+
+        expect(
+            fixture.nativeElement.querySelector('.retry-button')
+        ).not.toBeNull();
+    });
+
+    it('should reload services when the retry button is clicked', () => {
+        offeredServiceMock.getAllActiveServices
+            .mockReturnValueOnce(
+                throwError(() => new Error('Server error'))
+            )
+            .mockReturnValueOnce(of(mockServices));
+
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const retryButton =
+            fixture.nativeElement.querySelector('.retry-button');
+
+        retryButton.click();
+        fixture.detectChanges();
+
+        expect(
+            offeredServiceMock.getAllActiveServices
+        ).toHaveBeenCalledTimes(2);
+
+        expect(
+            catalog(fixture).error()
+        ).toBe('');
+
+        expect(
+            fixture.nativeElement.querySelectorAll('.service-card').length
+        ).toBe(mockServices.length);
+    });
+
+    // Service image tests
+
+    it('should return the correct image for a known service', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const image = catalog(fixture).getServiceImage(
+            'a1000000-0000-4000-8000-000000000001'
+        );
+
+        expect(image).toBe('/images/services/exterior-wash.jpg');
+    });
+
+    it('should return a fallback image for an unknown service', () => {
+        const fixture = TestBed.createComponent(Home);
+        fixture.detectChanges();
+
+        const image = catalog(fixture).getServiceImage(
+            'unknown-service-id'
+        );
+
+        expect(image).toBe(
+            '/images/services/hand-exterior-wash.png'
+        );
+    });
+});

@@ -25,12 +25,15 @@
     "@angular/router": "^21.2.26",
     "firebase": "^13.4.0",
     "rxjs": "~7.8.0",
+    "shared": "^0.2.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
     "@angular/build": "^21.0.0",
     "@angular/cli": "^21.0.0",
     "@angular/compiler-cli": "^21.0.0",
+    "@emnapi/core": "1.11.3",
+    "@emnapi/runtime": "1.11.3",
     "@playwright/test": "^1.55.0",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^4.1.12",

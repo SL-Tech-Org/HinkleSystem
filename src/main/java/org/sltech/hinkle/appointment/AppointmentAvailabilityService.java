@@ -4,27 +4,23 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Clock;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
 import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
 import org.sltech.hinkle.appointment.dto.ServiceOption;
+import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
+import org.sltech.hinkle.services.DataAccessLayer.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-@Service
+@org.springframework.stereotype.Service //@Service confuses the IDE
 public class AppointmentAvailabilityService {
     private static final int SLOT_INTERVAL_MINUTES = 30;
 
-    private final BookableServiceRepository services;
+    private final ServiceRepository services;
     private final BusinessHoursRepository businessHours;
     private final EmployeeServiceCapacityRepository capacities;
     private final AppointmentBookingRepository appointments;
@@ -33,7 +29,7 @@ public class AppointmentAvailabilityService {
 
     @Autowired
     public AppointmentAvailabilityService(
-            BookableServiceRepository services,
+            ServiceRepository services,
             BusinessHoursRepository businessHours,
             EmployeeServiceCapacityRepository capacities,
             AppointmentBookingRepository appointments,
@@ -43,7 +39,7 @@ public class AppointmentAvailabilityService {
     }
 
     AppointmentAvailabilityService(
-            BookableServiceRepository services,
+            ServiceRepository services,
             BusinessHoursRepository businessHours,
             EmployeeServiceCapacityRepository capacities,
             AppointmentBookingRepository appointments,
@@ -58,13 +54,15 @@ public class AppointmentAvailabilityService {
     }
 
     public List<ServiceOption> getServices() {
-        return services.findAllByActiveTrueOrderByNameAsc().stream()
-                .map(service -> new ServiceOption(service.getId(), service.getName(), service.getDurationMinutes()))
+        return services.findAllByActiveTrueAndDurationMinutesIsNotNullOrderByNameAscIdAsc()
+                .stream()
+                .map(service -> new ServiceOption(
+                        service.getId(), service.getName(), service.getDurationMinutes()))
                 .toList();
     }
 
-    public AvailabilityResponse getAvailability(Long serviceId, LocalDate date) {
-        BookableService service = services.findByIdAndActiveTrue(serviceId)
+    public AvailabilityResponse getAvailability(UUID serviceId, LocalDate date) {
+        Service service = services.findByIdAndActiveTrueAndDurationMinutesIsNotNull(serviceId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found"));
 
         List<BusinessHours> hours = businessHours.findAllByDayOfWeekOrderByOpensAt(date.getDayOfWeek());
@@ -79,7 +77,7 @@ public class AppointmentAvailabilityService {
         List<AppointmentBooking> existing = employeeIds.isEmpty()
                 ? List.of()
                 : appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        employeeIds, dayEnd, dayStart, AppointmentStatus.CANCELLED);
+                employeeIds, dayEnd, dayStart, AppointmentStatus.CANCELLED);
 
         Map<String, List<AppointmentBooking>> bookingsByEmployee = new HashMap<>();
         existing.forEach(booking -> bookingsByEmployee

@@ -16,7 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
-public class SecurityConfig {
+public class    SecurityConfig {
 
     @Bean
     public RoleHierarchy roleHierarchy() {
@@ -56,9 +56,14 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .dispatcherTypeMatchers(
+                                jakarta.servlet.DispatcherType.ERROR
+                        ).permitAll()
+
+                        // Public customer registration
                         .requestMatchers(HttpMethod.POST,
-                                "/api/customers/register").permitAll()
-                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll() //to see the real status code and not a 401
+                                "/api/customers/register"
+                        ).permitAll()
 
                         // Public endpoints
                         .requestMatchers(HttpMethod.GET,

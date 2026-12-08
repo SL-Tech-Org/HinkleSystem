@@ -1,7 +1,51 @@
 <lib-public-navbar />
 
 <main class="home-content">
-    <a class="booking-link" routerLink="/appointments/availability">Book an appointment</a>
+
+    <!-- Hero section -->
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h1>
+                The joy of<br>
+                driving clean.
+            </h1>
+
+            <p>
+                An exterior that stands out.
+                An interior that feels good.
+                Rediscover your vehicle with Kimber.
+            </p>
+
+            <div class="hero-actions">
+
+                <a class="booking-link" routerLink="/appointments/availability">Book an appointment</a>
+
+            </div>
+
+        </div>
+
+
+    </section>
+
+    <!-- Offered services -->
+    <app-service-catalog [limit]="6">
+        <div class="section-heading">
+
+            <h2>
+                From the first glance<br>
+                to the finest detail.
+            </h2>
+
+            <p>
+                Inside and out, choose the care
+                your vehicle needs.
+            </p>
+
+        </div>
+
+    </app-service-catalog>
 </main>
 
 <lib-public-footer />

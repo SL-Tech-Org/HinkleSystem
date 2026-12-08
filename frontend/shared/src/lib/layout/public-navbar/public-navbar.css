@@ -62,7 +62,19 @@
 }
 
 .navigation a.active {
+    position: relative;
     font-weight: 600;
+}
+
+.navigation a.active::after {
+    position: absolute;
+    inset-inline-start: 0;
+    bottom: -7px;
+    width: 25px;
+    height: 2px;
+    background: currentColor;
+    content: '';
+    pointer-events: none;
 }
 
 .navigation .unavailable {

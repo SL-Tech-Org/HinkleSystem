@@ -18,16 +18,19 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.sltech.hinkle.services.DataAccessLayer.Service;
+import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 class AppointmentAvailabilityServiceTest {
-    private static final Long SERVICE_ID = 41L;
+    private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Toronto");
     private static final LocalTime OPENS_AT = LocalTime.of(9, 0);
     private static final LocalDate FIXED_TODAY = LocalDate.of(2030, 5, 1);
@@ -35,14 +38,14 @@ class AppointmentAvailabilityServiceTest {
             ZonedDateTime.of(2030, 5, 1, 10, 45, 0, 0, BUSINESS_ZONE).toInstant(),
             ZoneId.of("UTC"));
 
-    @Mock private BookableServiceRepository services;
+    @Mock private ServiceRepository services;
     @Mock private BusinessHoursRepository businessHours;
     @Mock private EmployeeServiceCapacityRepository capacities;
     @Mock private AppointmentBookingRepository appointments;
 
     private AppointmentAvailabilityService availability;
     private LocalDate futureDate;
-    private BookableService service;
+    private Service service;
 
     @BeforeEach
     void setUp() {
@@ -50,12 +53,12 @@ class AppointmentAvailabilityServiceTest {
         availability = new AppointmentAvailabilityService(
                 services, businessHours, capacities, appointments, BUSINESS_ZONE, FIXED_CLOCK);
         futureDate = FIXED_TODAY.plusDays(30);
-        service = entity(BookableService.class);
+        service = entity(Service.class);
         ReflectionTestUtils.setField(service, "id", SERVICE_ID);
         ReflectionTestUtils.setField(service, "name", "Exterior wash");
         ReflectionTestUtils.setField(service, "durationMinutes", 30);
 
-        when(services.findByIdAndActiveTrue(SERVICE_ID)).thenReturn(Optional.of(service));
+        when(services.findByIdAndActiveTrueAndDurationMinutesIsNotNull(SERVICE_ID)).thenReturn(Optional.of(service));
         when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek()))
                 .thenReturn(List.of(hours(futureDate.getDayOfWeek(), OPENS_AT, LocalTime.of(11, 0))));
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
@@ -208,7 +211,7 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void rejectsInactiveOrUnknownServices() {
-        when(services.findByIdAndActiveTrue(SERVICE_ID)).thenReturn(Optional.empty());
+        when(services.findByIdAndActiveTrueAndDurationMinutesIsNotNull(SERVICE_ID)).thenReturn(Optional.empty());
 
         assertThrows(ResponseStatusException.class, () -> availability.getAvailability(SERVICE_ID, futureDate));
     }

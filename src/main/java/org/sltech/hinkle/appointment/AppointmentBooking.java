@@ -1,6 +1,7 @@
 package org.sltech.hinkle.appointment;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,7 @@ public class AppointmentBooking {
     private Long id;
 
     @Column(name = "service_id", nullable = false)
-    private Long serviceId;
+    private UUID serviceId;
 
     @Column(name = "employee_id", nullable = false)
     private String employeeId;
