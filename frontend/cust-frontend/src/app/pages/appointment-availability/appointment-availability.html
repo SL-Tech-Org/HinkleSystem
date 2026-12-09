@@ -66,16 +66,17 @@
                 @if (selectedService(); as service) {
                     <p class="summary-label">SERVICE</p>
                     <strong>{{ service.name }}</strong>
-                    <p class="summary-label">DURATION</p>
-                    <span>
-                        @if (
-                            service.minDuration != null && service.maxDuration != null && service.minDuration !== service.maxDuration
-                        ) {
-                            {{ service.minDuration }}–{{ service.maxDuration }} min
-                        } @else {
-                            {{ service.maxDuration ?? service.durationMinutes }} min
-                        }
-                    </span>
+                    @if (
+                        service.minDuration != null &&
+                        service.maxDuration != null &&
+                        service.minDuration !== service.maxDuration
+                    ) {
+                        <p class="summary-label">DURATION</p>
+                        <span>{{ service.minDuration }}–{{ service.maxDuration }} min</span>
+                    } @else if (service.maxDuration != null || service.durationMinutes != null) {
+                        <p class="summary-label">DURATION</p>
+                        <span>{{ service.maxDuration ?? service.durationMinutes }} min</span>
+                    }
                     <p class="summary-label">DATE</p>
                     <span>{{ selectedDateLabel() }}</span>
                     <p class="summary-label">SELECTED TIME</p>
