@@ -27,7 +27,12 @@ describe('Owner service management', () => {
         imageUrl: null,
         active: true
     };
-    const api = { getAllServices: vi.fn(), createService: vi.fn(), updateService: vi.fn() };
+    const api = {
+        getAllServices: vi.fn(),
+        createService: vi.fn(),
+        updateService: vi.fn(),
+        setServiceActive: vi.fn()
+    };
     beforeEach(async () => {
         vi.resetAllMocks();
         api.getAllServices.mockReturnValue(of([]));
@@ -51,8 +56,23 @@ describe('Owner service management', () => {
             minDuration: 30,
             maxDuration: 60
         });
-        component.prices.at(0).patchValue({ amount: 4, pricingType: 'Per rim' });
+        component.prices.at(0).patchValue({ amount: 4, pricingTypeOption: 'CUSTOM', pricingType: 'Per rim' });
     }
+    it('saves the pricing type selected from the dropdown', () => {
+        validForm();
+        fixture.detectChanges();
+        const select = fixture.nativeElement.querySelector('#pricing-type-0') as HTMLSelectElement;
+        select.value = 'PER_UNIT';
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('#custom-pricing-type-0')).toBeNull();
+        component.submit();
+
+        expect(api.createService).toHaveBeenCalledWith(expect.objectContaining({
+            prices: [expect.objectContaining({ amount: 4, pricingType: 'PER_UNIT' })]
+        }));
+    });
+
     it('rejects missing required fields', () => {
         component.submit();
         expect(api.createService).not.toHaveBeenCalled();
@@ -112,10 +132,7 @@ describe('Owner service management', () => {
         api.getAllServices.mockReturnValue(of([existing]));
         component.loadServices();
         fixture.detectChanges();
-        const edit = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
-            .find((button) => button.textContent?.trim() === 'Edit');
-        expect(edit).toBeDefined();
-        edit!.click();
+        component.openEditDialog(existing);
         expect(component.form.controls.description.value).toBe(existing.description);
         expect(api.getAllServices).toHaveBeenCalledTimes(2);
         expect(component.form.controls.summary.value).toBe(existing.summary);
@@ -138,6 +155,87 @@ describe('Owner service management', () => {
                 currency: 'CAD'
             }]
         });
+    });
+
+    it('opens a service card popup with working status and edit actions', () => {
+        const existing = {
+            ...saved,
+            inclusions: ['Wheel cleaning'],
+            prices: [{ ...saved.prices[0], pricingType: 'PER_UNIT' }]
+        };
+        component.services.set([existing]);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const dialog = host.querySelector<HTMLDialogElement>('.details-dialog')!;
+        const showModal = vi.fn();
+        const close = vi.fn();
+        Object.defineProperty(dialog, 'showModal', { configurable: true, value: showModal });
+        Object.defineProperty(dialog, 'close', { configurable: true, value: close });
+
+        expect(host.querySelector('.service-card .price-list')).toBeNull();
+        expect(host.querySelector('.service-card .card-actions')).toBeNull();
+        host.querySelector<HTMLButtonElement>('.service-card-trigger')!.click();
+        fixture.detectChanges();
+        expect(showModal).toHaveBeenCalledOnce();
+        expect(dialog.querySelector('h2')?.textContent).toBe(saved.name);
+        expect(dialog.querySelector('.details-description')?.textContent).toBe(saved.description);
+        expect(dialog.textContent).toContain('Wheel cleaning');
+        expect(dialog.textContent).toContain('per unit');
+
+        api.setServiceActive.mockReturnValue(of(undefined));
+        api.getAllServices.mockReturnValue(of([{ ...existing, active: false }]));
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+        try {
+            dialog.querySelector<HTMLButtonElement>('.card-actions button:last-child')!.click();
+            fixture.detectChanges();
+            expect(api.setServiceActive).toHaveBeenCalledWith(saved.serviceId, false);
+            expect(dialog.querySelector('.success')?.textContent).toContain('was deactivated');
+            expect(dialog.querySelector('.card-actions button:last-child')?.textContent).toContain('Reactivate');
+        } finally {
+            confirm.mockRestore();
+        }
+
+        dialog.querySelector<HTMLButtonElement>('.card-actions button:first-child')!.click();
+        expect(close).toHaveBeenCalledOnce();
+        expect(component.editing()?.serviceId).toBe(saved.serviceId);
+        expect(component.form.controls.description.value).toBe(saved.description);
+    });
+
+    it('closes service details when clicking the backdrop', () => {
+        component.services.set([saved]);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const dialog = host.querySelector<HTMLDialogElement>('.details-dialog')!;
+        const close = vi.fn();
+        Object.defineProperty(dialog, 'showModal', { configurable: true, value: vi.fn() });
+        Object.defineProperty(dialog, 'close', { configurable: true, value: close });
+        vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 200, 200));
+
+        host.querySelector<HTMLButtonElement>('.service-card-trigger')!.click();
+        fixture.detectChanges();
+        dialog.dispatchEvent(new MouseEvent('click', { clientX: 20, clientY: 20 }));
+        expect(close).not.toHaveBeenCalled();
+
+        dialog.dispatchEvent(new MouseEvent('click', { clientX: 5, clientY: 20 }));
+        expect(close).toHaveBeenCalledOnce();
+        expect(component.selectedService()).toBeUndefined();
+    });
+
+    it('dismisses the update success message after five seconds', () => {
+        vi.useFakeTimers();
+        try {
+            api.updateService.mockReturnValue(of(saved));
+            component.openEditDialog(saved);
+            component.submit();
+            fixture.detectChanges();
+            expect(component.successMessage()).toContain('was updated');
+
+            vi.advanceTimersByTime(5000);
+            fixture.detectChanges();
+            expect(component.successMessage()).toBe('');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('shows an edited short summary on the owner card', () => {
@@ -214,12 +312,27 @@ describe('Owner service management', () => {
         expect(host.querySelector('input[aria-label="Included service 1"]')).not.toBeNull();
     });
 
-    it('preserves entered values after a server error', () => {
+    it('focuses the maximum duration when the duration range is reversed', () => {
+        const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+        dialog.open = true;
+        validForm();
+        component.form.controls.maxDuration.setValue(20);
+        component.submit();
+        fixture.detectChanges();
+
+        expect(document.activeElement?.id).toBe('max-duration');
+    });
+
+    it('preserves entered values and focuses the field named in a server error', () => {
+        const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+        dialog.open = true;
         validForm();
         api.createService.mockReturnValue(
-            throwError(() => ({ status: 400, error: { errors: { prices: 'Invalid price' } } }))
+            throwError(() => ({ status: 400, error: { errors: { 'prices[0].amount': 'Invalid price' } } }))
         );
         component.submit();
+        fixture.detectChanges();
+        expect(document.activeElement?.id).toBe('amount-0');
         expect(component.errorMessage()).toContain('Invalid price');
         expect(component.form.controls.name.value).toBe(' Rims ');
     });

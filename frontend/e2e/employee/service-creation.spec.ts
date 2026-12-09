@@ -60,7 +60,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await first.getByLabel('Amount (CAD)').fill('4.00');
 
-    await first.getByLabel('Pricing type').fill('Per rim');
+    await first.getByLabel('Pricing type').selectOption({ label: 'Custom label' });
+    await first.getByLabel('Custom pricing label').fill('Per rim');
 
     await dialog.getByRole('button', { name: 'Add pricing option', exact: false }).click();
 
@@ -74,7 +75,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await second.getByLabel('Amount (CAD)').fill('6.00');
 
-    await second.getByLabel('Pricing type').fill('Per rim');
+    await second.getByLabel('Pricing type').selectOption({ label: 'Custom label' });
+    await second.getByLabel('Custom pricing label').fill('Per rim');
 
     await dialog.getByLabel('Service image').setInputFiles({
         name: 'rim.png',
@@ -113,9 +115,10 @@ test('owner creates a service and a guest sees the saved image and duration', as
         })
     });
 
-    await expect(ownerCard).toContainText('30–60 min');
-
-    await expect(ownerCard).toContainText('Per rim');
+    await ownerCard.getByRole('button', { name, exact: true }).click();
+    const details = page.getByRole('dialog', { name, exact: true });
+    await expect(details).toContainText('30–60 min');
+    await expect(details).toContainText('Per rim');
 
     const guest = await browser.newContext({
         baseURL: 'http://localhost:4200'

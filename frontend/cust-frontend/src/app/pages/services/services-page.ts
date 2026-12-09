@@ -18,7 +18,7 @@ import { ServiceCatalog } from './service-catalog';
         <lib-public-navbar />
 
         <main>
-            <app-service-catalog [showDescriptions]="true">
+            <app-service-catalog>
                 <div class="section-heading">
                     <h1>Our services</h1>
                 </div>

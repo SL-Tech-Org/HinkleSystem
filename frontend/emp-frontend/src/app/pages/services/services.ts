@@ -1,9 +1,12 @@
 import {
+    afterNextRender,
     Component,
     computed,
     DestroyRef,
+    effect,
     ElementRef,
     inject,
+    Injector,
     OnInit,
     signal,
     ViewChild
@@ -25,6 +28,7 @@ import { ServiceManagementService } from './service-management.service';
 type PriceForm = FormGroup<{
     vehicleType: FormControl<VehicleType>;
     methodType: FormControl<MethodType>;
+    pricingTypeOption: FormControl<string>;
     pricingType: FormControl<string>;
     amount: FormControl<number | null>;
 }>;
@@ -44,14 +48,25 @@ const durationValidators = [
 export class Services implements OnInit {
     private readonly api = inject(ServiceManagementService);
     private readonly destroyRef = inject(DestroyRef);
+    private readonly injector = inject(Injector);
+    @ViewChild('detailsDialog') private detailsDialog!: ElementRef<HTMLDialogElement>;
     @ViewChild('createDialog') private createDialog!: ElementRef<HTMLDialogElement>;
     @ViewChild('imageInput') private imageInput!: ElementRef<HTMLInputElement>;
     readonly vehicleTypes = VEHICLE_TYPES;
     readonly methodTypes = METHOD_TYPES;
+    readonly pricingTypes = [
+        { value: 'FIXED', label: 'Fixed price' },
+        { value: 'STARTING_AT', label: 'Starting at' },
+        { value: 'PER_UNIT', label: 'Per unit' }
+    ];
     readonly services = signal<ServiceResponse[]>([]);
     readonly loading = signal(false);
     readonly saving = signal(false);
     readonly editing = signal<ServiceResponse | null>(null);
+    private readonly selectedServiceId = signal<string | null>(null);
+    readonly selectedService = computed(() =>
+        this.services().find((service) => service.serviceId === this.selectedServiceId())
+    );
     readonly includedServiceSuggestions = computed(() => {
         const editingId = this.editing()?.serviceId;
         const names = new Set<string>();
@@ -80,6 +95,15 @@ export class Services implements OnInit {
     readonly imageError = signal('');
     readonly imageLoading = signal(false);
     private imageReadVersion = 0;
+
+    constructor() {
+        effect((onCleanup) => {
+            if (!this.successMessage()) return;
+
+            const timeout = window.setTimeout(() => this.successMessage.set(''), 5000);
+            onCleanup(() => window.clearTimeout(timeout));
+        });
+    }
 
 
     readonly form = new FormGroup({
@@ -120,9 +144,10 @@ export class Services implements OnInit {
                 nonNullable: true,
                 validators: Validators.required
             }),
+            pricingTypeOption: new FormControl('', { nonNullable: true }),
             pricingType: new FormControl('', {
                 nonNullable: true,
-                validators: Validators.maxLength(100)
+                validators: [nonBlank, Validators.maxLength(100)]
             }),
             amount: new FormControl<number | null>(null, [
                 Validators.required,
@@ -226,6 +251,37 @@ export class Services implements OnInit {
                 }
             });
     }
+
+    openDetails(service: ServiceResponse): void {
+        this.selectedServiceId.set(service.serviceId);
+        const dialog = this.detailsDialog.nativeElement;
+        dialog.scrollTop = 0;
+        dialog.showModal();
+    }
+
+    closeDetails(): void {
+        this.detailsDialog.nativeElement.close();
+        this.selectedServiceId.set(null);
+    }
+
+    dismissDetailsOnBackdrop(event: MouseEvent): void {
+        const dialog = this.detailsDialog.nativeElement;
+        if (event.target !== dialog) return;
+
+        const bounds = dialog.getBoundingClientRect();
+        if (
+            event.clientX < bounds.left || event.clientX >= bounds.right ||
+            event.clientY < bounds.top || event.clientY >= bounds.bottom
+        ) {
+            this.closeDetails();
+        }
+    }
+
+    editFromDetails(service: ServiceResponse): void {
+        this.closeDetails();
+        this.openEditDialog(service);
+    }
+
     openCreateDialog(): void {
         this.resetForm();
         this.successMessage.set('');
@@ -248,7 +304,13 @@ export class Services implements OnInit {
         this.prices.clear();
         for (const price of service.prices) {
             const row = this.newPrice(price.vehicleType, price.methodType);
-            row.patchValue({ amount: price.amount, pricingType: price.pricingType ?? '' });
+            const label = price.pricingType ?? '';
+            const isCustom = label !== '' && !this.pricingTypes.some((type) => type.value === label);
+            row.patchValue({
+                amount: price.amount,
+                pricingTypeOption: isCustom ? 'CUSTOM' : label,
+                pricingType: isCustom ? label : ''
+            });
             this.prices.push(row);
         }
         this.createDialog.nativeElement.showModal();
@@ -353,19 +415,51 @@ export class Services implements OnInit {
         this.submitted.set(false);
         this.errorMessage.set('');
     }
+
+    private focusValidationIssue(fields: string[], includeClientErrors = false): void {
+        afterNextRender(() => {
+            if (!this.errorMessage()) return;
+
+            const dialog = this.createDialog.nativeElement;
+            const controls = dialog.querySelectorAll<HTMLElement>('[data-validation-field]');
+            const field = Array.from(controls).find((element) => {
+                const key = element.dataset['validationField']!;
+                return fields.includes(key) ||
+                    (includeClientErrors && this.form.get(key.replace(/\[(\d+)\]/g, '.$1'))?.invalid);
+            });
+            const target = field ?? dialog.querySelector<HTMLElement>('.validation-summary');
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView?.({ block: 'center' });
+        }, { injector: this.injector });
+    }
+
     submit(): void {
         if (this.saving() || this.imageLoading()) return;
         this.submitted.set(true);
         this.errorMessage.set('');
         this.form.markAllAsTouched();
+        const emptyCustomLabel = this.prices.controls.findIndex(({ controls }) =>
+            controls.pricingTypeOption.value === 'CUSTOM' && !controls.pricingType.value.trim()
+        );
         if (
             this.form.invalid ||
+            emptyCustomLabel >= 0 ||
             !this.durationRangeValid() ||
             (!this.editing() && !this.prices.length) ||
             this.prices.controls.some((_, i) => this.duplicatePrice(i)) ||
             this.imageError()
         ) {
             this.errorMessage.set('Please complete all required fields correctly.');
+            const fields: string[] = [];
+            if (this.imageError()) fields.push('imageDataUrl');
+            if (!this.durationRangeValid()) {
+                fields.push(this.form.controls.minDuration.value === null ? 'minDuration' : 'maxDuration');
+            }
+            if (!this.prices.length) fields.push('prices');
+            if (emptyCustomLabel >= 0) fields.push('prices[' + emptyCustomLabel + '].pricingType');
+            const duplicate = this.prices.controls.findIndex((_, i) => this.duplicatePrice(i));
+            if (duplicate >= 0) fields.push('prices[' + duplicate + '].methodType');
+            this.focusValidationIssue(fields, true);
             return;
         }
         const value = this.form.getRawValue();
@@ -378,7 +472,7 @@ export class Services implements OnInit {
             prices: value.prices.map((p) => ({
                 vehicleType: p.vehicleType,
                 methodType: p.methodType,
-                pricingType: p.pricingType.trim() || null,
+                pricingType: (p.pricingTypeOption === 'CUSTOM' ? p.pricingType.trim() : p.pricingTypeOption) || null,
                 amount: p.amount!,
                 currency: 'CAD'
             }))
@@ -410,13 +504,15 @@ export class Services implements OnInit {
                         this.errorMessage.set('Only owners can manage services.');
                     else if (error.status === 401) this.errorMessage.set('Please sign in again.');
                     else if (error.status === 400) {
-                        const messages = Object.values(error.error?.errors ?? {}).filter(
-                            (v) => typeof v === 'string'
+                        const issues = Object.entries(error.error?.errors ?? {}).filter(
+                            ([, message]) => typeof message === 'string'
                         );
                         this.errorMessage.set(
-                            messages.join(' ') || 'Please verify your service details.'
+                            issues.map(([, message]) => message).join(' ') || 'Please verify your service details.'
                         );
+                        this.focusValidationIssue(issues.map(([key]) => key));
                     } else this.errorMessage.set(editing ? 'Unable to update service. Please try again.' : 'Unable to create service. Please try again.');
+                    if (error.status !== 400) this.focusValidationIssue([]);
                 }
             });
     }
@@ -430,6 +526,22 @@ export class Services implements OnInit {
     vehicleLabel(vehicle: VehicleType): string {
         return VEHICLE_TYPES.find((v) => v.value === vehicle)?.label ?? vehicle;
     }
+    priceLabel(amount: string | null, pricingType: string | null): string {
+        const label = pricingType?.trim();
+        switch (label) {
+            case 'STARTING_AT':
+                return 'Starting at ' + amount;
+            case 'PER_UNIT':
+                return amount + ' per unit';
+            case 'FIXED':
+            case '':
+            case undefined:
+                return amount ?? '';
+            default:
+                return amount + ' ' + label;
+        }
+    }
+
     methodLabel(method: MethodType): string {
         return METHOD_TYPES.find((m) => m.value === method)?.label ?? method;
     }

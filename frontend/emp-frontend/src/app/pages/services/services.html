@@ -5,7 +5,7 @@
             >+ Create Service</button
         >
     </header>
-    @if (successMessage()) {
+    @if (successMessage() && !selectedService()) {
         <p class="success" role="status">{{ successMessage() }}</p>
     }
     @if (actionError()) {
@@ -40,48 +40,11 @@
                                 [class.inactive]="!service.active"
                                 >{{ service.active ? 'Active' : 'Inactive' }}</span
                             >
-                            <h3>{{ service.name }}</h3>
+                            <h3>
+                                <button type="button" class="service-card-trigger" aria-haspopup="dialog"
+                                    (click)="openDetails(service)">{{ service.name }}</button>
+                            </h3>
                             <p>{{ service.summary }}</p>
-                            <p
-                                class="muted"
-                                >{{ durationLabel(service.minDuration, service.maxDuration) }}</p
-                            >
-                            <details>
-                                <summary>Service details</summary>
-                                <p>{{ service.description }}</p>
-                                @if (service.inclusions.length) {
-                                    <ul>
-                                        @for (item of service.inclusions; track $index) {
-                                            <li>{{ item }}</li>
-                                        }
-                                    </ul>
-                                }
-                            </details>
-                            @if (service.prices.length) {
-                                <ul class="price-list">
-                                    @for (price of service.prices; track price.servicePriceId) {
-                                        <li
-                                            ><span
-                                                >{{ vehicleLabel(price.vehicleType) }} ·
-                                                {{ methodLabel(price.methodType) }}</span
-                                            >
-                                            <strong
-                                                >{{ price.amount | currency:price.currency }}
-                                                {{ price.pricingType }}</strong
-                                            ></li
-                                        >
-                                    }
-                                </ul>
-                            } @else {
-                                <p class="muted">Pricing not yet available.</p>
-                            }
-                            <div class="card-actions">
-                                <button type="button" class="secondary-button"
-                                    [disabled]="changingStatus()" (click)="openEditDialog(service)">Edit</button>
-                                <button type="button" class="secondary-button"
-                                    [disabled]="changingStatus()" (click)="toggleServiceStatus(service)"
-                                    >{{ service.active ? 'Deactivate' : 'Reactivate' }}</button>
-                            </div>
                         </div>
                     </article>
                 }
@@ -110,9 +73,11 @@
             >
         </header>
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            @if (errorMessage()) {
-                <p class="error" role="alert">{{ errorMessage() }}</p>
-            }
+            <div class="validation-summary" tabindex="-1">
+                @if (errorMessage()) {
+                    <p class="error" role="alert">{{ errorMessage() }}</p>
+                }
+            </div>
             <fieldset class="form-fields" [disabled]="saving()">
                 @if (!editing()) {
                     <div class="upload-area">
@@ -131,6 +96,7 @@
                         <input
                             #imageInput
                             id="service-image"
+                            data-validation-field="imageDataUrl"
                             type="file"
                             accept="image/jpeg,image/png"
                             (change)="onImageSelected($event)"
@@ -149,7 +115,7 @@
                     </div>
                     <h3>General information</h3>
                     <label for="service-name">Service name *</label>
-                    <input id="service-name" formControlName="name" maxlength="255" required />
+                    <input id="service-name" formControlName="name" data-validation-field="name" maxlength="255" required />
                     @if (submitted() && form.controls.name.invalid) {
                         <small class="error">Enter a service name (maximum 255 characters).</small>
                     }
@@ -158,6 +124,7 @@
                 <input
                     id="service-summary"
                     formControlName="summary"
+                    data-validation-field="summary"
                     maxlength="255"
                     autocomplete="off"
                     required
@@ -170,6 +137,7 @@
                 <textarea
                     id="service-description"
                     formControlName="description"
+                    data-validation-field="description"
                     rows="4"
                     required
                 ></textarea>
@@ -185,6 +153,7 @@
                             min="1"
                             step="1"
                             formControlName="minDuration"
+                            data-validation-field="minDuration"
                             [required]="!editing()"
                     /></div>
                     <div
@@ -195,6 +164,7 @@
                             min="1"
                             step="1"
                             formControlName="maxDuration"
+                            data-validation-field="maxDuration"
                             [required]="!editing()"
                     /></div>
                 </div>
@@ -213,6 +183,7 @@
                             ><input
                                 #inclusionEntry
                                 [formControlName]="i"
+                                [attr.data-validation-field]="'inclusions[' + i + ']'"
                                 [attr.aria-label]="'Included service ' + (i + 1)"
                                 maxlength="255"
                                 autocomplete="off"
@@ -258,13 +229,13 @@
                     class="secondary-button align-start"
                     [disabled]="inclusions.length >= 100"
                     data-inclusion-controls
+                    data-validation-field="inclusions"
                     (click)="addIncludedService()"
                     >+ Add included service</button
                 >
                 <h3>Service pricing</h3>
                 <p class="muted"
-                    >Add at least one applicable vehicle and cleaning method. Use the pricing label
-                    for text such as “Per rim” or “Starting price”.</p
+                    >Add a price for each applicable vehicle and cleaning method.</p
                 >
                 <div formArrayName="prices" class="rows">
                     @for (price of prices.controls; track price; let i = $index) {
@@ -287,7 +258,8 @@
                             <div class="two-columns">
                                 <div
                                     ><label [for]="'vehicle-' + i">Vehicle type *</label
-                                    ><select [id]="'vehicle-' + i" formControlName="vehicleType">
+                                    ><select [id]="'vehicle-' + i" formControlName="vehicleType"
+                                        [attr.data-validation-field]="'prices[' + i + '].vehicleType'">
                                         @for (vehicle of vehicleTypes; track vehicle.value) {
                                             <option
                                                 [value]="vehicle.value"
@@ -298,7 +270,8 @@
                                 >
                                 <div
                                     ><label [for]="'method-' + i">Cleaning method *</label
-                                    ><select [id]="'method-' + i" formControlName="methodType">
+                                    ><select [id]="'method-' + i" formControlName="methodType"
+                                        [attr.data-validation-field]="'prices[' + i + '].methodType'">
                                         @for (method of methodTypes; track method.value) {
                                             <option
                                                 [value]="method.value"
@@ -315,18 +288,42 @@
                                         min="0"
                                         step="0.01"
                                         formControlName="amount"
+                                        [attr.data-validation-field]="'prices[' + i + '].amount'"
                                         required
                                         placeholder="0.00"
                                 /></div>
                                 <div
                                     ><label [for]="'pricing-type-' + i"
                                         >Pricing type (optional)</label
-                                    ><input
+                                    ><select
                                         [id]="'pricing-type-' + i"
-                                        maxlength="100"
-                                        formControlName="pricingType"
-                                        placeholder="e.g. Per rim"
-                                /></div>
+                                        formControlName="pricingTypeOption"
+                                        [attr.data-validation-field]="price.controls.pricingTypeOption.value === 'CUSTOM' ? null : 'prices[' + i + '].pricingType'"
+                                        (change)="price.controls.pricingType.reset()"
+                                    >
+                                        <option value="">No label</option>
+                                        @for (type of pricingTypes; track type.value) {
+                                            <option [value]="type.value">{{ type.label }}</option>
+                                        }
+                                        <option value="CUSTOM">Custom label</option>
+                                    </select>
+                                </div>
+                                @if (price.controls.pricingTypeOption.value === 'CUSTOM') {
+                                    <div>
+                                        <label [for]="'custom-pricing-type-' + i">Custom pricing label *</label>
+                                        <input
+                                            [id]="'custom-pricing-type-' + i"
+                                            maxlength="100"
+                                            aria-required="true"
+                                            formControlName="pricingType"
+                                            [attr.data-validation-field]="'prices[' + i + '].pricingType'"
+                                            placeholder="e.g. Per rim"
+                                        />
+                                        @if (submitted() && (price.controls.pricingType.invalid || !price.controls.pricingType.value.trim())) {
+                                            <small class="error">Enter a custom pricing label.</small>
+                                        }
+                                    </div>
+                                }
                             </div>
                             @if (duplicatePrice(i)) {
                                 <small class="error"
@@ -342,10 +339,14 @@
                         </section>
                     }
                 </div>
+                @if (submitted() && !editing() && !prices.length) {
+                    <small class="error">Add at least one pricing option.</small>
+                }
                 <button
                     type="button"
                     class="secondary-button align-start"
                     [disabled]="prices.length >= 12"
+                    data-validation-field="prices"
                     (click)="addPrice()"
                     >+ Add pricing option</button
                 >
@@ -367,4 +368,68 @@
             </footer>
         </form>
     </dialog>
+    <dialog #detailsDialog class="create-dialog details-dialog" aria-labelledby="service-details-heading"
+        (cancel)="$event.preventDefault(); closeDetails()"
+        (click)="dismissDetailsOnBackdrop($event)">
+        <header class="modal-header">
+            <h2 id="service-details-heading">{{ selectedService()?.name ?? 'Service details' }}</h2>
+            <button type="button" class="close-button" aria-label="Close service details"
+                autofocus (click)="closeDetails()">×</button>
+        </header>
+        @if (selectedService(); as service) {
+            <div class="details-content">
+                @if (successMessage()) {
+                    <p class="success" role="status">{{ successMessage() }}</p>
+                }
+                @if (service.imageUrl) {
+                    <img class="service-image" [src]="service.imageUrl" [alt]="service.name" />
+                }
+                <span class="status" [class.inactive]="!service.active">
+                    {{ service.active ? 'Active' : 'Inactive' }}
+                </span>
+                <p>{{ service.summary }}</p>
+                <p class="muted">{{ durationLabel(service.minDuration, service.maxDuration) }}</p>
+                <section>
+                    <h3>Service details</h3>
+                    <p class="details-description">{{ service.description }}</p>
+                </section>
+                @if (service.inclusions.length) {
+                    <section>
+                        <h3>Included services</h3>
+                        <ul class="details-inclusions" role="list">
+                            @for (item of service.inclusions; track $index) {
+                                <li><span aria-hidden="true">✓</span>{{ item }}</li>
+                            }
+                        </ul>
+                    </section>
+                }
+                <section>
+                    <h3>Pricing</h3>
+                    @if (service.prices.length) {
+                        <ul class="price-list">
+                            @for (price of service.prices; track price.servicePriceId) {
+                                <li>
+                                    <span>{{ vehicleLabel(price.vehicleType) }} · {{ methodLabel(price.methodType) }}</span>
+                                    <strong>{{ priceLabel(price.amount | currency:price.currency, price.pricingType) }}</strong>
+                                </li>
+                            }
+                        </ul>
+                    } @else {
+                        <p class="muted">Pricing not yet available.</p>
+                    }
+                </section>
+                @if (actionError()) {
+                    <p class="error" role="alert">{{ actionError() }}</p>
+                }
+                <div class="card-actions">
+                    <button type="button" class="secondary-button" [disabled]="changingStatus()"
+                        (click)="editFromDetails(service)">Edit</button>
+                    <button type="button" class="secondary-button" [disabled]="changingStatus()"
+                        (click)="toggleServiceStatus(service)"
+                        >{{ service.active ? 'Deactivate' : 'Reactivate' }}</button>
+                </div>
+            </div>
+        }
+    </dialog>
+
 </main>

@@ -30,8 +30,7 @@ describe('Home', () => {
     ];
 
     const offeredServiceMock = {
-        getAllActiveServices: vi.fn(),
-        getServiceById: vi.fn()
+        getAllActiveServices: vi.fn()
     };
 
     beforeEach(async () => {
@@ -66,38 +65,15 @@ describe('Home', () => {
         return fixture.debugElement.query(By.directive(ServiceCatalog)).componentInstance;
     }
 
-    it('loads the current description when a customer opens service details', () => {
-        const service = mockServices[0];
-        offeredServiceMock.getServiceById.mockReturnValue(of({
-            ...service,
-            inclusions: [],
-            description: 'The description saved by the owner.'
-        }));
+    it('links each service card to its full details page', () => {
         const fixture = TestBed.createComponent(ServicesPage);
         fixture.detectChanges();
-        const details = fixture.nativeElement.querySelector('.service-description') as HTMLDetailsElement;
 
-        expect(offeredServiceMock.getServiceById).not.toHaveBeenCalled();
-        details.open = true;
-        details.dispatchEvent(new Event('toggle'));
-        fixture.detectChanges();
-
-        expect(offeredServiceMock.getServiceById).toHaveBeenCalledWith(service.serviceId);
-        expect(details.textContent).toContain('The description saved by the owner.');
-
-        details.open = false;
-        details.dispatchEvent(new Event('toggle'));
-        offeredServiceMock.getServiceById.mockReturnValue(of({
-            ...service,
-            inclusions: [],
-            description: 'A newer description.'
-        }));
-        details.open = true;
-        details.dispatchEvent(new Event('toggle'));
-        fixture.detectChanges();
-
-        expect(offeredServiceMock.getServiceById).toHaveBeenCalledTimes(2);
-        expect(details.textContent).toContain('A newer description.');
+        const links = fixture.nativeElement.querySelectorAll('.service-card-link') as NodeListOf<HTMLAnchorElement>;
+        expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+            '/services/exterior-wash',
+            '/services/interior-exterior-wash'
+        ]);
     });
 
     // Homepage tests
