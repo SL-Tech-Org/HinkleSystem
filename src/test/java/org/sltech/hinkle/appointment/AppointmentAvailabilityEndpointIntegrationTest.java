@@ -85,7 +85,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         employeeId = "availability-test-" + UUID.randomUUID();
         appointmentDate = LocalDate.now(BUSINESS_ZONE).plusDays(30);
         jdbc.update(
-                "INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active) VALUES (?, ?, 1, TRUE)",
+                "INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active) VALUES (?, ?, 3, TRUE)",
                 employeeId,
                 serviceId);
 
@@ -159,20 +159,15 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     }
 
     @Test
-    void customerBookingCreatesOneAppointmentLinkedToThatCustomerAndVehicle() throws Exception {
+    void customerEmployeeAndOwnerCanBookAppointmentsLinkedToTheVehicleCustomer() throws Exception {
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
-        assertEquals(403, sendBooking(
-                "EMPLOYEE", serviceId, vehicleId, startsAt).statusCode());
-        HttpResponse<String> response = sendBooking(
-                "CUSTOMER",
-                serviceId,
-                vehicleId,
-                startsAt);
-
-        assertEquals(201, response.statusCode());
-        assertTrue(response.body().contains("\"serviceId\":\"" + serviceId + "\""));
-        assertTrue(response.body().contains("\"vehicleId\":\"" + vehicleId + "\""));
-        assertEquals(1, jdbc.queryForObject(
+        for (String role : List.of("CUSTOMER", "EMPLOYEE", "OWNER")) {
+            HttpResponse<String> response = sendBooking(role, serviceId, vehicleId, startsAt);
+            assertEquals(201, response.statusCode(), role);
+            assertTrue(response.body().contains("\"serviceId\":\"" + serviceId + "\""));
+            assertTrue(response.body().contains("\"vehicleId\":\"" + vehicleId + "\""));
+        }
+        assertEquals(3, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ? AND vehicle_id = ? AND service_id = ? AND starts_at = ?",
                 Integer.class,
                 customerId,

@@ -128,7 +128,7 @@ public class SecurityConfig {
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
 
                                         .requestMatchers(HttpMethod.POST, "/api/appointments")
-                                        .hasRole("CUSTOMER")
+                                        .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
 
                                         // Appointment modification
                                         .requestMatchers(HttpMethod.PUT, "/api/appointments/*")

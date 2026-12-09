@@ -53,14 +53,23 @@ public class AppointmentBookingService {
 
     @Transactional
     public AppointmentResponse createAppointment(CreateAppointmentRequest request) {
-        String firebaseUid = authorization.requireCustomerUid();
-        Customer customer = customers.findByFirebaseUid(firebaseUid)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Customer profile not found."));
-        Vehicle vehicle = vehicles.findByVehicleIdAndCustomer_CustomerId(
-                        request.vehicleId(), customer.getCustomerId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Vehicle not found for this customer."));
+        Vehicle vehicle;
+        Customer customer;
+        if (authorization.isCustomer()) {
+            String firebaseUid = authorization.requireCustomerUid();
+            customer = customers.findByFirebaseUid(firebaseUid)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Customer profile not found."));
+            vehicle = vehicles.findByVehicleIdAndCustomer_CustomerId(
+                            request.vehicleId(), customer.getCustomerId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Vehicle not found for this customer."));
+        } else {
+            vehicle = vehicles.findById(request.vehicleId())
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.NOT_FOUND, "Vehicle not found."));
+            customer = vehicle.getCustomer();
+        }
         if (services.findByIdAndActiveTrueAndMaxDurationIsNotNull(request.serviceId()).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found.");
         }

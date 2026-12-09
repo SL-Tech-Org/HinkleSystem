@@ -10,6 +10,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class OwnershipAuthorization {
 
+    public boolean isCustomer() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream().anyMatch(
+                        authority -> "ROLE_CUSTOMER".equals(authority.getAuthority()));
+    }
+
     /** Use this verified UID to scope customer queries and assign new records. */
     public String requireCustomerUid() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
