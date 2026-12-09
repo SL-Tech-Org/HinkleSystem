@@ -222,9 +222,15 @@ summary:focus-visible {
 }
 .inclusion-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
 }
+.inclusion-row input {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
 .price-row {
     border: 1px solid #dce3eb;
     border-radius: 10px;
@@ -323,4 +329,43 @@ small.error {
     .price-list strong {
         text-align: left;
     }
+}
+
+
+.inclusion-options {
+    max-height: 10rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: #f1f2f4;
+}
+
+.inclusion-options button {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0.625rem 0.875rem;
+    background: transparent;
+    color: #002147;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.inclusion-options button:hover,
+.inclusion-options button:focus-visible {
+    background: #e2e5ea;
+}
+
+.inclusion-options button:focus-visible {
+    outline-offset: -3px;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }

@@ -30,7 +30,8 @@ describe('Home', () => {
     ];
 
     const offeredServiceMock = {
-        getAllActiveServices: vi.fn()
+        getAllActiveServices: vi.fn(),
+        getServiceById: vi.fn()
     };
 
     beforeEach(async () => {
@@ -64,6 +65,40 @@ describe('Home', () => {
     function catalog(fixture: ComponentFixture<Home>): ServiceCatalog {
         return fixture.debugElement.query(By.directive(ServiceCatalog)).componentInstance;
     }
+
+    it('loads the current description when a customer opens service details', () => {
+        const service = mockServices[0];
+        offeredServiceMock.getServiceById.mockReturnValue(of({
+            ...service,
+            inclusions: [],
+            description: 'The description saved by the owner.'
+        }));
+        const fixture = TestBed.createComponent(ServicesPage);
+        fixture.detectChanges();
+        const details = fixture.nativeElement.querySelector('.service-description') as HTMLDetailsElement;
+
+        expect(offeredServiceMock.getServiceById).not.toHaveBeenCalled();
+        details.open = true;
+        details.dispatchEvent(new Event('toggle'));
+        fixture.detectChanges();
+
+        expect(offeredServiceMock.getServiceById).toHaveBeenCalledWith(service.serviceId);
+        expect(details.textContent).toContain('The description saved by the owner.');
+
+        details.open = false;
+        details.dispatchEvent(new Event('toggle'));
+        offeredServiceMock.getServiceById.mockReturnValue(of({
+            ...service,
+            inclusions: [],
+            description: 'A newer description.'
+        }));
+        details.open = true;
+        details.dispatchEvent(new Event('toggle'));
+        fixture.detectChanges();
+
+        expect(offeredServiceMock.getServiceById).toHaveBeenCalledTimes(2);
+        expect(details.textContent).toContain('A newer description.');
+    });
 
     // Homepage tests
 

@@ -42,6 +42,25 @@ public class ServiceController {
                 .body(result);
     }
 
+    @PutMapping("/{serviceId}")
+    public ServiceDetailsResponseModel updateService(
+            @PathVariable("serviceId") UUID serviceId,
+            @Valid @RequestBody ServiceUpdateRequestModel request) {
+        return serviceService.updateService(serviceId, request);
+    }
+
+    @PatchMapping("/{serviceId}/deactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deactivateService(@PathVariable("serviceId") UUID serviceId) {
+        serviceService.setServiceActive(serviceId, false);
+    }
+
+    @PatchMapping("/{serviceId}/activate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void activateService(@PathVariable("serviceId") UUID serviceId) {
+        serviceService.setServiceActive(serviceId, true);
+    }
+
     @GetMapping("/{serviceId}/image")
     public ResponseEntity<byte[]> getServiceImage(@PathVariable("serviceId") UUID serviceId) {
         String data = serviceService.getServiceImage(serviceId);

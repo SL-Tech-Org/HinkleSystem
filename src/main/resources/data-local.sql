@@ -12,7 +12,7 @@ WHERE NOT EXISTS (
 INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
 SELECT 'demo-technician-1', service.service_id, 1, TRUE
 FROM offered_services service
-WHERE service.service_id IN ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000003')
+WHERE service.service_id IN ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003')
   AND NOT EXISTS (
     SELECT 1 FROM employee_service_capacity capacity
     WHERE capacity.employee_id = 'demo-technician-1'

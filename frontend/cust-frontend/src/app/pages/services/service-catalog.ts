@@ -1,7 +1,13 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OfferedServiceService } from '../home/services/offered-service.service';
 import { ServiceSummary } from '../home/services/service.model';
+
+interface DescriptionState {
+    status: 'loading' | 'loaded' | 'error';
+    description?: string;
+}
 
 @Component({
     selector: 'app-service-catalog',
@@ -12,9 +18,12 @@ import { ServiceSummary } from '../home/services/service.model';
 })
 export class ServiceCatalog implements OnInit {
     private readonly offeredService = inject(OfferedServiceService);
+    private readonly destroyRef = inject(DestroyRef);
+    protected readonly descriptions = signal<Partial<Record<string, DescriptionState>>>({});
 
     readonly services = signal<ServiceSummary[]>([]);
     readonly limit = input<number>();
+    readonly showDescriptions = input(false);
     readonly visibleServices = computed(() => this.services().slice(0, this.limit()));
 
     readonly loading = signal(true);
@@ -38,6 +47,26 @@ export class ServiceCatalog implements OnInit {
                 this.loading.set(false);
             }
         });
+    }
+
+    loadDescription(serviceId: string): void {
+        if (this.descriptions()[serviceId]?.status === 'loading') return;
+        this.descriptions.update((descriptions) => ({
+            ...descriptions,
+            [serviceId]: { status: 'loading' }
+        }));
+        this.offeredService.getServiceById(serviceId)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: ({ description }) => this.descriptions.update((descriptions) => ({
+                    ...descriptions,
+                    [serviceId]: { status: 'loaded', description }
+                })),
+                error: () => this.descriptions.update((descriptions) => ({
+                    ...descriptions,
+                    [serviceId]: { status: 'error' }
+                }))
+            });
     }
 
     getServiceImage(service: ServiceSummary): string {

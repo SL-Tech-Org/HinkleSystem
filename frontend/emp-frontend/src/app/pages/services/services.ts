@@ -1,5 +1,6 @@
 import {
     Component,
+    computed,
     DestroyRef,
     ElementRef,
     inject,
@@ -12,7 +13,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-    CreateServiceRequest,
+    UpdateServiceRequest,
     METHOD_TYPES,
     MethodType,
     ServiceResponse,
@@ -29,7 +30,6 @@ type PriceForm = FormGroup<{
 }>;
 const nonBlank = Validators.pattern(/\S/);
 const durationValidators = [
-    Validators.required,
     Validators.min(1),
     Validators.max(2147483647),
     Validators.pattern(/^\d+$/)
@@ -51,6 +51,27 @@ export class Services implements OnInit {
     readonly services = signal<ServiceResponse[]>([]);
     readonly loading = signal(false);
     readonly saving = signal(false);
+    readonly editing = signal<ServiceResponse | null>(null);
+    readonly includedServiceSuggestions = computed(() => {
+        const editingId = this.editing()?.serviceId;
+        const names = new Set<string>();
+        for (const service of this.services()) {
+            if (!service.active) continue;
+            if (service.serviceId !== editingId) names.add(service.name);
+            for (const inclusion of service.inclusions) names.add(inclusion);
+        }
+        return [...names].sort((first, second) => first.localeCompare(second));
+    });
+    readonly browsingInclusion = signal<FormControl<string> | null>(null);
+    readonly inclusionSearch = signal('');
+    readonly filteredInclusionSuggestions = computed(() => {
+        const query = this.inclusionSearch().trim().toLocaleLowerCase();
+        return this.includedServiceSuggestions().filter((name) =>
+            name.toLocaleLowerCase().includes(query)
+        );
+    });
+    readonly changingStatus = signal(false);
+    readonly actionError = signal('');
     readonly submitted = signal(false);
     readonly successMessage = signal('');
     readonly errorMessage = signal('');
@@ -59,6 +80,7 @@ export class Services implements OnInit {
     readonly imageError = signal('');
     readonly imageLoading = signal(false);
     private imageReadVersion = 0;
+
 
     readonly form = new FormGroup({
         name: new FormControl('', {
@@ -125,22 +147,53 @@ export class Services implements OnInit {
         }
     }
     removePrice(index: number): void {
-        if (this.prices.length > 1) this.prices.removeAt(index);
+        if (this.editing() || this.prices.length > 1) this.prices.removeAt(index);
     }
-    addInclusion(): void {
+    addInclusion(value = ''): void {
         if (this.inclusions.length < 100)
             this.inclusions.push(
-                new FormControl('', {
+                new FormControl(value, {
                     nonNullable: true,
                     validators: [Validators.required, nonBlank, Validators.maxLength(255)]
                 })
             );
     }
+    addIncludedService(): void {
+        if (this.inclusions.length >= 100) return;
+        this.addInclusion();
+        this.searchInclusions(this.inclusions.at(this.inclusions.length - 1), '');
+    }
+
+    searchInclusions(item: FormControl<string>, query: string): void {
+        this.browsingInclusion.set(item);
+        this.inclusionSearch.set(query);
+    }
+
+    dismissInclusionSuggestions(event: MouseEvent): void {
+        if (
+            this.browsingInclusion() &&
+            event.target instanceof Element &&
+            !event.target.closest('[data-inclusion-controls]')
+        ) {
+            this.browsingInclusion.set(null);
+        }
+    }
+
+    selectInclusion(item: FormControl<string>, name: string): void {
+        item.setValue(name);
+        item.markAsDirty();
+        this.browsingInclusion.set(null);
+    }
+
     removeInclusion(index: number): void {
+        if (this.browsingInclusion() === this.inclusions.at(index)) {
+            this.browsingInclusion.set(null);
+        }
         this.inclusions.removeAt(index);
     }
     durationRangeValid(): boolean {
         const { minDuration, maxDuration } = this.form.getRawValue();
+        if (minDuration === null && maxDuration === null) return this.editing() !== null;
         return minDuration !== null && maxDuration !== null && maxDuration >= minDuration;
     }
     duplicatePrice(index: number): boolean {
@@ -178,6 +231,55 @@ export class Services implements OnInit {
         this.successMessage.set('');
         this.createDialog.nativeElement.showModal();
     }
+    openEditDialog(service: ServiceResponse): void {
+        this.resetForm();
+        this.successMessage.set('');
+        this.editing.set(service);
+        this.form.patchValue({
+            name: service.name,
+            summary: service.summary,
+            description: service.description,
+            minDuration: service.minDuration,
+            maxDuration: service.maxDuration
+        });
+        for (const inclusion of service.inclusions) {
+            this.addInclusion(inclusion);
+        }
+        this.prices.clear();
+        for (const price of service.prices) {
+            const row = this.newPrice(price.vehicleType, price.methodType);
+            row.patchValue({ amount: price.amount, pricingType: price.pricingType ?? '' });
+            this.prices.push(row);
+        }
+        this.createDialog.nativeElement.showModal();
+    }
+
+    toggleServiceStatus(service: ServiceResponse): void {
+        if (this.changingStatus()) return;
+        const active = !service.active;
+        if (!active && !window.confirm('Deactivate ' + service.name + '?')) return;
+        this.actionError.set('');
+        this.successMessage.set('');
+        this.changingStatus.set(true);
+        this.api.setServiceActive(service.serviceId, active)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.changingStatus.set(false);
+                    this.successMessage.set(service.name + (active ? ' was reactivated.' : ' was deactivated.'));
+                    this.loadServices();
+                },
+                error: () => {
+                    this.changingStatus.set(false);
+                                        this.actionError.set(
+                        active
+                            ? 'Unable to reactivate the service. Please try again.'
+                            : 'Unable to deactivate the service. Please try again.'
+                    );
+                }
+            });
+    }
+
     closeCreateDialog(): void {
         if (this.saving()) return;
         this.resetForm();
@@ -240,6 +342,9 @@ export class Services implements OnInit {
         if (this.imageInput) this.imageInput.nativeElement.value = '';
     }
     resetForm(): void {
+        this.editing.set(null);
+        this.browsingInclusion.set(null);
+        this.inclusionSearch.set('');
         this.form.reset();
         this.inclusions.clear();
         this.prices.clear();
@@ -256,7 +361,7 @@ export class Services implements OnInit {
         if (
             this.form.invalid ||
             !this.durationRangeValid() ||
-            !this.prices.length ||
+            (!this.editing() && !this.prices.length) ||
             this.prices.controls.some((_, i) => this.duplicatePrice(i)) ||
             this.imageError()
         ) {
@@ -264,12 +369,11 @@ export class Services implements OnInit {
             return;
         }
         const value = this.form.getRawValue();
-        const request: CreateServiceRequest = {
-            name: value.name.trim(),
+        const fields: UpdateServiceRequest = {
             summary: value.summary.trim(),
             description: value.description.trim(),
-            minDuration: value.minDuration!,
-            maxDuration: value.maxDuration!,
+            minDuration: value.minDuration,
+            maxDuration: value.maxDuration,
             inclusions: value.inclusions.map((i) => i.trim()),
             prices: value.prices.map((p) => ({
                 vehicleType: p.vehicleType,
@@ -277,25 +381,33 @@ export class Services implements OnInit {
                 pricingType: p.pricingType.trim() || null,
                 amount: p.amount!,
                 currency: 'CAD'
-            })),
-            imageDataUrl: this.imageDataUrl()
+            }))
         };
+        const editing = this.editing();
+        const request = editing
+            ? this.api.updateService(editing.serviceId, fields)
+            : this.api.createService({
+                  ...fields,
+                  minDuration: fields.minDuration!,
+                  maxDuration: fields.maxDuration!,
+                  name: value.name.trim(),
+                  imageDataUrl: this.imageDataUrl()
+              });
         this.saving.set(true);
-        this.api
-            .createService(request)
+        request
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: (service) => {
                     this.saving.set(false);
                     this.resetForm();
-                    this.successMessage.set(`${service.name} was created successfully.`);
+                    this.successMessage.set(service.name + (editing ? ' was updated.' : ' was created successfully.'));
                     this.createDialog.nativeElement.close();
                     this.loadServices();
                 },
                 error: (error: HttpErrorResponse) => {
                     this.saving.set(false);
                     if (error.status === 403)
-                        this.errorMessage.set('Only owners can create services.');
+                        this.errorMessage.set('Only owners can manage services.');
                     else if (error.status === 401) this.errorMessage.set('Please sign in again.');
                     else if (error.status === 400) {
                         const messages = Object.values(error.error?.errors ?? {}).filter(
@@ -304,7 +416,7 @@ export class Services implements OnInit {
                         this.errorMessage.set(
                             messages.join(' ') || 'Please verify your service details.'
                         );
-                    } else this.errorMessage.set('Unable to create service. Please try again.');
+                    } else this.errorMessage.set(editing ? 'Unable to update service. Please try again.' : 'Unable to create service. Please try again.');
                 }
             });
     }

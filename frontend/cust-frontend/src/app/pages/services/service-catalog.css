@@ -90,6 +90,21 @@
     }
 }
 
+.service-description {
+    margin-top: 1rem;
+}
+
+.service-description summary {
+    color: #082865;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.service-description p {
+    margin: 0.75rem 0 0;
+    white-space: pre-line;
+}
+
 .retry-button {
     padding: 12px 24px;
     border: none;

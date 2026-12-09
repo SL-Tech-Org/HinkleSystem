@@ -46,9 +46,9 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await dialog.getByLabel('Maximum duration').fill('60');
 
-    await dialog.getByRole('button', { name: 'Add inclusion', exact: false }).click();
+    await dialog.getByRole('button', { name: 'Add included service', exact: false }).click();
 
-    await dialog.getByLabel('Inclusion 1', { exact: true }).fill('Rim cleaning');
+    await dialog.getByLabel('Included service 1', { exact: true }).fill('Rim cleaning');
 
     const first = dialog.getByRole('region', {
         name: 'Pricing option 1'

@@ -3,6 +3,7 @@ package org.sltech.hinkle.services.BusinessLayer;
 import lombok.RequiredArgsConstructor;
 
 import org.sltech.hinkle.services.DataAccessLayer.Service;
+import org.sltech.hinkle.services.DataAccessLayer.ServicePrice;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.sltech.hinkle.services.DataMapper.ServiceRequestMapper;
 import org.sltech.hinkle.services.DataMapper.ServiceResponseMapper;
@@ -44,6 +45,60 @@ public class ServiceServiceImpl implements ServiceService {
     @Transactional
     public ServiceDetailsResponseModel createService(ServiceRequestModel request) {
         return mapper.toDetails(repository.saveAndFlush(requestMapper.toEntity(request)));
+    }
+
+    @Override
+    @Transactional
+    public ServiceDetailsResponseModel updateService(
+            UUID serviceId, ServiceUpdateRequestModel request) {
+        Service service = getServiceForUpdate(serviceId);
+        service.setSummary(request.getSummary().strip());
+        service.setDescription(request.getDescription().strip());
+        service.setMinDuration(request.getMinDuration());
+        service.setMaxDuration(request.getMaxDuration());
+        service.getInclusions().clear();
+        request.getInclusions().forEach(item -> service.getInclusions().add(item.strip()));
+
+        for (ServicePrice existing : List.copyOf(service.getServicePrices())) {
+            if (request.getPrices().stream().noneMatch(item -> matchesPrice(existing, item))) {
+                service.removeServicePrice(existing);
+            }
+        }
+        for (ServicePriceRequestModel item : request.getPrices()) {
+            ServicePrice price = service.getServicePrices().stream()
+                    .filter(existing -> matchesPrice(existing, item))
+                    .findFirst()
+                    .orElseGet(() -> {
+                        ServicePrice added = new ServicePrice();
+                        added.setVehicleType(item.getVehicleType());
+                        added.setMethodType(item.getMethodType());
+                        service.addServicePrice(added);
+                        return added;
+                    });
+            String pricingType = item.getPricingType();
+            price.setPricingType(
+                    pricingType == null || pricingType.isBlank() ? null : pricingType.strip());
+            price.setAmount(item.getAmount());
+            price.setCurrency(item.getCurrency());
+        }
+        repository.flush();
+        return mapper.toDetails(service);
+    }
+
+    @Override
+    @Transactional
+    public void setServiceActive(UUID serviceId, boolean active) {
+        getServiceForUpdate(serviceId).setActive(active);
+    }
+
+    private Service getServiceForUpdate(UUID serviceId) {
+        return repository.findForUpdate(serviceId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Service not found."));
+    }
+
+    private boolean matchesPrice(ServicePrice existing, ServicePriceRequestModel requested) {
+        return existing.getVehicleType() == requested.getVehicleType()
+                && existing.getMethodType() == requested.getMethodType();
     }
 
     @Override
