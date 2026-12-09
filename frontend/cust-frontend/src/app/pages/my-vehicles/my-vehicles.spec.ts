@@ -35,6 +35,9 @@ describe('MyVehicles', () => {
         }).compileComponents();
         fixture = TestBed.createComponent(MyVehicles);
         fixture.detectChanges();
+        const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+        dialog.showModal = () => { dialog.open = true; };
+        dialog.close = () => { dialog.open = false; };
     });
 
     it('shows the optional empty state without forcing vehicle registration', () => {
@@ -180,9 +183,16 @@ describe('MyVehicles', () => {
 
     it('allows cancellation without saving and retries a failed list request', () => {
         const c = fixture.componentInstance;
+        const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
         c.openForm();
+        fixture.detectChanges();
+        expect(dialog.open).toBe(true);
         c.form.controls.label.setValue('Not saved');
-        c.cancel();
+        const escape = new Event('cancel', { cancelable: true });
+        dialog.dispatchEvent(escape);
+        fixture.detectChanges();
+        expect(escape.defaultPrevented).toBe(true);
+        expect(dialog.open).toBe(false);
         expect(c.form.controls.label.value).toBe('');
         expect(api.addVehicle).not.toHaveBeenCalled();
         api.getMyVehicles.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 500 })));

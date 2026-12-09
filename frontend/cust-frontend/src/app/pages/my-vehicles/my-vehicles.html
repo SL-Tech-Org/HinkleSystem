@@ -9,8 +9,8 @@
                 <p class="subtitle">Save your vehicles now to make future appointments easier.</p>
             </div>
 
-            @if (!formOpen() && !profileMissing()) {
-                <button class="primary" type="button" (click)="openForm()">+ Add vehicle</button>
+            @if (!profileMissing()) {
+                <button class="primary" type="button" aria-haspopup="dialog" (click)="openForm()">+ Add vehicle</button>
             }
         </header>
 
@@ -19,7 +19,7 @@
         }
 
         @if (profileMissing()) {
-            <section class="panel form-panel profile-panel" aria-labelledby="profile-heading">
+            <section class="panel profile-panel" aria-labelledby="profile-heading">
                 <h2 id="profile-heading">Complete your customer profile</h2>
                 <p class="subtitle">Complete your customer information to start saving vehicles.</p>
 
@@ -75,8 +75,8 @@
             </section>
         }
 
-        @if (formOpen() && !profileMissing()) {
-            <section class="panel form-panel" aria-labelledby="add-heading">
+        <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="add-heading" (cancel)="cancel($event)">
+            @if (formOpen() && !profileMissing()) {
                 <h2 id="add-heading">Add a vehicle</h2>
                 <p class="subtitle">Only a label and vehicle type are required.</p>
 
@@ -84,7 +84,7 @@
                     <div class="field">
                         <label for="vehicle-label">Vehicle label <span aria-hidden="true">*</span></label>
                         <input id="vehicle-label" formControlName="label" placeholder="e.g. My Honda Civic"
-                               maxlength="100" required aria-describedby="label-help label-error"
+                               maxlength="100" required autofocus aria-describedby="label-help label-error"
                                [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
                         <small id="label-help">Choose a name you can easily recognize (up to 100 characters).</small>
                         <div id="label-error" class="field-error" aria-live="polite">
@@ -124,8 +124,8 @@
                         </button>
                     </div>
                 </form>
-            </section>
-        }
+            }
+        </dialog>
 
         @if (!profileMissing()) {
             <section aria-labelledby="saved-heading" class="saved-section">

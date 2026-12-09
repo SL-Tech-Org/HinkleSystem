@@ -64,9 +64,19 @@ h3 {
     padding: 24px;
 }
 
-.form-panel {
-    max-width: 680px;
-    margin-bottom: 32px;
+.vehicle-dialog {
+    box-sizing: border-box;
+    width: min(680px, calc(100% - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: clamp(20px, 4vw, 32px);
+    margin: auto;
+    color: inherit;
+    box-shadow: 0 20px 60px rgb(0 33 71 / 24%);
+    overscroll-behavior: contain;
+}
+
+.vehicle-dialog::backdrop {
+    background: rgb(0 21 47 / 58%);
 }
 
 form {
