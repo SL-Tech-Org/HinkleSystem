@@ -71,22 +71,7 @@
     height: 100%;
     object-fit: cover;
 }
-/* .service-overview {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 55px;
-    align-items: start;
-    margin-bottom: 75px;
-}
 
-/* .service-image {
-    position: relative;
-    width: 100%;
-    height: 540px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: #e5e7eb;
-} */
 
 .inclusions-section {
     margin-top: 60px;
@@ -343,47 +328,4 @@
         height: 380px;
     }
 }
-/* @media (max-width: 900px) {
-    .service-overview {
-        grid-template-columns: 1fr;
-        gap: 35px;
-    }
-
-    .service-image {
-        height: 430px;
-    }
-
-    .inclusions-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 600px) {
-    .service-content {
-        padding: 25px 18px 50px;
-    }
-
-    .service-image {
-        height: 300px;
-    }
-
-    .service-information h1 {
-        font-size: 1.9rem;
-    }
-
-    .inclusions-section {
-        padding: 35px 22px;
-    }
-
-    .inclusions-heading h2 {
-        font-size: 1.6rem;
-    }
-
-    .inclusions-list {
-        grid-template-columns: 1fr;
-    }
-
-    .price-row {
-        padding: 13px;
-    } */
 

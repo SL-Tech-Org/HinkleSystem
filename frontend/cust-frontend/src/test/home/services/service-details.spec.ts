@@ -48,6 +48,7 @@ describe('ServiceDetailsPage', () => {
             }
         ]
     };
+    
 
     let fixture: ComponentFixture<ServiceDetailsPage>;
     let routeSlug: string | null;
@@ -75,7 +76,8 @@ describe('ServiceDetailsPage', () => {
                         snapshot: {
                             paramMap: {
                                 get: vi.fn(() => routeSlug)
-                            }
+                            },
+                             data: {}
                         }
                     }
                 },
