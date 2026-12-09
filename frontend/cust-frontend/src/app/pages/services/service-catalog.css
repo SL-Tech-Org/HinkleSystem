@@ -176,3 +176,22 @@
     outline: 3px solid #527dcd;
     outline-offset: 4px;
 }
+
+.service-card-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+
+.service-card-link:visited {
+    color: inherit;
+}
+
+.service-card-link:hover .service-card h3 {
+    color: #082865;
+}
+
+.service-card-link:focus-visible {
+    outline: 3px solid #527dcd;
+    outline-offset: 5px;
+}

@@ -12,6 +12,7 @@ import { ServicesPage } from './pages/services/services-page';
 import { AppointmentAvailabilityPage } from './pages/appointment-availability/appointment-availability';
 import { Registration } from './pages/registration/registration';
 import { MyVehicles } from './pages/my-vehicles/my-vehicles';
+import { ServiceDetailsPage } from './pages/services/serviceDetails/service-details';
 
 export const routes: Routes = [
     {
@@ -69,5 +70,9 @@ export const routes: Routes = [
         data: {
             portalType: 'CUSTOMER',
         },
+    },
+        { 
+    path: 'services/:slug', 
+    component: ServiceDetailsPage 
     },
 ];

@@ -53,7 +53,8 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "cust-frontend/public"
+                "input": "cust-frontend/public/images",
+                "output": "/images/"
               }
             ],
             "styles": [
@@ -122,8 +123,8 @@
             "assets": [
               {
                 "glob": "**/*",
-                "input": "emp-frontend/public",
-                "ignore": ["images/LogoForLightBg.svg"]
+                "input": "emp-frontend/public/images",
+                "output": "/images/"
               },
               {
                 "glob": "{LogoForLightBg.svg,LogoForDarkBg.svg,loginBackgroundImage.jpg}",
