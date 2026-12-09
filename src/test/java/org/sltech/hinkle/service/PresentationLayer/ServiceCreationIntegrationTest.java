@@ -260,4 +260,52 @@ class ServiceCreationIntegrationTest {
                                 null)
                         .statusCode());
     }
+
+    @Test
+    void rejectsInvalidEditsAndReplacesPriceCombinationsOnValidEdits() throws Exception {
+        assertEquals(201, request("POST", "/api/services", "OWNER", payload()).statusCode());
+        var id = saved().orElseThrow().getId();
+        String path = "/api/services/" + id;
+        String original = request("GET", path, null, null).body();
+
+        String update = """
+            {"summary":"New summary","description":"New description",
+             "minDuration":40,"maxDuration":55,"inclusions":["Window cleaning"],
+             "prices":[{"vehicleType":"SUV","methodType":"BY_HAND",
+                        "pricingType":"PER_UNIT","amount":25.00,"currency":"CAD"}]}
+            """;
+
+        assertEquals(401, request("PUT", path, null, update).statusCode());
+
+        for (String invalid : List.of(
+                update.replace("\"maxDuration\":55", "\"maxDuration\":10"),
+                update.replace("\"amount\":25.00", "\"amount\":-1.00"))) {
+            var response = request("PUT", path, "OWNER", invalid);
+            assertEquals(400, response.statusCode(), response.body());
+            assertEquals(original, request("GET", path, null, null).body());
+        }
+
+        var response = request("PUT", path, "OWNER", update);
+        assertEquals(200, response.statusCode(), response.body());
+        assertEquals(
+                List.of("SUV"),
+                jdbc.queryForList(
+                        "SELECT vehicle_type FROM service_price WHERE service_id = ?",
+                        String.class, id));
+
+        String missingPath = "/api/services/" + UUID.randomUUID();
+
+        assertEquals(404, request("PUT", missingPath, "OWNER", update).statusCode());
+
+        for (String action : List.of("deactivate", "activate")) {
+            assertEquals(
+                    404,
+                    request("PATCH", missingPath + "/" + action, "OWNER", null).statusCode());
+            assertEquals(
+                    401,
+                    request("PATCH", path + "/" + action, null, null).statusCode());
+        }
+
+        assertTrue(saved().orElseThrow().isActive());
+    }
 }

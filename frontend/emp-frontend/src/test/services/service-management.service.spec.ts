@@ -57,4 +57,36 @@ describe('ServiceManagementService', () => {
             { status: 400, statusText: 'Bad Request' }
         );
     });
+
+    it('sends the editable fields to the service update endpoint', () => {
+        const update = {
+            summary: 'Updated summary',
+            description: 'Updated description',
+            minDuration: 40,
+            maxDuration: 55,
+            inclusions: ['Exterior Wash'],
+            prices: payload.prices
+        };
+
+        api.updateService('service-id', update).subscribe((result) => {
+            expect(result.description).toBe(update.description);
+        });
+
+        const request = http.expectOne('/api/services/service-id');
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual(update);
+        request.flush({ serviceId: 'service-id', ...update });
+    });
+
+    it.each([
+        [false, 'deactivate'],
+        [true, 'activate']
+    ] as const)('sends status %s to the %s endpoint', (active, action) => {
+        api.setServiceActive('service-id', active).subscribe();
+
+        const request = http.expectOne(`/api/services/service-id/${action}`);
+        expect(request.request.method).toBe('PATCH');
+        expect(request.request.body).toBeNull();
+        request.flush(null, { status: 204, statusText: 'No Content' });
+    });
 });
