@@ -221,5 +221,6 @@ test('a signed-in customer can browse services and open service details', async 
     await firstCard.locator('img').click();
 
     await expect(page).toHaveURL(/\/services\/[^/]+$/);
+    });
 });
 });
