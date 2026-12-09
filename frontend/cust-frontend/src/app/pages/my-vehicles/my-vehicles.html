@@ -1,0 +1,173 @@
+<lib-public-navbar />
+
+<main class="vehicles-page">
+    <div class="content">
+        <header class="page-header" [class.profile-header]="profileMissing()">
+            <div>
+                <p class="eyebrow">MY ACCOUNT</p>
+                <h1>My vehicles</h1>
+                <p class="subtitle">Save your vehicles now to make future appointments easier.</p>
+            </div>
+
+            @if (!profileMissing()) {
+                <button class="primary" type="button" aria-haspopup="dialog" (click)="openForm()">+ Add vehicle</button>
+            }
+        </header>
+
+        @if (success()) {
+            <p class="success" role="status">{{ success() }}</p>
+        }
+
+        @if (profileMissing()) {
+            <section class="panel profile-panel" aria-labelledby="profile-heading">
+                <h2 id="profile-heading">Complete your customer profile</h2>
+                <p class="subtitle">Complete your customer information to start saving vehicles.</p>
+
+                <form [formGroup]="profileForm" (ngSubmit)="completeProfile()" novalidate>
+                    <div class="field">
+                        <label for="profile-first-name">First name <span aria-hidden="true">*</span></label>
+                        <input id="profile-first-name" formControlName="firstName"
+                               placeholder="Enter your first name" autocomplete="given-name" maxlength="15"
+                               required aria-describedby="profile-first-name-error"
+                               [attr.aria-invalid]="profileAttempted() && profileForm.controls.firstName.invalid" />
+                        <div id="profile-first-name-error" class="field-error" aria-live="polite">
+                            @if (profileAttempted() && profileForm.controls.firstName.invalid) {
+                                Enter a first name between 3 and 15 characters.
+                            }
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="profile-last-name">Last name <span aria-hidden="true">*</span></label>
+                        <input id="profile-last-name" formControlName="lastName"
+                               placeholder="Enter your last name" autocomplete="family-name" maxlength="15"
+                               required aria-describedby="profile-last-name-error"
+                               [attr.aria-invalid]="profileAttempted() && profileForm.controls.lastName.invalid" />
+                        <div id="profile-last-name-error" class="field-error" aria-live="polite">
+                            @if (profileAttempted() && profileForm.controls.lastName.invalid) {
+                                Enter a last name between 3 and 15 characters.
+                            }
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="profile-phone">Phone number <span aria-hidden="true">*</span></label>
+                        <input id="profile-phone" type="tel" formControlName="phoneNumber"
+                               placeholder="Enter your phone number" autocomplete="tel"
+                               required aria-describedby="profile-phone-error"
+                               [attr.aria-invalid]="profileAttempted() && profileForm.controls.phoneNumber.invalid" />
+                        <div id="profile-phone-error" class="field-error" aria-live="polite">
+                            @if (profileAttempted() && profileForm.controls.phoneNumber.invalid) {
+                                Enter a valid 10 or 11-digit phone number.
+                            }
+                        </div>
+                    </div>
+
+                    @if (profileError()) {
+                        <p class="error" role="alert">{{ profileError() }}</p>
+                    }
+                    <div class="actions">
+                        <button class="primary" type="submit" [disabled]="profileSaving()">
+                            {{ profileSaving() ? 'Saving profile…' : 'Complete profile' }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+        }
+
+        <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="add-heading" (cancel)="cancel($event)">
+            @if (formOpen() && !profileMissing()) {
+                <h2 id="add-heading">Add a vehicle</h2>
+                <p class="subtitle">Only a label and vehicle type are required.</p>
+
+                <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+                    <div class="field">
+                        <label for="vehicle-label">Vehicle label <span aria-hidden="true">*</span></label>
+                        <input id="vehicle-label" formControlName="label" placeholder="e.g. My Honda Civic"
+                               maxlength="100" required autofocus aria-describedby="label-help label-error"
+                               [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
+                        <small id="label-help">Choose a name you can easily recognize (up to 100 characters).</small>
+                        <div id="label-error" class="field-error" aria-live="polite">
+                            @if (attempted() && form.controls.label.invalid) {
+                                Enter a vehicle label between 1 and 100 characters.
+                            } @else if (fieldErrors()['label']) {
+                                {{ fieldErrors()['label'] }}
+                            }
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="vehicle-type">Vehicle type <span aria-hidden="true">*</span></label>
+                        <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
+                                [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
+                            <option value="">Select a vehicle type</option>
+                            @for (type of types; track type.value) {
+                                <option [value]="type.value">{{ type.label }}</option>
+                            }
+                        </select>
+                        <div id="type-error" class="field-error" aria-live="polite">
+                            @if (attempted() && form.controls.vehicleType.invalid) {
+                                Vehicle type is required.
+                            } @else if (fieldErrors()['vehicleType']) {
+                                {{ fieldErrors()['vehicleType'] }}
+                            }
+                        </div>
+                    </div>
+
+                    @if (saveError()) {
+                        <p class="error" role="alert">{{ fieldErrors()['request'] || saveError() }}</p>
+                    }
+                    <div class="actions">
+                        <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">Cancel</button>
+                        <button type="submit" class="primary" [disabled]="saving() || loading()">
+                            {{ saving() ? 'Saving…' : 'Save vehicle' }}
+                        </button>
+                    </div>
+                </form>
+            }
+        </dialog>
+
+        @if (!profileMissing()) {
+            <section aria-labelledby="saved-heading" class="saved-section">
+                <h2 id="saved-heading">Saved vehicles</h2>
+
+                @if (loading()) {
+                    <p role="status">Loading your vehicles…</p>
+                }
+
+                @if (listError()) {
+                    <div class="panel">
+                        <p class="error" role="alert">{{ listError() }}</p>
+                        <button type="button" class="secondary" (click)="loadVehicles()" [disabled]="saving()">
+                            Retry
+                        </button>
+                    </div>
+                }
+
+                @if (!loading() && !listError() && vehicles().length === 0) {
+                    <p class="empty-message">No vehicles associated with your account.</p>
+                }
+
+                @if (vehicles().length > 0) {
+                    <ul class="vehicle-grid" aria-label="Your saved vehicles">
+                        @for (vehicle of vehicles(); track vehicle.vehicleId) {
+                            <li class="panel vehicle-card">
+                                <svg class="vehicle-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                                    <path d="M8 26l5-12h22l5 12v11H8z M8 26h32 M14 30h5 M29 30h5 M13 37v4 M35 37v4"
+                                          stroke="currentColor" stroke-width="2.5"
+                                          stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                                <div>
+                                    <h3>{{ vehicle.label }}</h3>
+                                    <p>{{ typeLabel(vehicle.vehicleType) }}</p>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+    </div>
+</main>
+
+<lib-public-footer />

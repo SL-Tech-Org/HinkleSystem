@@ -11,6 +11,7 @@ import { Home } from './pages/home/home';
 import { ServicesPage } from './pages/services/services-page';
 import { AppointmentAvailabilityPage } from './pages/appointment-availability/appointment-availability';
 import { Registration } from './pages/registration/registration';
+import { MyVehicles } from './pages/my-vehicles/my-vehicles';
 
 export const routes: Routes = [
     {
@@ -53,6 +54,11 @@ export const routes: Routes = [
             {
                 path: 'booking',
                 component: Home,
+                data: { roles: [Role.CUSTOMER] },
+            },
+            {
+                path: 'vehicles',
+                component: MyVehicles,
                 data: { roles: [Role.CUSTOMER] },
             },
         ],

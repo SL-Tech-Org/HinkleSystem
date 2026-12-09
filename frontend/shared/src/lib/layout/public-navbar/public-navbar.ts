@@ -8,6 +8,7 @@ import {
 
 import { AuthService } from '../../auth/auth';
 import { AuthorizationService } from '../../auth/authorization.service';
+import { Role } from '../../auth/role';
 
 @Component({
     selector: 'lib-public-navbar',
@@ -49,8 +50,27 @@ export class PublicNavbar {
         this.menuOpen.update(open => !open);
     }
 
+    hasVehicleRoute(): boolean {
+        return !this.publicHomeUrl && this.router.config.some(route =>
+            route.path === 'customer-portal' && route.children?.some(child => child.path === 'vehicles'));
+    }
+
+    canShowVehicles(): boolean {
+        return this.hasVehicleRoute() && this.authorizationService.user()?.role === Role.CUSTOMER;
+    }
+
     toggleAccount(): void {
         this.accountOpen.update(open => !open);
+        // A restored Firebase session may not have loaded its verified role yet.
+        if (this.accountOpen() && this.user() && this.hasVehicleRoute() && !this.authorizationService.user()) {
+            void this.authorizationService.loadCurrentUser().catch(() => {
+                // Keep the customer-only link hidden until the role can be verified.
+            });
+        }
+    }
+
+    closeAccount(): void {
+        this.accountOpen.set(false);
     }
 
     closeMenu(): void {

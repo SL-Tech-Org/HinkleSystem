@@ -69,6 +69,40 @@ describe('AppointmentAvailabilityPage', () => {
         fixture.detectChanges();
     });
 
+    it('displays a duration range and a single duration correctly', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const summary = host.querySelector('.summary-card');
+        expect(summary?.textContent).toContain('20–30 min');
+
+        const select = host.querySelector<HTMLSelectElement>('#service')!;
+        select.value = services[1].id;
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+
+        expect(summary?.textContent).toContain('45 min');
+    });
+
+    it.each([
+        { minDuration: 30, maxDuration: 30, durationMinutes: 30, expected: '30 min' },
+        { minDuration: null, maxDuration: 60, durationMinutes: null, expected: '60 min' },
+        { minDuration: null, maxDuration: null, durationMinutes: null, expected: null },
+    ])('only shows a duration when one can be displayed ($expected)', ({ expected, ...duration }) => {
+        fixture.destroy();
+        api.getServices.mockReturnValue(of([{ ...services[0], ...duration }]));
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+
+        const summary = fixture.nativeElement.querySelector('.summary-card') as HTMLElement;
+        expect(summary.textContent).toContain('Exterior wash');
+        if (expected) {
+            expect(summary.textContent).toContain('DURATION');
+            expect(summary.textContent).toContain(expected);
+        } else {
+            expect(summary.textContent).not.toContain('DURATION');
+            expect(summary.textContent).not.toMatch(/\bmin\b/);
+        }
+    });
+
     it('renders slots and disables times with no capacity', () => {
         const timeButtons = (
             fixture.nativeElement as HTMLElement

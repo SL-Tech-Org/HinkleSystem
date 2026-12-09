@@ -22,6 +22,7 @@ test('Customer RBAC journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Account options' }).click();
     const account = page.locator('.account-dropdown');
     await expect(account.getByRole('button')).toHaveCount(1);
+    await expect(account.getByRole('link', { name: 'My vehicles', exact: true })).toBeVisible();
     await expect(account.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     await account.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL('/');
