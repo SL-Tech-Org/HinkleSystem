@@ -4,12 +4,13 @@
     <h1>Select date and time</h1>
     <p class="intro">Choose an available date, then select a time.</p>
 
-    <ol class="steps" aria-label="Booking steps">
-        <li>1&nbsp; Service</li>
-        <li class="current" aria-current="step">2&nbsp; Date &amp; time</li>
-        <li>3&nbsp; Information</li>
-        <li>4&nbsp; Summary</li>
-        <li>5&nbsp; Confirmation</li>
+    <ol class="steps" aria-label="Booking progress">
+        <li [class.current]="!bookingSuccessMessage()" [attr.aria-current]="bookingSuccessMessage() ? null : 'step'">
+            1&nbsp; Appointment selection
+        </li>
+        <li [class.current]="!!bookingSuccessMessage()" [attr.aria-current]="bookingSuccessMessage() ? 'step' : null">
+            2&nbsp; Confirmation
+        </li>
     </ol>
 
     @if (isLoadingServices()) {
@@ -34,6 +35,20 @@
                         <option [value]="service.id">{{ service.name }}</option>
                     }
                 </select>
+                @if (selectedService(); as service) {
+                    <details class="service-details">
+                        <summary>Service details</summary>
+                        <p>{{ service.summary }}</p>
+                        <p>{{ service.description }}</p>
+                        @if (service.inclusions.length > 0) {
+                            <ul>
+                                @for (inclusion of service.inclusions; track inclusion) {
+                                    <li>{{ inclusion }}</li>
+                                }
+                            </ul>
+                        }
+                    </details>
+                }
 
                 @if (isLoadingSlots()) {
                     <p class="notice" role="status">Checking available times…</p>
@@ -84,17 +99,48 @@
                         >{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time' }}</strong
                     >
                 }
+                <label class="service-label" for="vehicle">Vehicle <span aria-hidden="true">*</span></label>
+                @if (isLoadingVehicles()) {
+                    <p class="notice" role="status">Loading your vehicles…</p>
+                } @else if (vehiclesErrorMessage()) {
+                    <p class="error-message" role="alert">{{ vehiclesErrorMessage() }}</p>
+                } @else if (vehicles().length === 0) {
+                    <p class="empty-times">No saved vehicles are available for this booking.</p>
+                    <a class="vehicle-link" routerLink="/customer-portal/vehicles">Add a vehicle</a>
+                } @else {
+                    <select
+                        id="vehicle"
+                        [value]="selectedVehicleId()"
+                        (change)="changeVehicle($event)"
+                        required
+                    >
+                        <option value="">Select your vehicle</option>
+                        @for (vehicle of vehicles(); track vehicle.vehicleId) {
+                            <option [value]="vehicle.vehicleId">{{ vehicle.label }} · {{ vehicle.vehicleType }}</option>
+                        }
+                    </select>
+                }
+                @if (selectionErrorMessage()) {
+                    <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+                }
+                @if (bookingErrorMessage()) {
+                    <p class="error-message" role="alert">{{ bookingErrorMessage() }}</p>
+                }
+                @if (bookingSuccessMessage()) {
+                    <p class="selection-message" role="status">{{ bookingSuccessMessage() }}</p>
+                }
+                @if (selectedVehicle(); as vehicle) {
+                    <p class="summary-label">VEHICLE</p>
+                    <strong>{{ vehicle.label }} · {{ vehicle.vehicleType }}</strong>
+                }
                 <button
                     type="button"
                     class="continue-button"
-                    [disabled]="!selectedSlot()"
-                    (click)="continueToDetails()"
+                    [disabled]="!canConfirm() || !!bookingSuccessMessage()"
+                    (click)="confirmAppointment()"
                 >
-                    Continue to information
+                    {{ isBooking() ? 'Booking…' : bookingSuccessMessage() ? 'Appointment confirmed' : 'Confirm appointment' }}
                 </button>
-                @if (continueMessage()) {
-                    <p class="selection-message" role="status">{{ continueMessage() }}</p>
-                }
             </aside>
         </div>
     }

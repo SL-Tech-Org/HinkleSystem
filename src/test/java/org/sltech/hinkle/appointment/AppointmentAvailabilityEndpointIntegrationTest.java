@@ -25,6 +25,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -45,6 +46,8 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     private final HttpClient client = HttpClient.newHttpClient();
     private UUID serviceId;
+    private UUID customerId;
+    private UUID vehicleId;
     private String employeeId;
     private LocalDate appointmentDate;
     private LocalTime businessOpensAt;
@@ -58,6 +61,17 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             when(token.getClaims()).thenReturn(Map.of("role", role.name()));
             when(firebaseAuth.verifyIdToken(role.name())).thenReturn(token);
         }
+
+        customerId = UUID.randomUUID();
+        vehicleId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Test', 'Customer', 'CUSTOMER')",
+                customerId,
+                "availability-test-CUSTOMER");
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Test vehicle', 'CAR')",
+                vehicleId,
+                customerId);
 
         String serviceName = "availability-test-" + UUID.randomUUID();
         serviceId = UUID.randomUUID();
@@ -102,6 +116,9 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", customerId);
+        jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", vehicleId);
+        jdbc.update("DELETE FROM customer WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
         jdbc.update("DELETE FROM offered_services WHERE service_id = ?", serviceId);
         if (insertedHours) {
@@ -141,6 +158,59 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         }
     }
 
+    @Test
+    void customerBookingCreatesOneAppointmentLinkedToThatCustomerAndVehicle() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        assertEquals(403, sendBooking(
+                "EMPLOYEE", serviceId, vehicleId, startsAt).statusCode());
+        HttpResponse<String> response = sendBooking(
+                "CUSTOMER",
+                serviceId,
+                vehicleId,
+                startsAt);
+
+        assertEquals(201, response.statusCode());
+        assertTrue(response.body().contains("\"serviceId\":\"" + serviceId + "\""));
+        assertTrue(response.body().contains("\"vehicleId\":\"" + vehicleId + "\""));
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ? AND vehicle_id = ? AND service_id = ? AND starts_at = ?",
+                Integer.class,
+                customerId,
+                vehicleId,
+                serviceId,
+                startsAt));
+    }
+
+    @Test
+    void rejectsBookingAnotherCustomersVehicleAndTimesThatAreNotAvailableSlots() throws Exception {
+        UUID anotherCustomerId = UUID.randomUUID();
+        UUID anotherVehicleId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Other', 'Customer', 'CUSTOMER')",
+                anotherCustomerId,
+                "other-availability-test-customer");
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Other vehicle', 'CAR')",
+                anotherVehicleId,
+                anotherCustomerId);
+
+        try {
+            assertEquals(404, sendBooking(
+                    "CUSTOMER", serviceId, anotherVehicleId,
+                    appointmentDate.atTime(businessOpensAt)).statusCode());
+            assertEquals(409, sendBooking(
+                    "CUSTOMER", serviceId, vehicleId,
+                    appointmentDate.atTime(businessOpensAt).plusMinutes(15)).statusCode());
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ?",
+                    Integer.class,
+                    customerId));
+        } finally {
+            jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", anotherVehicleId);
+            jdbc.update("DELETE FROM customer WHERE customer_id = ?", anotherCustomerId);
+        }
+    }
+
     private HttpResponse<String> send(String path, String roleToken) throws Exception {
         HttpRequest.Builder request =
                 HttpRequest.newBuilder().uri(URI.create("http://localhost:" + port + path)).GET();
@@ -148,5 +218,20 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             request.header("Authorization", "Bearer " + roleToken);
         }
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> sendBooking(
+            String roleToken, UUID requestedServiceId, UUID requestedVehicleId,
+            LocalDateTime startsAt) throws Exception {
+        String body = "{\"serviceId\":\"" + requestedServiceId
+                + "\",\"vehicleId\":\"" + requestedVehicleId
+                + "\",\"startsAt\":\"" + startsAt + "\"}";
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/appointments"))
+                .header("Authorization", "Bearer " + roleToken)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 }

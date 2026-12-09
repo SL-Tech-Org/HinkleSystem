@@ -34,4 +34,5 @@ public class AppointmentAvailabilityController {
             @RequestParam @DateTimeFormat(iso = DATE) LocalDate date) {
         return availability.getAvailability(serviceId, date);
     }
+
 }

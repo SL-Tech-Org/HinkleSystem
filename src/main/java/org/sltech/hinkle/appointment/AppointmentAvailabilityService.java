@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -58,6 +59,7 @@ public class AppointmentAvailabilityService {
         this.clock = clock;
     }
 
+    @Transactional(readOnly = true)
     public List<ServiceOption> getServices() {
         return services.findAllByActiveTrueAndMaxDurationIsNotNullOrderByNameAscIdAsc().stream()
                 .map(
@@ -65,6 +67,9 @@ public class AppointmentAvailabilityService {
                                 new ServiceOption(
                                         service.getId(),
                                         service.getName(),
+                                        service.getSummary(),
+                                        service.getDescription(),
+                                        List.copyOf(service.getInclusions()),
                                         service.getMaxDuration(),
                                         service.getMinDuration(),
                                         service.getMaxDuration()))

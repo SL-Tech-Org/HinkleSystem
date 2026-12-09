@@ -311,9 +311,15 @@ class AppointmentAvailabilityServiceTest {
     void serviceOptionsExposeRangeAndReserveMaximum() {
         service.setMinDuration(30);
         service.setMaxDuration(60);
+        service.setSummary("Exterior hand wash");
+        service.setDescription("A detailed exterior clean.");
+        service.setInclusions(List.of("Rinse the vehicle"));
         when(services.findAllByActiveTrueAndMaxDurationIsNotNullOrderByNameAscIdAsc())
                 .thenReturn(List.of(service));
         var option = availability.getServices().getFirst();
+        assertEquals("Exterior hand wash", option.summary());
+        assertEquals("A detailed exterior clean.", option.description());
+        assertEquals(List.of("Rinse the vehicle"), option.inclusions());
         assertEquals(30, option.minDuration());
         assertEquals(60, option.maxDuration());
         assertEquals(60, option.durationMinutes());
