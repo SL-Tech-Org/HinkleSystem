@@ -86,6 +86,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "custFrontend:build:production"
@@ -158,6 +161,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "empFrontend:build:production"
