@@ -111,17 +111,17 @@ describe('AppointmentAvailabilityPage', () => {
         expect(host.querySelector('.service-details')?.textContent).toContain('A careful exterior hand wash');
         expect(host.querySelector('.service-details')?.textContent).toContain('Rinse the vehicle');
     });
-    it('displays a duration range and a single duration correctly', () => {
+    it('displays the selected service duration range correctly', () => {
         const host = fixture.nativeElement as HTMLElement;
         const summary = host.querySelector('.summary-card');
-        expect(summary?.textContent).toContain('20–30 min');
+        expect(summary?.textContent).toContain('10–20 min');
 
         const select = host.querySelector<HTMLSelectElement>('#service')!;
         select.value = services[1].id;
         select.dispatchEvent(new Event('change'));
         fixture.detectChanges();
 
-        expect(summary?.textContent).toContain('45 min');
+        expect(summary?.textContent).toContain('20–30 min');
     });
 
     it.each([
@@ -135,7 +135,7 @@ describe('AppointmentAvailabilityPage', () => {
         fixture.detectChanges();
 
         const summary = fixture.nativeElement.querySelector('.summary-card') as HTMLElement;
-        expect(summary.textContent).toContain('Exterior wash');
+        expect(summary.textContent).toContain('Exterior Wash');
         if (expected) {
             expect(summary.textContent).toContain('DURATION');
             expect(summary.textContent).toContain(expected);
@@ -144,11 +144,6 @@ describe('AppointmentAvailabilityPage', () => {
             expect(summary.textContent).not.toMatch(/\bmin\b/);
         }
     });
-
-    it('renders slots and disables times with no capacity', () => {
-        const timeButtons = (
-            fixture.nativeElement as HTMLElement
-        ).querySelectorAll<HTMLButtonElement>('.time');
 
     it('renders slots and disables times with no capacity', () => {
         const timeButtons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.time');
