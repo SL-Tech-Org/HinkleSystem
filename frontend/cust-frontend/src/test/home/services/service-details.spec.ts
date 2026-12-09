@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceDetailsPage } from '../../../app/pages/services/serviceDetails/service-details';
 import { OfferedServiceService } from '../../../app/pages/home/services/offered-service.service';
 import { ServiceDetails, ServiceSummary } from '../../../app/pages/home/services/service.model';
-
+import { signal } from '@angular/core';
+import { AuthService, AuthorizationService } from 'shared';
 
 describe('ServiceDetailsPage', () => {
     const serviceId = 'service-123';
@@ -17,6 +18,7 @@ describe('ServiceDetailsPage', () => {
         minDuration: 30,
         maxDuration: 45
     };
+
 
     const serviceDetails: ServiceDetails = {
         ...serviceSummary,
@@ -78,9 +80,26 @@ describe('ServiceDetailsPage', () => {
                     }
                 },
                 {
+    provide: AuthService,
+    useValue: {
+        user: signal(null),
+        isAuthReady: signal(true),
+        logout: vi.fn()
+    }
+},
+{
+    provide: AuthorizationService,
+    useValue: {
+        user: signal(null),
+        clear: vi.fn(),
+        loadCurrentUser: vi.fn()
+    }
+},
+                {
                     provide: OfferedServiceService,
                     useValue: api
-                }
+                },
+                
             ]
         }).compileComponents();
     });
@@ -160,6 +179,7 @@ describe('ServiceDetailsPage', () => {
         );
         expect(fixture.componentInstance.loading()).toBe(false);
     });
+
 
     it('navigates to appointment availability when booking', () => {
         createComponent();
