@@ -89,29 +89,29 @@ test.describe('Browse active services', () => {
         }
     });
 
-    // test('service cards should not contain interactive elements', async ({ page }) => {
-    //     const cards = page.locator('.service-card');
+    test('service cards should not contain interactive elements', async ({ page }) => {
+        const cards = page.locator('.service-card');
 
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
-    //     for (const card of await cards.all()) {
-    //         await expect(card.locator('a, button, [role="button"], [role="link"]')).toHaveCount(0);
-    //     }
-    // });
+        for (const card of await cards.all()) {
+            await expect(card.locator('a, button, [role="button"], [role="link"]')).toHaveCount(0);
+        }
+    });
 
-    // test('clicking a service image should not open service details', async ({ page }) => {
-    //     const cards = page.locator('.service-card');
+    test('clicking a service image should not open service details', async ({ page }) => {
+        const cards = page.locator('.service-card');
 
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
-    //     await cards.first().locator('.service-image').click();
+        await cards.first().locator('.service-image').click();
 
-    //     await expect(page).toHaveURL(/\/services$/);
+        await expect(page).toHaveURL(/\/services$/);
 
-    //     await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
-    // });
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+    });
 
     test('services should remain accessible on mobile devices', async ({ page }) => {
         await page.setViewportSize({
@@ -181,46 +181,18 @@ test.describe('Browse active services', () => {
             }
         });
 
-    //     test('a signed-in customer can browse services without opening service details', async ({
-    //         page
-    //     }) => {
-    //         const cards = page.locator('.service-card');
+        test('a signed-in customer can browse services without opening service details', async ({
+            page
+        }) => {
+            const cards = page.locator('.service-card');
 
-    //         await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
 
-    //         await cards.first().locator('.service-image').click();
+            await cards.first().locator('.service-image').click();
 
-    //         await expect(page).toHaveURL('/services');
-    //         await expect(page.getByRole('dialog')).toHaveCount(0);
-    //         await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
-    //     });
-    // });
-
-    test('service cards should contain links to service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-    const serviceLink = firstCard.locator('a');
-
-    await expect(serviceLink).toHaveCount(1);
-    await expect(serviceLink).toHaveAttribute(
-        'href',
-        /\/services\/[^/]+$/
-    );
-});
-
-test('clicking a service image should open service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-
-    await firstCard.locator('img').click();
-
-    await expect(page).toHaveURL(/\/services\/[^/]+$/);
-});
-
-test('a signed-in customer can browse services and open service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-
-    await firstCard.locator('img').click();
-
-    await expect(page).toHaveURL(/\/services\/[^/]+$/);
+            await expect(page).toHaveURL('/services');
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        });
     });
-});
 });
