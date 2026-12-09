@@ -2,14 +2,13 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { PublicFooter, PublicNavbar } from 'shared';
 import { SavedVehicle, VEHICLE_TYPES, VehicleType } from './vehicle.model';
 import { VehicleService } from './vehicle.service';
 
 @Component({
     selector: 'app-my-vehicles',
-    imports: [PublicNavbar, PublicFooter, RouterLink, ReactiveFormsModule],
+    imports: [PublicNavbar, PublicFooter, ReactiveFormsModule],
     templateUrl: './my-vehicles.html',
     styleUrl: './my-vehicles.css',
 })

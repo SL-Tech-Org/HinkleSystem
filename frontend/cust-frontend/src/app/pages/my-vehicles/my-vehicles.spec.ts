@@ -38,8 +38,11 @@ describe('MyVehicles', () => {
     });
 
     it('shows the optional empty state without forcing vehicle registration', () => {
-        expect(fixture.nativeElement.textContent).toContain('No saved vehicles yet');
+        expect(fixture.nativeElement.textContent).toContain('No vehicles associated with your account.');
         expect(fixture.nativeElement.querySelector('form')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.breadcrumb')).toBeNull();
+        expect(fixture.nativeElement.querySelector('.empty-message')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.profile-panel')).toBeNull();
         expect(api.getMyVehicles).toHaveBeenCalledOnce();
     });
 
@@ -88,6 +91,21 @@ describe('MyVehicles', () => {
         expect(fixture.nativeElement.textContent).toContain('Invalid vehicle label.');
     });
 
+    it('uses the centered profile layout only when the customer profile is missing', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.profile-header')).toBeNull();
+        expect(host.querySelector('.profile-panel')).toBeNull();
+
+        api.getMyVehicles.mockReturnValueOnce(missingProfile());
+        fixture.componentInstance.loadVehicles();
+        fixture.detectChanges();
+
+        expect(host.querySelector('.profile-header')).not.toBeNull();
+        expect(host.querySelector('.profile-panel')).not.toBeNull();
+        expect(host.querySelector('.saved-section')).toBeNull();
+        expect(host.querySelector('.empty-message')).toBeNull();
+    });
+
     it('completes a missing profile once and immediately allows vehicle registration', () => {
         const c = fixture.componentInstance;
         api.getMyVehicles.mockReturnValueOnce(missingProfile());
@@ -95,7 +113,7 @@ describe('MyVehicles', () => {
         fixture.detectChanges();
 
         expect(fixture.nativeElement.textContent).toContain('Complete your customer profile');
-        expect(fixture.nativeElement.textContent).not.toContain('No saved vehicles yet');
+        expect(fixture.nativeElement.textContent).not.toContain('No vehicles associated with your account.');
         expect(fixture.nativeElement.querySelector('.page-header button')).toBeNull();
 
         c.completeProfile();
@@ -115,7 +133,7 @@ describe('MyVehicles', () => {
         fixture.detectChanges();
 
         expect(c.profileMissing()).toBe(false);
-        expect(fixture.nativeElement.textContent).toContain('No saved vehicles yet');
+        expect(fixture.nativeElement.textContent).toContain('No vehicles associated with your account.');
         expect(fixture.nativeElement.textContent).toContain('Your profile is complete');
 
         api.addVehicle.mockReturnValue(of(saved));
