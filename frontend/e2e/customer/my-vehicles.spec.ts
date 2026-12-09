@@ -74,3 +74,4 @@ test('customer can add vehicles, validate required fields and reload persisted d
         expect.objectContaining({ label: truck, vehicleType: 'PICKUP_TRUCK' }),
     ]));
 });
+
