@@ -1,0 +1,128 @@
+<lib-public-navbar />
+
+<main class="service-details-page">
+    <div class="service-content">
+
+        <a routerLink="/services" class="back-link">
+            <span aria-hidden="true">←</span>
+            Back to services
+        </a>
+
+        @if (loading()) {
+            <p class="loading-message" role="status" aria-live="polite">
+                Loading service details...
+            </p>
+        } @else if (error()) {
+            <section class="error-message" role="alert">
+                <h1>Service unavailable</h1>
+                <p>{{ error() }}</p>
+                <a routerLink="/services">Return to services</a>
+            </section>
+        } @else if (service(); as details) {
+
+            <section class="service-overview">
+
+                <div class="service-image">
+                    @if (details.imageUrl) {
+                        <img [src]="details.imageUrl" [alt]="details.name" />
+                    } @else {
+                        <div class="image-placeholder">
+                            Service image unavailable
+                        </div>
+                    }
+
+                    <div class="image-caption">
+                        {{ details.name }}
+                    </div>
+                </div>
+
+                <div class="service-information">
+
+                    <p class="section-label">OUR SERVICES</p>
+
+                    <h1>{{ details.name }}</h1>
+
+                    <p class="service-summary">
+                        {{ details.summary }}
+                    </p>
+
+                    <p class="service-description">
+                        {{ details.description }}
+                    </p>
+
+                    <div class="duration-information">
+                        <span class="duration-label">Estimated duration</span>
+                        <strong>
+                            @if (details.minDuration === details.maxDuration) {
+                                {{ details.minDuration }} min
+                            } @else {
+                                {{ details.minDuration }}–{{ details.maxDuration }} min
+                            }
+                        </strong>
+                    </div>
+
+                    <section class="pricing-information">
+                        <h2>Pricing</h2>
+
+                        <p class="pricing-description">
+                            Prices may vary depending on your vehicle and treatment method.
+                        </p>
+
+                        @if (details.prices?.length) {
+                            <div class="price-list">
+                                @for (price of details.prices; track price.servicePriceId) {
+                                    <div class="price-row">
+                                        <div class="price-vehicle">
+                                            <strong>{{ vehicleLabel(price.vehicleType) }}</strong>
+                                            <span>{{ methodLabel(price.methodType) }}</span>
+                                        </div>
+
+                                        <strong class="price-amount">
+                                            {{ priceLabel(price.pricingType, price.amount, price.currency) }}
+                                        </strong>
+                                    </div>
+                                }
+                            </div>
+                        } @else {
+                            <p>Pricing information is currently unavailable.</p>
+                        }
+                    </section>
+
+                    <button
+                        type="button"
+                        class="booking-button"
+                        (click)="bookAppointment()"
+                    >
+                        Book appointment
+                        <span aria-hidden="true">→</span>
+                    </button>
+
+                </div>
+            </section>
+
+            <section class="inclusions-section">
+                <div class="inclusions-heading">
+                    <p class="section-label">SERVICE DETAILS</p>
+                    <h2>What's included</h2>
+                    <p>Discover what's included in this service.</p>
+                </div>
+
+                @if (details.inclusions.length) {
+                    <ul class="inclusions-list">
+                        @for (inclusion of details.inclusions; track inclusion) {
+                            <li>
+                                <span class="inclusion-check" aria-hidden="true">✓</span>
+                                {{ inclusion }}
+                            </li>
+                        }
+                    </ul>
+                } @else {
+                    <p>Details about included treatments are not available.</p>
+                }
+            </section>
+        }
+
+    </div>
+</main>
+
+<lib-public-footer />
