@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Page, test } from '@playwright/test';
 import process from 'node:process';
 
 export type TestRole = 'CUSTOMER' | 'EMPLOYEE' | 'OWNER';
@@ -9,7 +9,7 @@ export async function loginAs(page: Page, role: TestRole) {
     const password = process.env[`E2E_${role}_PASSWORD`] || process.env[`${role}_TEST_PASSWORD`];
 
     if (!email || !password) {
-        throw new Error(`Set E2E_${role}_EMAIL and E2E_${role}_PASSWORD in the environment or frontend/.env.e2e`);
+        test.skip(true, `Set E2E_${role}_EMAIL and E2E_${role}_PASSWORD to run this authenticated journey`);
     }
 
     await page.goto('/login');
