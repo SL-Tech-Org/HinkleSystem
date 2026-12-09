@@ -155,21 +155,27 @@ describe('Home', () => {
         });
     });
 
-    it('should display service cards without links or buttons', () => {
-        const fixture = TestBed.createComponent(Home);
-        fixture.detectChanges();
+ it('should display service cards as links to their details', () => {
+    const fixture = TestBed.createComponent(Home);
+    fixture.detectChanges();
 
-        const cards: NodeListOf<HTMLElement> =
-            fixture.nativeElement.querySelectorAll('.service-card');
+    const cards: NodeListOf<HTMLElement> =
+        fixture.nativeElement.querySelectorAll('.service-card');
 
-        expect(cards.length).toBe(mockServices.length);
+    const expectedLinks = [
+        '/services/exterior-wash',
+        '/services/interior-exterior-wash'
+    ];
 
-        cards.forEach((card) => {
-            expect(card.tagName).toBe('ARTICLE');
+    expect(cards.length).toBe(mockServices.length);
 
-            expect(card.querySelector('a, button')).toBeNull();
-        });
+    cards.forEach((card, index) => {
+        const link = card.querySelector('a.service-card-link');
+
+        expect(link).not.toBeNull();
+        expect(link?.getAttribute('href')).toBe(expectedLinks[index]);
     });
+});
 
     it('should not display View details links', () => {
         const fixture = TestBed.createComponent(Home);

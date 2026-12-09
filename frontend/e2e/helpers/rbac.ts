@@ -3,14 +3,19 @@ import process from 'node:process';
 
 export type TestRole = 'CUSTOMER' | 'EMPLOYEE' | 'OWNER';
 
-export async function loginAs(page: Page, role: TestRole) {
-
+export function requireTestCredentials(role: TestRole) {
     const email = process.env[`E2E_${role}_EMAIL`] || process.env[`${role}_TEST_EMAIL`];
     const password = process.env[`E2E_${role}_PASSWORD`] || process.env[`${role}_TEST_PASSWORD`];
 
     if (!email || !password) {
         test.skip(true, `Set E2E_${role}_EMAIL and E2E_${role}_PASSWORD to run this authenticated journey`);
     }
+
+    return { email, password };
+}
+
+export async function loginAs(page: Page, role: TestRole) {
+    const { email, password } = requireTestCredentials(role);
 
     await page.goto('/login');
 

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { loginAs } from '../helpers/rbac';
+import { loginAs, requireTestCredentials } from '../helpers/rbac';
 
 test('guest cannot open the vehicle page', async ({ page }) => {
     await page.goto('/customer-portal/vehicles');
@@ -9,6 +9,7 @@ test('guest cannot open the vehicle page', async ({ page }) => {
 
 test('customer can add vehicles, validate required fields and reload persisted data', async ({ page }) => {
     test.setTimeout(60_000);
+    requireTestCredentials('CUSTOMER');
     const identityRequest = page.waitForRequest(req =>
         req.url().endsWith('/api/auth/current-user') && req.method() === 'GET');
     await loginAs(page, 'CUSTOMER');
@@ -73,3 +74,4 @@ test('customer can add vehicles, validate required fields and reload persisted d
         expect.objectContaining({ label: truck, vehicleType: 'PICKUP_TRUCK' }),
     ]));
 });
+
