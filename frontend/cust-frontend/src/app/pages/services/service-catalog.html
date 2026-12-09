@@ -9,8 +9,9 @@
     } @else if (error()) {
         <div class="status-message" role="alert">
             <p>{{ error() }}</p>
-
-            <button class="retry-button" type="button" (click)="loadServices()"> Try again </button>
+            <button class="retry-button" type="button" (click)="loadServices()">
+                Try again
+            </button>
         </div>
     } @else if (services().length === 0) {
         <div class="status-message">
@@ -20,26 +21,31 @@
         <div class="services-grid">
             @for (service of visibleServices(); track service.serviceId; let i = $index) {
                 <article class="service-card">
-                    <img
-                        class="service-image"
-                        [src]="getServiceImage(service)"
-                        [alt]="service.name"
-                        loading="lazy"
-                    />
+                    <a
+                        class="service-card-link"
+                        [routerLink]="['/services', serviceSlug(service.name)]"
+                    >
+                        <img
+                            class="service-image"
+                            [src]="getServiceImage(service)"
+                            [alt]="service.name"
+                            loading="lazy"
+                        />
 
-                    <div class="service-card-content">
-                        <span class="service-number">
-                            {{ i + 1 < 10
-                            ? '0' + (i + 1)
-                            : i + 1 }}
-                        </span>
+                        <div class="service-card-content">
+                            <span class="service-number">
+                                {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}
+                            </span>
 
-                        <h3>{{ service.name }}</h3>
+                            <h3>{{ service.name }}</h3>
+                            <p>{{ service.summary }}</p>
 
-                        <p>{{ service.summary }}</p>
-                        @if (durationLabel(service); as duration) {
-                            <span class="service-duration">{{ duration }}</span>
-                        }
+			    @if (durationLabel(service); as duration) {
+                                <span class="service-duration">{{ duration }}</span>
+                            }
+                        </div>
+                    </a>
+
                         @if (showDescriptions()) {
                             <details class="service-description" #descriptionPanel
                                 (toggle)="descriptionPanel.open && loadDescription(service.serviceId)">
@@ -55,8 +61,7 @@
                                         (click)="loadDescription(service.serviceId)">Try again</button>
                                 }
                             </details>
-                        }
-                    </div>
+			}
                 </article>
             }
         </div>
@@ -71,3 +76,83 @@
         }
     }
 </section>
+
+<!-- <section id="offered-services" class="services-section">
+    <ng-content></ng-content>
+
+    @if (loading()) {
+    <div class="status-message" role="status">
+        <div class="spinner"></div>
+        <p>Loading services...</p>
+    </div>
+    } @else if (error()) {
+    <div class="status-message" role="alert">
+        <p>{{ error() }}</p>
+
+        <button class="retry-button" type="button" (click)="loadServices()"> Try again </button>
+    </div>
+    } @else if (services().length === 0) {
+    <div class="status-message">
+        <p>No services are currently available.</p>
+    </div>
+    } @else {
+    <div class="services-grid">
+
+        @for (service of visibleServices(); track service.serviceId; let i = $index) {
+        <article class="service-card" 
+                 /* [routerLink]="['/services', 
+                 serviceSlug(service.name)]" 
+                 tabindex="0" 
+                 role="link" */
+                 >
+                <a
+        class="service-card-link"
+        [routerLink]="['/services', serviceSlug(service.name)]"
+    >
+        <img
+            class="service-image"
+            [src]="getServiceImage(service)"
+            [alt]="service.name"
+            loading="lazy"
+        />
+
+        <div class="service-card-content">
+            <span class="service-number">
+                {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}
+            </span>
+            <h3>{{ service.name }}</h3>
+            <p>{{ service.summary }}</p>
+
+            @if (durationLabel(service); as duration) {
+                <span class="service-duration">{{ duration }}</span>
+            }
+        </div>
+    </a> -->
+            <!-- <img class="service-image" [src]="getServiceImage(service)" [alt]="service.name" loading="lazy" />
+
+            <div class="service-card-content">
+                <span class="service-number">
+                    {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }} </span>
+
+                        <h3>{{ service.name }}</h3>
+
+                        <p>{{ service.summary }}</p>
+                        @if (durationLabel(service); as duration) {
+                        <span class="service-duration">{{ duration }}</span>
+                        }
+            </div>
+	}
+        </article>
+        }
+    </div>
+
+    @if (limit() !== undefined) {
+    <div class="catalog-actions">
+        <a class="all-services-link" routerLink="/services">
+            <span class="all-services-label">View all services</span>
+            <span aria-hidden="true">→</span>
+        </a>
+    </div>
+    }
+    }
+</section> -->

@@ -61,7 +61,7 @@ export default defineConfig({
         {
             name: 'customer-mobile',
             testDir: './e2e/customer',
-            testMatch: '**/rbac.spec.ts',
+            testMatch: ['**/rbac.spec.ts', '**/service-details-mobile.spec.ts'],
             use: {
                 ...devices['iPhone 13'],
                 browserName: 'chromium',

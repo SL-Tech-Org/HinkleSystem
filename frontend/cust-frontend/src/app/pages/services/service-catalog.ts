@@ -78,4 +78,13 @@ export class ServiceCatalog implements OnInit {
             max = service.maxDuration;
         return min == null || max == null ? '' : min === max ? `${min} min` : `${min}–${max} min`;
     }
+    
+      serviceSlug(name: string): string {
+    return name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+        // This converts a service name such as Engine Cleaning into engine-cleaning for the endpoints
+      }
 }
