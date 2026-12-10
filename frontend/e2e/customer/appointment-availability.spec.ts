@@ -49,7 +49,7 @@ test('customer can book an available appointment for an owned vehicle', async ({
     await expect(page.locator('.review-card')).toContainText('Daily car');
 
     await page.getByRole('button', { name: 'Confirm appointment' }).click();
-    await expect(page.getByRole('heading', { name: 'Appointment confirmed' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Appointment confirmed', level: 2 })).toBeVisible();
     await expect(page.getByRole('status')).toContainText('Appointment confirmed');
     expect(bookingRequests).toEqual([
         {

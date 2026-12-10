@@ -45,7 +45,7 @@ test('customer can complete appointment booking on a phone', async ({ page, isMo
     expect(hasSummaryOverflow).toBe(false);
 
     await page.getByRole('button', { name: 'Confirm appointment' }).click();
-    await expect(page.getByRole('heading', { name: 'Appointment confirmed' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Appointment confirmed', level: 2 })).toBeVisible();
     await expect(page.getByRole('status')).toContainText('Appointment confirmed');
     await expect(page.locator('.confirmation-card')).toContainText('Daily car');
     expect(bookingRequests).toHaveLength(1);
