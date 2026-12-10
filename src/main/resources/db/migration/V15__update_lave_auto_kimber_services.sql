@@ -7,14 +7,21 @@ SET name = 'Exterior Wash',
     max_duration = 20
 WHERE service_id = 'a1000000-0000-4000-8000-000000000001';
 
-UPDATE offered_services
-SET name = 'Interior Cleaning',
-    summary = 'Clean the cabin, seats, carpets and interior surfaces.',
-    description = 'A detailed interior clean, including vacuuming, surface cleaning and finishing the cabin.',
-    active = TRUE,
-    min_duration = 20,
-    max_duration = 30
-WHERE service_id = 'a1000000-0000-4000-8000-000000000002';
+-- V12 may delete this service on databases without bookings that reference it.
+INSERT INTO offered_services
+    (service_id, name, summary, description, active, min_duration, max_duration)
+VALUES
+    ('a1000000-0000-4000-8000-000000000002', 'Interior Cleaning',
+     'Clean the cabin, seats, carpets and interior surfaces.',
+     'A detailed interior clean, including vacuuming, surface cleaning and finishing the cabin.',
+     TRUE, 20, 30)
+ON CONFLICT (service_id) DO UPDATE
+SET name = EXCLUDED.name,
+    summary = EXCLUDED.summary,
+    description = EXCLUDED.description,
+    active = EXCLUDED.active,
+    min_duration = EXCLUDED.min_duration,
+    max_duration = EXCLUDED.max_duration;
 
 UPDATE offered_services
 SET name = 'Interior & Exterior Hand Wash',
