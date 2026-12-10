@@ -40,7 +40,7 @@
                             <h3>{{ service.name }}</h3>
                             <p>{{ service.summary }}</p>
 
-                            @if (durationLabel(service); as duration) {
+			    @if (durationLabel(service); as duration) {
                                 <span class="service-duration">{{ duration }}</span>
                             }
                         </div>
@@ -124,6 +124,7 @@
                         <span class="service-duration">{{ duration }}</span>
                         }
             </div>
+	}
         </article>
         }
     </div>

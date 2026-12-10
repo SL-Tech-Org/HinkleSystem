@@ -113,4 +113,20 @@ describe('OfferedServiceService', () => {
         expect(errorStatus).toBe(0);
     });
 
+    it('fetches the full customer-facing description by service ID', () => {
+        const details = {
+            ...mockServices[0],
+            description: 'The latest description saved by the owner.',
+            inclusions: ['Window cleaning']
+        };
+
+        service.getServiceById(details.serviceId).subscribe((result) => {
+            expect(result).toEqual(details);
+        });
+
+        const request = httpMock.expectOne(`/api/services/${details.serviceId}`);
+        expect(request.request.method).toBe('GET');
+        request.flush(details);
+    });
+
 });

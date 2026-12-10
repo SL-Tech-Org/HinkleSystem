@@ -2,3 +2,7 @@
 body {
     margin: 0;
 }
+
+lib-portal-layout .portal-body > .portal-content:has(> app-services) {
+    padding-block-start: 0;
+}

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { OfferedServiceService } from '../home/services/offered-service.service';
 import { ServiceSummary } from '../home/services/service.model';
 
+
 @Component({
     selector: 'app-service-catalog',
     standalone: true,
@@ -12,6 +13,7 @@ import { ServiceSummary } from '../home/services/service.model';
 })
 export class ServiceCatalog implements OnInit {
     private readonly offeredService = inject(OfferedServiceService);
+
 
     readonly services = signal<ServiceSummary[]>([]);
     readonly limit = input<number>();

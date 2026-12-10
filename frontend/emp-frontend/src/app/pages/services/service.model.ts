@@ -31,6 +31,14 @@ export interface CreateServiceRequest {
     prices: ServicePriceRequest[];
     imageDataUrl: string | null;
 }
+export type UpdateServiceRequest = Pick<
+    CreateServiceRequest,
+    'summary' | 'description' | 'inclusions' | 'prices'
+> & {
+    minDuration: number | null;
+    maxDuration: number | null;
+};
+
 export interface ServiceResponse {
     serviceId: string;
     name: string;
