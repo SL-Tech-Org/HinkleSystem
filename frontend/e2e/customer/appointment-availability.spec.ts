@@ -14,6 +14,14 @@ test('customer can book an available appointment for an owned vehicle', async ({
 
     await page.goto('/appointments/availability');
     await expect(page.getByRole('heading', { name: 'Select date and time' })).toBeVisible();
+    const progress = page.getByRole('list', { name: 'Booking progress' });
+    await expect(progress.getByRole('listitem')).toHaveText([
+        '1 Date & time',
+        '2 Information',
+        '3 Summary',
+        '4 Confirmation',
+    ]);
+    await expect(progress.getByRole('listitem').first()).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.time')).toHaveCount(2);
     await expect(page.locator('.summary-card')).toContainText('10–20 min');
     await expect(page.locator('.time').nth(0)).toBeEnabled();

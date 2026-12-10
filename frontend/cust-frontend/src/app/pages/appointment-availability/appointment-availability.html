@@ -5,33 +5,32 @@
     <p class="intro">{{ stepIntro() }}</p>
 
     <ol class="steps" aria-label="Booking progress">
-        <li [class.complete]="!!selectedServiceId()">1&nbsp; Service</li>
         <li
             [class.current]="currentStep() === 'date-time'"
             [class.complete]="currentStep() !== 'date-time'"
             [attr.aria-current]="currentStep() === 'date-time' ? 'step' : null"
         >
-            2&nbsp; Date &amp; time
+            1&nbsp; Date &amp; time
         </li>
         <li
             [class.current]="currentStep() === 'information'"
             [class.complete]="currentStep() === 'summary' || currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'information' ? 'step' : null"
         >
-            3&nbsp; Information
+            2&nbsp; Information
         </li>
         <li
             [class.current]="currentStep() === 'summary'"
             [class.complete]="currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'summary' ? 'step' : null"
         >
-            4&nbsp; Summary
+            3&nbsp; Summary
         </li>
         <li
             [class.current]="currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'confirmation' ? 'step' : null"
         >
-            5&nbsp; Confirmation
+            4&nbsp; Confirmation
         </li>
     </ol>
 
