@@ -75,7 +75,11 @@ export default defineConfig({
         {
             name: 'employee-mobile',
             testDir: './e2e/employee',
-            testMatch: '**/rbac.spec.ts',
+            testMatch: [
+                '**/rbac.spec.ts',
+                '**/service-edit.spec.ts',
+                '**/service-edit-errors.spec.ts'
+            ],
             use: {
                 ...devices['iPhone 13'],
                 browserName: 'chromium',

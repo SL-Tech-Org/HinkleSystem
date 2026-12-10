@@ -30,6 +30,10 @@ test.describe('Browse active services', () => {
         const cards = page.locator('.service-card');
 
         await expect.poll(() => cards.count()).toBe(7);
+    test('a guest can view at least the 6 seeded active services', async ({ page }) => {
+        const cards = page.locator('.service-card');
+
+        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(6);
 
         for (const card of await cards.all()) {
             await expect(card).toBeVisible();

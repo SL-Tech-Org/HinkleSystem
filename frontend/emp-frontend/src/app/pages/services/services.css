@@ -5,7 +5,7 @@
 .services-page {
     max-width: 1400px;
     margin: auto;
-    padding: 24px;
+    padding: 0 24px 24px;
 }
 .page-heading,
 .modal-header,
@@ -78,10 +78,12 @@ summary:focus-visible {
 }
 .service-grid {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 20px;
 }
 .service-card {
+    position: relative;
     background: white;
     border: 1px solid #dbe3eb;
     border-radius: 13px;
@@ -165,6 +167,66 @@ summary:focus-visible {
     padding-bottom: 16px;
     margin-bottom: 20px;
 }
+.service-card-trigger {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.service-card-trigger::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+}
+
+.service-card-trigger:hover {
+    text-decoration: underline;
+}
+
+.details-dialog {
+    width: min(600px, calc(100% - 24px));
+}
+
+.details-content {
+    display: grid;
+    gap: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.details-content .service-image {
+    border-radius: 8px;
+}
+
+.details-description {
+    margin-top: 0.875rem;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+
+.details-inclusions {
+    display: grid;
+    gap: 0.375rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.details-inclusions li {
+    display: flex;
+    gap: 0.625rem;
+    padding: 0.375rem 0.625rem;
+    background: #f4f7fa;
+}
+
+.details-inclusions span {
+    color: #27614a;
+}
+
 .modal-header h2 {
     margin: 0;
     font-size: 25px;
@@ -222,9 +284,15 @@ summary:focus-visible {
 }
 .inclusion-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     align-items: center;
 }
+.inclusion-row input {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
 .price-row {
     border: 1px solid #dce3eb;
     border-radius: 10px;
@@ -296,12 +364,13 @@ small.error {
 }
 @media (max-width: 600px) {
     .services-page {
-        padding: 14px;
+        padding: 0 14px 14px;
     }
     .page-heading {
         align-items: flex-start;
         flex-wrap: wrap;
     }
+
     .create-dialog {
         padding: 15px;
     }
@@ -323,4 +392,43 @@ small.error {
     .price-list strong {
         text-align: left;
     }
+}
+
+
+.inclusion-options {
+    max-height: 10rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: #f1f2f4;
+}
+
+.inclusion-options button {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0.625rem 0.875rem;
+    background: transparent;
+    color: #002147;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.inclusion-options button:hover,
+.inclusion-options button:focus-visible {
+    background: #e2e5ea;
+}
+
+.inclusion-options button:focus-visible {
+    outline-offset: -3px;
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }

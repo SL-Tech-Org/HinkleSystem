@@ -28,6 +28,7 @@ WHERE service.service_id IN (
     'a1000000-0000-4000-8000-000000000006',
     'a1000000-0000-4000-8000-000000000014'
 )
+WHERE service.service_id IN ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003')
   AND NOT EXISTS (
     SELECT 1 FROM employee_service_capacity capacity
     WHERE capacity.employee_id = 'demo-technician-1'

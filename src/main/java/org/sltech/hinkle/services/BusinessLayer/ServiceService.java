@@ -12,6 +12,10 @@ public interface ServiceService {
 
     ServiceDetailsResponseModel createService(ServiceRequestModel request);
 
+    ServiceDetailsResponseModel updateService(UUID serviceId, ServiceUpdateRequestModel request);
+
+    void setServiceActive(UUID serviceId, boolean active);
+
     List<ServiceDetailsResponseModel> getAllServicesForOwner();
 
     String getServiceImage(UUID serviceId);

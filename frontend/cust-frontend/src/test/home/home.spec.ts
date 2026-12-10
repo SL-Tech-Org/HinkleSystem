@@ -65,6 +65,17 @@ describe('Home', () => {
         return fixture.debugElement.query(By.directive(ServiceCatalog)).componentInstance;
     }
 
+    it('links each service card to its full details page', () => {
+        const fixture = TestBed.createComponent(ServicesPage);
+        fixture.detectChanges();
+
+        const links = fixture.nativeElement.querySelectorAll('.service-card-link') as NodeListOf<HTMLAnchorElement>;
+        expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+            '/services/exterior-wash',
+            '/services/interior-exterior-wash'
+        ]);
+    });
+
     // Homepage tests
 
     it('should create the homepage', () => {
