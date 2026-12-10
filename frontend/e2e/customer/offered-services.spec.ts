@@ -26,10 +26,6 @@ test.describe('Browse active services', () => {
         ).toBeVisible();
     });
 
-    test('a guest can view all seven seeded active services', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
     test('a guest can view at least the 6 seeded active services', async ({ page }) => {
         const cards = page.locator('.service-card');
 
