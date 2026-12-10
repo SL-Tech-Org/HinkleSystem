@@ -20,6 +20,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -161,9 +162,9 @@ class SecurityConfigTest {
 
                 // Appointment booking
                 Arguments.of("POST", "/api/appointments", null, 401),
-                Arguments.of("POST", "/api/appointments", "CUSTOMER", 200),
-                Arguments.of("POST", "/api/appointments", "EMPLOYEE", 200),
-                Arguments.of("POST", "/api/appointments", "OWNER", 200),
+                Arguments.of("POST", "/api/appointments", "CUSTOMER", 400),
+                Arguments.of("POST", "/api/appointments", "EMPLOYEE", 400),
+                Arguments.of("POST", "/api/appointments", "OWNER", 400),
 
                 // Appointment viewing
                 Arguments.of("GET", "/api/appointments", "CUSTOMER", 200),
@@ -276,7 +277,6 @@ class SecurityConfigTest {
             "/api/employees",
             "/api/schedules/me",
             "/api/schedules/employees/{id}",
-            "/api/appointments",
             "/api/appointments/{id}",
             "/api/appointments/{id}/status",
             "/api/appointments/{id}/employees",
@@ -285,6 +285,11 @@ class SecurityConfigTest {
             "/api/unknown"
         })
         public String testEndpoint() {
+            return "OK";
+        }
+
+        @GetMapping("/api/appointments")
+        public String listAppointments() {
             return "OK";
         }
     }

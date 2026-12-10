@@ -33,5 +33,6 @@ public class EmployeeServiceCapacity {
     protected EmployeeServiceCapacity() {}
 
     public String getEmployeeId() { return employeeId; }
+    public UUID getServiceId() { return serviceId; }
     public int getCapacity() { return capacity; }
 }

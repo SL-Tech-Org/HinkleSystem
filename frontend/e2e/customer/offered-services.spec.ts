@@ -39,11 +39,11 @@ test.describe('Browse active services', () => {
     test('inactive services should not be displayed', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBe(7);
 
         await expect(
             cards.getByRole('heading', {
-                name: 'Interior Cleaning',
+                name: 'Leather Cleaning & Treatment',
                 exact: true
             })
         ).toHaveCount(0);
@@ -52,7 +52,7 @@ test.describe('Browse active services', () => {
     test('each service should display a name, summary and image', async ({ page }) => {
         const cards = page.locator('.service-card');
 
-        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBe(7);
 
         for (const card of await cards.all()) {
             const name = card.locator('h3');
@@ -74,7 +74,7 @@ test.describe('Browse active services', () => {
     test('all service images should load successfully', async ({ page }) => {
         const images = page.locator('.service-card .service-image');
 
-        await expect.poll(() => images.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => images.count()).toBe(7);
 
         for (const image of await images.all()) {
             await image.scrollIntoViewIfNeeded();
@@ -89,29 +89,35 @@ test.describe('Browse active services', () => {
         }
     });
 
-    // test('service cards should not contain interactive elements', async ({ page }) => {
-    //     const cards = page.locator('.service-card');
+    test('service cards expose a link to each service detail page', async ({ page }) => {
+        const cards = page.locator('.service-card');
 
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBe(7);
 
-    //     for (const card of await cards.all()) {
-    //         await expect(card.locator('a, button, [role="button"], [role="link"]')).toHaveCount(0);
-    //     }
-    // });
+        for (const card of await cards.all()) {
+            const link = card.getByRole('link');
+            await expect(link).toHaveCount(1);
+            await expect(link).toHaveAttribute('href', /^\/services\/[a-z0-9-]+$/);
+        }
+    });
 
-    // test('clicking a service image should not open service details', async ({ page }) => {
-    //     const cards = page.locator('.service-card');
+    test('clicking a service image opens that service details page', async ({ page }) => {
+        const cards = page.locator('.service-card');
 
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBe(7);
 
-    //     await cards.first().locator('.service-image').click();
+        const firstCard = cards.first();
+        const link = firstCard.getByRole('link');
+        const href = await link.getAttribute('href');
+        const serviceName = await firstCard.locator('h3').innerText();
+        expect(href).toMatch(/^\/services\/[a-z0-9-]+$/);
 
-    //     await expect(page).toHaveURL(/\/services$/);
+        await firstCard.locator('.service-image').click();
 
-    //     await expect(page.getByRole('dialog')).toHaveCount(0);
-
-    //     await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
-    // });
+        await expect(page).toHaveURL(new RegExp(`${href}$`));
+        await expect(page.getByRole('heading', { name: serviceName, exact: true })).toBeVisible();
+        await expect(page.getByRole('link', { name: /Back to services/ })).toBeVisible();
+    });
 
     test('services should remain accessible on mobile devices', async ({ page }) => {
         await page.setViewportSize({
@@ -121,7 +127,7 @@ test.describe('Browse active services', () => {
 
         const cards = page.locator('.service-card');
 
-        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+        await expect.poll(() => cards.count()).toBe(7);
 
         for (const card of await cards.all()) {
             await card.scrollIntoViewIfNeeded();
@@ -136,12 +142,12 @@ test.describe('Browse active services', () => {
             await page.goto('/services');
         });
 
-        test('a signed-in customer can view at least the 12 seeded active services', async ({
+        test('a signed-in customer can view all seven seeded active services', async ({
             page
         }) => {
             const cards = page.locator('.service-card');
 
-            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+            await expect.poll(() => cards.count()).toBe(7);
 
             for (const card of await cards.all()) {
                 await expect(card).toBeVisible();
@@ -153,11 +159,11 @@ test.describe('Browse active services', () => {
         }) => {
             const cards = page.locator('.service-card');
 
-            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+            await expect.poll(() => cards.count()).toBe(7);
 
             await expect(
                 cards.getByRole('heading', {
-                    name: 'Interior Cleaning',
+                    name: 'Leather Cleaning & Treatment',
                     exact: true
                 })
             ).toHaveCount(0);
@@ -168,7 +174,7 @@ test.describe('Browse active services', () => {
         }) => {
             const cards = page.locator('.service-card');
 
-            await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+            await expect.poll(() => cards.count()).toBe(7);
 
             for (const card of await cards.all()) {
                 await expect(card.locator('h3')).toBeVisible();
@@ -181,46 +187,24 @@ test.describe('Browse active services', () => {
             }
         });
 
-    //     test('a signed-in customer can browse services without opening service details', async ({
-    //         page
-    //     }) => {
-    //         const cards = page.locator('.service-card');
+        test('a signed-in customer can open a service details page', async ({
+            page
+        }) => {
+            const cards = page.locator('.service-card');
 
-    //         await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
+            await expect.poll(() => cards.count()).toBe(7);
 
-    //         await cards.first().locator('.service-image').click();
+            const firstCard = cards.first();
+            const link = firstCard.getByRole('link');
+            const href = await link.getAttribute('href');
+            const serviceName = await firstCard.locator('h3').innerText();
+            expect(href).toMatch(/^\/services\/[a-z0-9-]+$/);
 
-    //         await expect(page).toHaveURL('/services');
-    //         await expect(page.getByRole('dialog')).toHaveCount(0);
-    //         await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(12);
-    //     });
-    // });
+            await firstCard.locator('.service-image').click();
 
-    test('service cards should contain links to service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-    const serviceLink = firstCard.locator('a');
-
-    await expect(serviceLink).toHaveCount(1);
-    await expect(serviceLink).toHaveAttribute(
-        'href',
-        /\/services\/[^/]+$/
-    );
-});
-
-test('clicking a service image should open service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-
-    await firstCard.locator('img').click();
-
-    await expect(page).toHaveURL(/\/services\/[^/]+$/);
-});
-
-test('a signed-in customer can browse services and open service details', async ({ page }) => {
-    const firstCard = page.locator('.service-card').first();
-
-    await firstCard.locator('img').click();
-
-    await expect(page).toHaveURL(/\/services\/[^/]+$/);
+            await expect(page).toHaveURL(new RegExp(`${href}$`));
+            await expect(page.getByRole('heading', { name: serviceName, exact: true })).toBeVisible();
+            await expect(page.getByRole('link', { name: /Back to services/ })).toBeVisible();
+        });
     });
-});
 });

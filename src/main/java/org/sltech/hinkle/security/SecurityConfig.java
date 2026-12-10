@@ -127,8 +127,6 @@ public class SecurityConfig {
                                                 "/api/appointments/*")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
 
-                                        // Appointment creation: customers for themselves; staff on
-                                        // behalf of customers
                                         .requestMatchers(HttpMethod.POST, "/api/appointments")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
 

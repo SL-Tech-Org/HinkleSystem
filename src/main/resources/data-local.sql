@@ -1,17 +1,33 @@
--- Local appointment fixtures reference the existing service catalog.
+-- Local appointment fixtures use Lave-Auto Kimber's published operating hours.
+DELETE FROM business_hours
+WHERE closes_at <> TIME '17:00'
+   OR (day_of_week = 'SUNDAY' AND opens_at <> TIME '08:30')
+   OR (day_of_week <> 'SUNDAY' AND opens_at <> TIME '08:00');
+
 INSERT INTO business_hours (day_of_week, opens_at, closes_at)
-SELECT days.day_of_week, TIME '09:00', TIME '17:00'
-FROM (VALUES ('MONDAY'), ('TUESDAY'), ('WEDNESDAY'), ('THURSDAY'), ('FRIDAY')) AS days(day_of_week)
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM business_hours hours
-    WHERE hours.day_of_week = days.day_of_week
-      AND hours.opens_at = TIME '09:00'
-);
+VALUES
+    ('MONDAY', TIME '08:00', TIME '17:00'),
+    ('TUESDAY', TIME '08:00', TIME '17:00'),
+    ('WEDNESDAY', TIME '08:00', TIME '17:00'),
+    ('THURSDAY', TIME '08:00', TIME '17:00'),
+    ('FRIDAY', TIME '08:00', TIME '17:00'),
+    ('SATURDAY', TIME '08:00', TIME '17:00'),
+    ('SUNDAY', TIME '08:30', TIME '17:00')
+ON CONFLICT (day_of_week, opens_at)
+DO UPDATE SET closes_at = EXCLUDED.closes_at;
 
 INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
 SELECT 'demo-technician-1', service.service_id, 1, TRUE
 FROM offered_services service
+WHERE service.service_id IN (
+    'a1000000-0000-4000-8000-000000000001',
+    'a1000000-0000-4000-8000-000000000002',
+    'a1000000-0000-4000-8000-000000000003',
+    'a1000000-0000-4000-8000-000000000004',
+    'a1000000-0000-4000-8000-000000000005',
+    'a1000000-0000-4000-8000-000000000006',
+    'a1000000-0000-4000-8000-000000000014'
+)
 WHERE service.service_id IN ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003')
   AND NOT EXISTS (
     SELECT 1 FROM employee_service_capacity capacity

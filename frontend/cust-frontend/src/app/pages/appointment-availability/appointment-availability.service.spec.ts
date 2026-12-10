@@ -5,7 +5,11 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { AppointmentAvailabilityService } from './appointment-availability.service';
+import {
+    AppointmentAvailabilityService,
+    AppointmentConfirmation,
+    ServiceOption,
+} from './appointment-availability.service';
 
 describe('AppointmentAvailabilityService', () => {
     let service: AppointmentAvailabilityService;
@@ -22,8 +26,17 @@ describe('AppointmentAvailabilityService', () => {
     afterEach(() => http.verify());
 
     it('loads the bookable services', () => {
-        const expected = [{ id: 'a1000000-0000-4000-8000-000000000001', name: 'Exterior wash', durationMinutes: 30 }];
-        let actual: typeof expected | undefined;
+        const expected = [{
+            id: 'a1000000-0000-4000-8000-000000000001',
+            name: 'Exterior Wash',
+            summary: 'Hand wash the exterior.',
+            description: 'A detailed exterior hand wash.',
+            inclusions: ['Rinse the vehicle'],
+            durationMinutes: 20,
+            minDuration: 10,
+            maxDuration: 20,
+        }];
+        let actual: ServiceOption[] | undefined;
 
         service.getServices().subscribe(result => actual = result);
         http.expectOne('/api/appointments/availability/services').flush(expected);
@@ -51,6 +64,29 @@ describe('AppointmentAvailabilityService', () => {
         expect(request.request.method).toBe('GET');
         expect(request.request.params.get('serviceId')).toBe('a1000000-0000-4000-8000-000000000001');
         expect(request.request.params.get('date')).toBe('2030-05-14');
+        request.flush(expected);
+        expect(actual).toEqual(expected);
+    });
+
+    it('submits a booking request for the selected service, vehicle, and time', () => {
+        const requestBody = {
+            serviceId: 'a1000000-0000-4000-8000-000000000001',
+            vehicleId: 'b1000000-0000-4000-8000-000000000001',
+            startsAt: '2030-05-14T09:00:00',
+        };
+        const expected: AppointmentConfirmation = {
+            id: 10,
+            ...requestBody,
+            endsAt: '2030-05-14T09:30:00',
+            status: 'CONFIRMED',
+        };
+        let actual: AppointmentConfirmation | undefined;
+
+        service.createAppointment(requestBody).subscribe(result => actual = result);
+        const request = http.expectOne('/api/appointments');
+
+        expect(request.request.method).toBe('POST');
+        expect(request.request.body).toEqual(requestBody);
         request.flush(expected);
         expect(actual).toEqual(expected);
     });

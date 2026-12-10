@@ -1,35 +1,115 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
-  AppointmentAvailabilityService,
-  AvailabilitySlot,
-  ServiceOption,
+    AppointmentAvailabilityService,
+    CreateAppointmentRequest,
+    AvailabilitySlot,
+    ServiceOption,
 } from './appointment-availability.service';
 import { AvailabilityCalendar, PublicNavbar } from 'shared';
+import { SavedVehicle } from '../my-vehicles/vehicle.model';
+import { VehicleService } from '../my-vehicles/vehicle.service';
+
+type BookingStep = 'date-time' | 'information' | 'summary' | 'confirmation';
 
 @Component({
     selector: 'app-appointment-availability',
     standalone: true,
-    imports: [AvailabilityCalendar, PublicNavbar],
+    imports: [AvailabilityCalendar, PublicNavbar, RouterLink],
     templateUrl: './appointment-availability.html',
     styleUrl: './appointment-availability.css',
 })
 export class AppointmentAvailabilityPage {
     private readonly availabilityApi = inject(AppointmentAvailabilityService);
+    private readonly vehicleApi = inject(VehicleService);
     private requestSequence = 0;
 
+    protected readonly currentStep = signal<BookingStep>('date-time');
     protected readonly services = signal<ServiceOption[]>([]);
     protected readonly selectedServiceId = signal<string | null>(null);
     protected readonly selectedDate = signal(this.localDateString(new Date()));
     protected readonly selectedSlot = signal<AvailabilitySlot | null>(null);
+    protected readonly vehicles = signal<SavedVehicle[]>([]);
+    protected readonly selectedVehicleId = signal('');
     protected readonly slots = signal<AvailabilitySlot[]>([]);
     protected readonly isLoadingServices = signal(true);
     protected readonly isLoadingSlots = signal(false);
+    protected readonly isLoadingVehicles = signal(true);
+    protected readonly isBooking = signal(false);
     protected readonly servicesErrorMessage = signal('');
     protected readonly availabilityErrorMessage = signal('');
-    protected readonly continueMessage = signal('');
+    protected readonly vehiclesErrorMessage = signal('');
+    protected readonly selectionErrorMessage = signal('');
+    protected readonly bookingErrorMessage = signal('');
+    protected readonly bookingSuccessMessage = signal('');
     protected readonly selectedService = computed(
         () => this.services().find(service => service.id === this.selectedServiceId()) ?? null,
     );
+    protected readonly selectedVehicle = computed(
+        () => this.vehicles().find(vehicle => vehicle.vehicleId === this.selectedVehicleId()) ?? null,
+    );
+    protected readonly canContinueToInformation = computed(
+        () => !!this.selectedServiceId()
+            && !!this.selectedSlot()
+            && !this.isLoadingServices()
+            && !this.isLoadingSlots()
+            && !this.availabilityErrorMessage()
+    );
+    protected readonly canContinueToSummary = computed(
+        () => !!this.selectedVehicleId()
+            && !this.isLoadingVehicles()
+            && !this.isBooking(),
+    );
+    protected readonly canConfirm = computed(
+        () => !!this.selectedServiceId()
+            && !!this.selectedVehicleId()
+            && !!this.selectedSlot()
+            && !this.isLoadingSlots()
+            && !this.availabilityErrorMessage()
+            && !this.isBooking(),
+    );
+    protected readonly stepTitle = computed(() => ({
+        'date-time': 'Select date and time',
+        information: 'Your information',
+        summary: 'Review your appointment',
+        confirmation: 'Appointment confirmed',
+    })[this.currentStep()]);
+    protected readonly stepIntro = computed(() => ({
+        'date-time': 'Choose an available date and time for your service.',
+        information: 'Choose which of your saved vehicles this appointment is for.',
+        summary: 'Review your appointment details before confirming.',
+        confirmation: 'Your appointment has been booked successfully.',
+    })[this.currentStep()]);
+
+    protected continueToInformation(): void {
+        if (!this.canContinueToInformation()) {
+            this.selectionErrorMessage.set('Choose an available time to continue.');
+            return;
+        }
+        this.clearBookingFeedback();
+        this.currentStep.set('information');
+    }
+
+    protected continueToSummary(): void {
+        if (!this.selectedVehicleId()) {
+            this.selectionErrorMessage.set('Select a saved vehicle to continue.');
+            return;
+        }
+        this.clearBookingFeedback();
+        this.currentStep.set('summary');
+    }
+
+    protected backToDateTime(): void {
+        this.clearBookingFeedback();
+        this.currentStep.set('date-time');
+    }
+
+    protected backToInformation(): void {
+        this.clearBookingFeedback();
+        this.currentStep.set('information');
+    }
+
     constructor() {
         this.availabilityApi.getServices().subscribe({
             next: services => {
@@ -45,31 +125,81 @@ export class AppointmentAvailabilityPage {
                 this.isLoadingServices.set(false);
             },
         });
+        this.vehicleApi.getMyVehicles().subscribe({
+            next: vehicles => {
+                this.vehicles.set(vehicles);
+                this.isLoadingVehicles.set(false);
+            },
+            error: () => {
+                this.vehiclesErrorMessage.set('Your saved vehicles could not be loaded. Please retry.');
+                this.isLoadingVehicles.set(false);
+            },
+        });
     }
 
     protected changeService(event: Event): void {
         const id = (event.target as HTMLSelectElement).value;
         this.selectedServiceId.set(id || null);
         this.selectedSlot.set(null);
-        this.continueMessage.set('');
+        this.clearBookingFeedback();
         this.refreshSlots();
     }
 
     protected chooseDate(date: string): void {
         this.selectedDate.set(date);
         this.selectedSlot.set(null);
-        this.continueMessage.set('');
+        this.clearBookingFeedback();
         this.refreshSlots();
     }
 
     protected chooseSlot(slot: AvailabilitySlot): void {
         if (!slot.available) return;
         this.selectedSlot.set(slot);
-        this.continueMessage.set('');
+        this.clearBookingFeedback();
     }
 
-    protected continueToDetails(): void {
-        this.continueMessage.set('Your time is selected. Appointment details are the next step.');
+    protected changeVehicle(event: Event): void {
+        this.selectedVehicleId.set((event.target as HTMLSelectElement).value);
+        this.clearBookingFeedback();
+    }
+
+    protected confirmAppointment(): void {
+        if (this.isBooking() || this.bookingSuccessMessage()) return;
+        const serviceId = this.selectedServiceId();
+        const vehicleId = this.selectedVehicleId();
+        const slot = this.selectedSlot();
+        if (!serviceId || !vehicleId || !slot) {
+            this.selectionErrorMessage.set('Choose a service, vehicle, and available time to continue.');
+            return;
+        }
+
+        this.selectionErrorMessage.set('');
+        this.bookingErrorMessage.set('');
+        this.isBooking.set(true);
+        const request: CreateAppointmentRequest = {
+            serviceId,
+            vehicleId,
+            startsAt: slot.startsAt,
+        };
+        this.availabilityApi.createAppointment(request).subscribe({
+            next: appointment => {
+                this.isBooking.set(false);
+                this.bookingSuccessMessage.set(
+                    `Appointment confirmed for ${this.selectedDateLabel()} at ${this.formatTime(appointment.startsAt)}.`,
+                );
+                this.currentStep.set('confirmation');
+            },
+            error: (error: HttpErrorResponse) => {
+                this.isBooking.set(false);
+                this.bookingErrorMessage.set(error.status === 409
+                    ? 'That time was just booked. Choose another available time.'
+                    : 'Your appointment could not be booked. Please try again.');
+                if (error.status === 409) {
+                    this.selectedSlot.set(null);
+                    this.refreshSlots();
+                }
+            },
+        });
     }
 
     protected formatTime(dateTime: string): string {
@@ -111,6 +241,12 @@ export class AppointmentAvailabilityPage {
                 this.isLoadingSlots.set(false);
             },
         });
+    }
+
+    private clearBookingFeedback(): void {
+        this.selectionErrorMessage.set('');
+        this.bookingErrorMessage.set('');
+        this.bookingSuccessMessage.set('');
     }
 
     private localDateString(date: Date): string {

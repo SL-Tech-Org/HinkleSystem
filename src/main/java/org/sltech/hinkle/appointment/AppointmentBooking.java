@@ -25,6 +25,12 @@ public class AppointmentBooking {
     @Column(name = "employee_id", nullable = false)
     private String employeeId;
 
+    @Column(name = "customer_id")
+    private UUID customerId;
+
+    @Column(name = "vehicle_id")
+    private UUID vehicleId;
+
     @Column(name = "starts_at", nullable = false)
     private LocalDateTime startsAt;
 
@@ -37,7 +43,22 @@ public class AppointmentBooking {
 
     protected AppointmentBooking() {}
 
+    public AppointmentBooking(UUID serviceId, String employeeId, UUID customerId,
+                              UUID vehicleId, LocalDateTime startsAt, LocalDateTime endsAt) {
+        this.serviceId = serviceId;
+        this.employeeId = employeeId;
+        this.customerId = customerId;
+        this.vehicleId = vehicleId;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+    }
+
+    public Long getId() { return id; }
+    public UUID getServiceId() { return serviceId; }
+    public UUID getCustomerId() { return customerId; }
+    public UUID getVehicleId() { return vehicleId; }
     public String getEmployeeId() { return employeeId; }
     public LocalDateTime getStartsAt() { return startsAt; }
     public LocalDateTime getEndsAt() { return endsAt; }
+    public AppointmentStatus getStatus() { return status; }
 }
