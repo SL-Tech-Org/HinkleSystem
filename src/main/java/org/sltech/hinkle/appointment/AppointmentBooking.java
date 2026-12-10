@@ -51,7 +51,6 @@ public class AppointmentBooking {
         this.vehicleId = vehicleId;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
-        this.status = AppointmentStatus.CONFIRMED;
     }
 
     public Long getId() { return id; }

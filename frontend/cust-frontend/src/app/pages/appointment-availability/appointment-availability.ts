@@ -11,6 +11,8 @@ import { AvailabilityCalendar, PublicNavbar } from 'shared';
 import { SavedVehicle } from '../my-vehicles/vehicle.model';
 import { VehicleService } from '../my-vehicles/vehicle.service';
 
+type BookingStep = 'date-time' | 'information' | 'summary' | 'confirmation';
+
 @Component({
     selector: 'app-appointment-availability',
     standalone: true,
@@ -23,6 +25,7 @@ export class AppointmentAvailabilityPage {
     private readonly vehicleApi = inject(VehicleService);
     private requestSequence = 0;
 
+    protected readonly currentStep = signal<BookingStep>('date-time');
     protected readonly services = signal<ServiceOption[]>([]);
     protected readonly selectedServiceId = signal<string | null>(null);
     protected readonly selectedDate = signal(this.localDateString(new Date()));
@@ -46,16 +49,67 @@ export class AppointmentAvailabilityPage {
     protected readonly selectedVehicle = computed(
         () => this.vehicles().find(vehicle => vehicle.vehicleId === this.selectedVehicleId()) ?? null,
     );
+    protected readonly canContinueToInformation = computed(
+        () => !!this.selectedServiceId()
+            && !!this.selectedSlot()
+            && !this.isLoadingServices()
+            && !this.isLoadingSlots()
+            && !this.availabilityErrorMessage()
+    );
+    protected readonly canContinueToSummary = computed(
+        () => !!this.selectedVehicleId()
+            && !this.isLoadingVehicles()
+            && !this.isBooking(),
+    );
     protected readonly canConfirm = computed(
         () => !!this.selectedServiceId()
             && !!this.selectedVehicleId()
             && !!this.selectedSlot()
-            && !this.isLoadingServices()
             && !this.isLoadingSlots()
-            && !this.isLoadingVehicles()
             && !this.availabilityErrorMessage()
             && !this.isBooking(),
     );
+    protected readonly stepTitle = computed(() => ({
+        'date-time': 'Select date and time',
+        information: 'Your information',
+        summary: 'Review your appointment',
+        confirmation: 'Appointment confirmed',
+    })[this.currentStep()]);
+    protected readonly stepIntro = computed(() => ({
+        'date-time': 'Choose an available date and time for your service.',
+        information: 'Choose which of your saved vehicles this appointment is for.',
+        summary: 'Review your appointment details before confirming.',
+        confirmation: 'Your appointment has been booked successfully.',
+    })[this.currentStep()]);
+
+    protected continueToInformation(): void {
+        if (!this.canContinueToInformation()) {
+            this.selectionErrorMessage.set('Choose an available time to continue.');
+            return;
+        }
+        this.clearBookingFeedback();
+        this.currentStep.set('information');
+    }
+
+    protected continueToSummary(): void {
+        if (!this.selectedVehicleId()) {
+            this.selectionErrorMessage.set('Select a saved vehicle to continue.');
+            return;
+        }
+        this.clearBookingFeedback();
+        this.currentStep.set('summary');
+    }
+
+    protected backToDateTime(): void {
+        this.clearBookingFeedback();
+        this.currentStep.set('date-time');
+    }
+
+    protected backToInformation(): void {
+        this.clearBookingFeedback();
+        this.currentStep.set('information');
+    }
+
     constructor() {
         this.availabilityApi.getServices().subscribe({
             next: services => {
@@ -133,6 +187,7 @@ export class AppointmentAvailabilityPage {
                 this.bookingSuccessMessage.set(
                     `Appointment confirmed for ${this.selectedDateLabel()} at ${this.formatTime(appointment.startsAt)}.`,
                 );
+                this.currentStep.set('confirmation');
             },
             error: (error: HttpErrorResponse) => {
                 this.isBooking.set(false);

@@ -123,7 +123,11 @@ test('customer can book an available appointment for an owned vehicle', async ({
         .not.toBe(initialDate);
 
     await page.locator('.time').nth(0).click();
-    await page.getByLabel('Vehicle').selectOption('b1000000-0000-4000-8000-000000000001');
+    await page.getByRole('button', { name: 'Continue to information' }).click();
+    await expect(page.getByRole('heading', { name: 'Your information' })).toBeVisible();
+    await page.getByLabel('Saved vehicle').selectOption('b1000000-0000-4000-8000-000000000001');
+    await page.getByRole('button', { name: 'Continue to summary' }).click();
+    await expect(page.getByRole('heading', { name: 'Review your appointment' })).toBeVisible();
     const confirmButton = page.getByRole('button', { name: 'Confirm appointment' });
     await expect(confirmButton).toBeEnabled();
     await confirmButton.click();

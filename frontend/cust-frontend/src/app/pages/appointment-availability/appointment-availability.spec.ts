@@ -99,11 +99,18 @@ describe('AppointmentAvailabilityPage', () => {
         fixture.detectChanges();
     });
 
-    it('shows offered services and the signed-in customer’s vehicles', () => {
+    it('shows services on date and time and loads saved vehicles for the information step', () => {
         const host = fixture.nativeElement as HTMLElement;
         expect(host.querySelector('#service')?.textContent).toContain('Exterior Wash');
-        expect(host.querySelector('#vehicle')?.textContent).toContain('Daily car');
+        expect(host.querySelector('#vehicle')).toBeNull();
         expect(vehicleApi.getMyVehicles).toHaveBeenCalledOnce();
+
+        host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.primary-button')!.click();
+        fixture.detectChanges();
+
+        expect(host.querySelector('#vehicle')?.textContent).toContain('Daily car');
     });
 
     it('shows the selected service summary, description, and included tasks', () => {
@@ -137,7 +144,7 @@ describe('AppointmentAvailabilityPage', () => {
         const summary = fixture.nativeElement.querySelector('.summary-card') as HTMLElement;
         expect(summary.textContent).toContain('Exterior Wash');
         if (expected) {
-            expect(summary.textContent).toContain('DURATION');
+            expect(summary.textContent).toContain('Estimated duration');
             expect(summary.textContent).toContain(expected);
         } else {
             expect(summary.textContent).not.toContain('DURATION');
@@ -167,30 +174,44 @@ describe('AppointmentAvailabilityPage', () => {
         expect(refreshedDate).not.toBe(initialDate);
     });
 
-    it('requires service, vehicle, and an available time before confirming', () => {
+    it('requires an available time before continuing and a saved vehicle before summary', () => {
         const host = fixture.nativeElement as HTMLElement;
-        const confirm = host.querySelector<HTMLButtonElement>('.continue-button')!;
-        expect(confirm.disabled).toBe(true);
+        const continueToInformation = host.querySelector<HTMLButtonElement>('.booking-grid .primary-button')!;
+        expect(continueToInformation.disabled).toBe(true);
 
         host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
         fixture.detectChanges();
-        expect(confirm.disabled).toBe(true);
+        expect(continueToInformation.disabled).toBe(false);
+        continueToInformation.click();
+        fixture.detectChanges();
+
+        const continueToSummary = host.querySelector<HTMLButtonElement>('.information-card + .summary-card .primary-button')!;
+        continueToSummary.click();
+        fixture.detectChanges();
+        expect(host.querySelector('[role="alert"]')?.textContent).toContain('Select a saved vehicle');
 
         const vehicleSelect = host.querySelector<HTMLSelectElement>('#vehicle')!;
         vehicleSelect.value = vehicles[0].vehicleId;
         vehicleSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
-        expect(confirm.disabled).toBe(false);
+        continueToSummary.click();
+        fixture.detectChanges();
+        expect(host.querySelector('#review-title')?.textContent).toContain('Appointment summary');
     });
 
     it('submits the selected service, owned vehicle, and available time and shows success', () => {
         const host = fixture.nativeElement as HTMLElement;
         host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.booking-grid .primary-button')!.click();
+        fixture.detectChanges();
         const vehicleSelect = host.querySelector<HTMLSelectElement>('#vehicle')!;
         vehicleSelect.value = vehicles[0].vehicleId;
         vehicleSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
-        host.querySelector<HTMLButtonElement>('.continue-button')!.click();
+        host.querySelector<HTMLButtonElement>('.information-card + .summary-card .primary-button')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.review-card .primary-button')!.click();
         fixture.detectChanges();
 
         const selectedDate = api.getAvailability.mock.calls[0][1] as string;
@@ -200,22 +221,28 @@ describe('AppointmentAvailabilityPage', () => {
             startsAt: `${selectedDate}T09:00:00`,
         });
         expect(host.querySelector('[role="status"]')?.textContent).toContain('Appointment confirmed');
+        expect(host.querySelector('#confirmation-title')).not.toBeNull();
     });
 
     it('shows a conflict message and refreshes slots when the time was taken', () => {
         api.createAppointment.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
         const host = fixture.nativeElement as HTMLElement;
         host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.booking-grid .primary-button')!.click();
+        fixture.detectChanges();
         const vehicleSelect = host.querySelector<HTMLSelectElement>('#vehicle')!;
         vehicleSelect.value = vehicles[0].vehicleId;
         vehicleSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
-        host.querySelector<HTMLButtonElement>('.continue-button')!.click();
+        host.querySelector<HTMLButtonElement>('.information-card + .summary-card .primary-button')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.review-card .primary-button')!.click();
         fixture.detectChanges();
 
         expect(host.querySelector('[role="alert"]')?.textContent).toContain('That time was just booked');
         expect(api.getAvailability).toHaveBeenCalledTimes(2);
-        expect(host.querySelector<HTMLButtonElement>('.continue-button')!.disabled).toBe(true);
+        expect(host.querySelector<HTMLButtonElement>('.review-card .primary-button')!.disabled).toBe(true);
     });
 
     it('does not overwrite the latest slots with a slower earlier response', () => {

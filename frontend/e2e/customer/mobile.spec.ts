@@ -62,9 +62,14 @@ test('appointment availability is usable on a phone', async ({ page, isMobile })
 
     await expect(page.getByRole('heading', { name: 'Select date and time' })).toBeVisible();
     await expect(page.getByLabel('Service')).toBeVisible();
-    await expect(page.getByLabel('Vehicle')).toBeVisible();
+    await expect(page.getByLabel('Saved vehicle')).toHaveCount(0);
     await expect(page.locator('.time')).toHaveCount(1);
     await expect(page.locator('.time').first()).toBeVisible();
+
+    await page.locator('.time').first().click();
+    await page.getByRole('button', { name: 'Continue to information' }).click();
+    await expect(page.getByRole('heading', { name: 'Your information' })).toBeVisible();
+    await expect(page.getByLabel('Saved vehicle')).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,

@@ -1,15 +1,37 @@
 <lib-public-navbar />
+
 <main class="main-content">
-    <div class="breadcrumb">APPOINTMENTS / BOOK APPOINTMENT</div>
-    <h1>Select date and time</h1>
-    <p class="intro">Choose an available date, then select a time.</p>
+    <h1>{{ stepTitle() }}</h1>
+    <p class="intro">{{ stepIntro() }}</p>
 
     <ol class="steps" aria-label="Booking progress">
-        <li [class.current]="!bookingSuccessMessage()" [attr.aria-current]="bookingSuccessMessage() ? null : 'step'">
-            1&nbsp; Appointment selection
+        <li [class.complete]="!!selectedServiceId()">1&nbsp; Service</li>
+        <li
+            [class.current]="currentStep() === 'date-time'"
+            [class.complete]="currentStep() !== 'date-time'"
+            [attr.aria-current]="currentStep() === 'date-time' ? 'step' : null"
+        >
+            2&nbsp; Date &amp; time
         </li>
-        <li [class.current]="!!bookingSuccessMessage()" [attr.aria-current]="bookingSuccessMessage() ? 'step' : null">
-            2&nbsp; Confirmation
+        <li
+            [class.current]="currentStep() === 'information'"
+            [class.complete]="currentStep() === 'summary' || currentStep() === 'confirmation'"
+            [attr.aria-current]="currentStep() === 'information' ? 'step' : null"
+        >
+            3&nbsp; Information
+        </li>
+        <li
+            [class.current]="currentStep() === 'summary'"
+            [class.complete]="currentStep() === 'confirmation'"
+            [attr.aria-current]="currentStep() === 'summary' ? 'step' : null"
+        >
+            4&nbsp; Summary
+        </li>
+        <li
+            [class.current]="currentStep() === 'confirmation'"
+            [attr.aria-current]="currentStep() === 'confirmation' ? 'step' : null"
+        >
+            5&nbsp; Confirmation
         </li>
     </ol>
 
@@ -19,22 +41,26 @@
         <p class="error-message" role="alert">{{ servicesErrorMessage() }}</p>
     } @else if (services().length === 0) {
         <p class="notice" role="status">No bookable services are configured yet.</p>
-    } @else {
+    } @else if (currentStep() === 'date-time') {
         <div class="booking-grid">
-            <lib-availability-calendar
-                [selectedDate]="selectedDate()"
-                (dateSelected)="chooseDate($event)"
-            />
+            <section class="calendar-panel" aria-label="Choose an appointment date">
+                <lib-availability-calendar
+                    [selectedDate]="selectedDate()"
+                    (dateSelected)="chooseDate($event)"
+                />
+            </section>
 
             <section class="card times-card" aria-labelledby="times-title">
                 <h2 id="times-title">Choose a time</h2>
                 <p class="selected-date-label">{{ selectedDateLabel() }}</p>
-                <label class="service-label" for="service">Service</label>
+
+                <label class="field-label" for="service">Service</label>
                 <select id="service" [value]="selectedServiceId()" (change)="changeService($event)">
                     @for (service of services(); track service.id) {
                         <option [value]="service.id">{{ service.name }}</option>
                     }
                 </select>
+
                 @if (selectedService(); as service) {
                     <details class="service-details">
                         <summary>Service details</summary>
@@ -74,74 +100,187 @@
                     </div>
                     <p class="availability-note">Fully booked times are disabled.</p>
                 }
+                @if (selectionErrorMessage()) {
+                    <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+                }
             </section>
 
             <aside class="card summary-card" aria-labelledby="summary-title">
-                <h2 id="summary-title">Your booking</h2>
+                <div class="summary-heading">
+                    <span class="summary-kicker">YOUR APPOINTMENT</span>
+                    <h2 id="summary-title">Your booking</h2>
+                </div>
+
                 @if (selectedService(); as service) {
-                    <p class="summary-label">SERVICE</p>
-                    <strong>{{ service.name }}</strong>
-                    @if (
-                        service.minDuration != null &&
-                        service.maxDuration != null &&
-                        service.minDuration !== service.maxDuration
-                    ) {
-                        <p class="summary-label">DURATION</p>
-                        <span>{{ service.minDuration }}–{{ service.maxDuration }} min</span>
-                    } @else if (service.maxDuration != null || service.durationMinutes != null) {
-                        <p class="summary-label">DURATION</p>
-                        <span>{{ service.maxDuration ?? service.durationMinutes }} min</span>
-                    }
-                    <p class="summary-label">DATE</p>
-                    <span>{{ selectedDateLabel() }}</span>
-                    <p class="summary-label">SELECTED TIME</p>
-                    <strong
-                        >{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time' }}</strong
-                    >
+                    <dl class="summary-details">
+                        <div class="summary-row">
+                            <dt>Service</dt>
+                            <dd>{{ service.name }}</dd>
+                        </div>
+                        @if (service.minDuration != null && service.maxDuration != null) {
+                            <div class="summary-row">
+                                <dt>Estimated duration</dt>
+                                <dd>
+                                    @if (service.minDuration === service.maxDuration) {
+                                        {{ service.minDuration }} min
+                                    } @else {
+                                        {{ service.minDuration }}–{{ service.maxDuration }} min
+                                    }
+                                </dd>
+                            </div>
+                        } @else if (service.maxDuration != null || service.durationMinutes != null) {
+                            <div class="summary-row">
+                                <dt>Estimated duration</dt>
+                                <dd>{{ service.maxDuration ?? service.durationMinutes }} min</dd>
+                            </div>
+                        }
+                        <div class="summary-row">
+                            <dt>Date</dt>
+                            <dd>{{ selectedDateLabel() }}</dd>
+                        </div>
+                        <div class="summary-row summary-time">
+                            <dt>Selected time</dt>
+                            <dd>{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time' }}</dd>
+                        </div>
+                    </dl>
                 }
-                <label class="service-label" for="vehicle">Vehicle <span aria-hidden="true">*</span></label>
+
+                <button
+                    type="button"
+                    class="primary-button"
+                    [disabled]="!canContinueToInformation()"
+                    (click)="continueToInformation()"
+                >
+                    Continue to information
+                </button>
+            </aside>
+        </div>
+    } @else if (currentStep() === 'information') {
+        <div class="form-layout">
+            <section class="card information-card" aria-labelledby="information-title">
+                <h2 id="information-title">Vehicle information</h2>
+                <p class="section-intro">Choose a saved vehicle for this appointment.</p>
+
                 @if (isLoadingVehicles()) {
-                    <p class="notice" role="status">Loading your vehicles…</p>
+                    <p class="notice" role="status">Loading your saved vehicles…</p>
                 } @else if (vehiclesErrorMessage()) {
                     <p class="error-message" role="alert">{{ vehiclesErrorMessage() }}</p>
                 } @else if (vehicles().length === 0) {
-                    <p class="empty-times">No saved vehicles are available for this booking.</p>
+                    <p class="empty-times">You don’t have a saved vehicle yet.</p>
                     <a class="vehicle-link" routerLink="/customer-portal/vehicles">Add a vehicle</a>
                 } @else {
+                    <label class="field-label" for="vehicle">Saved vehicle <span aria-hidden="true">*</span></label>
                     <select
                         id="vehicle"
                         [value]="selectedVehicleId()"
                         (change)="changeVehicle($event)"
                         required
                     >
-                        <option value="">Select your vehicle</option>
+                        <option value="">Select a saved vehicle</option>
                         @for (vehicle of vehicles(); track vehicle.vehicleId) {
                             <option [value]="vehicle.vehicleId">{{ vehicle.label }} · {{ vehicle.vehicleType }}</option>
                         }
                     </select>
                 }
+
                 @if (selectionErrorMessage()) {
                     <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
                 }
-                @if (bookingErrorMessage()) {
-                    <p class="error-message" role="alert">{{ bookingErrorMessage() }}</p>
-                }
-                @if (bookingSuccessMessage()) {
-                    <p class="selection-message" role="status">{{ bookingSuccessMessage() }}</p>
-                }
-                @if (selectedVehicle(); as vehicle) {
-                    <p class="summary-label">VEHICLE</p>
-                    <strong>{{ vehicle.label }} · {{ vehicle.vehicleType }}</strong>
-                }
-                <button
-                    type="button"
-                    class="continue-button"
-                    [disabled]="!canConfirm() || !!bookingSuccessMessage()"
-                    (click)="confirmAppointment()"
-                >
-                    {{ isBooking() ? 'Booking…' : bookingSuccessMessage() ? 'Appointment confirmed' : 'Confirm appointment' }}
-                </button>
+            </section>
+
+            <aside class="card summary-card" aria-labelledby="information-summary-title">
+                <div class="summary-heading">
+                    <span class="summary-kicker">YOUR APPOINTMENT</span>
+                    <h2 id="information-summary-title">Booking details</h2>
+                </div>
+                <dl class="summary-details">
+                    <div class="summary-row">
+                        <dt>Service</dt>
+                        <dd>{{ selectedService()?.name }}</dd>
+                    </div>
+                    <div class="summary-row">
+                        <dt>Date and time</dt>
+                        <dd>{{ selectedDateLabel() }}<br />{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                    </div>
+                    @if (selectedVehicle(); as vehicle) {
+                        <div class="summary-row">
+                            <dt>Vehicle</dt>
+                            <dd>{{ vehicle.label }} · {{ vehicle.vehicleType }}</dd>
+                        </div>
+                    }
+                </dl>
+                <div class="button-row">
+                    <button type="button" class="secondary-button" (click)="backToDateTime()">Back</button>
+                    <button
+                        type="button"
+                        class="primary-button"
+                        [disabled]="isLoadingVehicles() || vehicles().length === 0"
+                        (click)="continueToSummary()"
+                    >
+                        Continue to summary
+                    </button>
+                </div>
             </aside>
         </div>
+    } @else if (currentStep() === 'summary') {
+        <section class="card review-card" aria-labelledby="review-title">
+            <div class="summary-heading">
+                <span class="summary-kicker">CHECK BEFORE CONFIRMING</span>
+                <h2 id="review-title">Appointment summary</h2>
+            </div>
+            <dl class="review-details">
+                <div class="summary-row">
+                    <dt>Service</dt>
+                    <dd>{{ selectedService()?.name }}</dd>
+                </div>
+                <div class="summary-row">
+                    <dt>Date and time</dt>
+                    <dd>{{ selectedDateLabel() }} · {{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                </div>
+                <div class="summary-row">
+                    <dt>Vehicle</dt>
+                    <dd>{{ selectedVehicle()?.label }} · {{ selectedVehicle()?.vehicleType }}</dd>
+                </div>
+            </dl>
+
+            @if (bookingErrorMessage()) {
+                <p class="error-message" role="alert">{{ bookingErrorMessage() }}</p>
+            }
+            @if (selectionErrorMessage()) {
+                <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+            }
+
+            <div class="button-row">
+                <button type="button" class="secondary-button" (click)="backToInformation()">Back to information</button>
+                <button
+                    type="button"
+                    class="primary-button"
+                    [disabled]="!canConfirm()"
+                    (click)="confirmAppointment()"
+                >
+                    {{ isBooking() ? 'Booking…' : 'Confirm appointment' }}
+                </button>
+            </div>
+        </section>
+    } @else {
+        <section class="card confirmation-card" aria-labelledby="confirmation-title">
+            <span class="confirmation-icon" aria-hidden="true">✓</span>
+            <h2 id="confirmation-title">Appointment confirmed</h2>
+            <p role="status">{{ bookingSuccessMessage() }}</p>
+            <dl class="review-details">
+                <div class="summary-row">
+                    <dt>Service</dt>
+                    <dd>{{ selectedService()?.name }}</dd>
+                </div>
+                <div class="summary-row">
+                    <dt>Date and time</dt>
+                    <dd>{{ selectedDateLabel() }} · {{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                </div>
+                <div class="summary-row">
+                    <dt>Vehicle</dt>
+                    <dd>{{ selectedVehicle()?.label }} · {{ selectedVehicle()?.vehicleType }}</dd>
+                </div>
+            </dl>
+        </section>
     }
 </main>
