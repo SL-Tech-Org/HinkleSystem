@@ -287,4 +287,256 @@ describe('AppointmentAvailabilityPage', () => {
         expect(host.querySelector('[role="alert"]')?.textContent).toContain('Availability could not be loaded');
         expect(host.querySelector('.empty-times')).toBeNull();
     });
+
+    function button(selector: string): HTMLButtonElement {
+        return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector)!;
+    }
+
+    function selectVehicleAndOpenReview(): void {
+        button('.time:not(:disabled)').click();
+        fixture.detectChanges();
+        button('.booking-grid .primary-button').click();
+        fixture.detectChanges();
+
+        const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#vehicle')!;
+        select.value = vehicles[0].vehicleId;
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+
+        button('.information-card + .summary-card .primary-button').click();
+        fixture.detectChanges();
+    }
+
+    it('loads services before showing an empty service list', () => {
+        fixture.destroy();
+        const pending = new Subject<ServiceOption[]>();
+        api.getServices.mockReturnValue(pending);
+        api.getAvailability.mockClear();
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.textContent).toContain('Loading services');
+
+        pending.next([]);
+        pending.complete();
+        fixture.detectChanges();
+        expect(host.textContent).toContain('No bookable services are configured');
+        expect(api.getAvailability).not.toHaveBeenCalled();
+    });
+
+    it('reports a service lookup failure without asking for availability', () => {
+        fixture.destroy();
+        api.getServices.mockReturnValue(throwError(() => new Error('offline')));
+        api.getAvailability.mockClear();
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Services could not be loaded');
+        expect(api.getAvailability).not.toHaveBeenCalled();
+    });
+
+    it('reports loading and empty times for the selected service', () => {
+        const pending = new Subject<AvailabilityResponse>();
+        api.getAvailability.mockReturnValueOnce(pending);
+        const host = fixture.nativeElement as HTMLElement;
+        const select = host.querySelector<HTMLSelectElement>('#service')!;
+        select.value = services[1].id;
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        expect(host.textContent).toContain('Checking available times');
+        expect(button('.booking-grid .primary-button').disabled).toBe(true);
+
+        pending.next({
+            serviceId: services[1].id,
+            date: api.getAvailability.mock.calls.at(-1)![1],
+            durationMinutes: 30,
+            slots: [],
+        });
+        pending.complete();
+        fixture.detectChanges();
+        expect(host.querySelector('.empty-times')?.textContent).toContain('No appointment times');
+        expect(host.querySelector('.time')).toBeNull();
+    });
+
+    it('offers a vehicle registration link after loading an empty garage', () => {
+        fixture.destroy();
+        const pending = new Subject<SavedVehicle[]>();
+        vehicleApi.getMyVehicles.mockReturnValue(pending);
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+
+        button('.time:not(:disabled)').click();
+        fixture.detectChanges();
+        button('.booking-grid .primary-button').click();
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.textContent).toContain('Loading your saved vehicles');
+        expect(button('.information-card + .summary-card .primary-button').disabled).toBe(true);
+
+        pending.next([]);
+        pending.complete();
+        fixture.detectChanges();
+        expect(host.querySelector('.vehicle-link')?.getAttribute('href')).toBe('/customer-portal/vehicles');
+        expect(host.querySelector('#vehicle')).toBeNull();
+    });
+
+    it('reports a vehicle lookup failure and leaves the information step available to exit', () => {
+        fixture.destroy();
+        vehicleApi.getMyVehicles.mockReturnValue(throwError(() => new Error('offline')));
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+        button('.time:not(:disabled)').click();
+        fixture.detectChanges();
+        button('.booking-grid .primary-button').click();
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('[role="alert"]')?.textContent).toContain('Your saved vehicles could not be loaded');
+
+        button('.information-card + .summary-card .secondary-button').click();
+        fixture.detectChanges();
+        expect(host.querySelector('#times-title')).not.toBeNull();
+        expect(host.querySelector('.time[aria-pressed="true"]')).not.toBeNull();
+    });
+
+    it('keeps the selected vehicle when returning from review', () => {
+        selectVehicleAndOpenReview();
+        button('.review-card .secondary-button').click();
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector<HTMLSelectElement>('#vehicle')?.value).toBe(vehicles[0].vehicleId);
+        expect(host.querySelector('.summary-card')?.textContent).toContain('Daily car');
+    });
+
+    it('prevents a duplicate submission while booking and lets the customer retry a server error', () => {
+        const pending = new Subject<{ startsAt: string }>();
+        api.createAppointment.mockReturnValueOnce(pending);
+        selectVehicleAndOpenReview();
+        const confirm = button('.review-card .primary-button');
+        confirm.click();
+        fixture.detectChanges();
+
+        expect(confirm.disabled).toBe(true);
+        expect(confirm.textContent).toContain('Booking');
+        confirm.dispatchEvent(new MouseEvent('click'));
+        expect(api.createAppointment).toHaveBeenCalledOnce();
+
+        pending.error(new HttpErrorResponse({ status: 500 }));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Your appointment could not be booked');
+        expect(confirm.disabled).toBe(false);
+        confirm.click();
+        fixture.detectChanges();
+        expect(api.createAppointment).toHaveBeenCalledTimes(2);
+        expect(fixture.nativeElement.querySelector('#confirmation-title')).not.toBeNull();
+    });
+
+    it('ignores a late error from an earlier date request', () => {
+        const stale = new Subject<AvailabilityResponse>();
+        api.getAvailability.mockReturnValueOnce(stale);
+        const host = fixture.nativeElement as HTMLElement;
+        const select = host.querySelector<HTMLSelectElement>('#service')!;
+        select.value = services[1].id;
+        select.dispatchEvent(new Event('change'));
+        button('[aria-label="Next month"]').click();
+        stale.error(new Error('offline'));
+        fixture.detectChanges();
+
+        expect(host.querySelector('[role="alert"]')).toBeNull();
+        expect(host.querySelectorAll('.time')).toHaveLength(2);
+    });
+
+
+    it('shows the standard duration and hides inclusions when the service has no estimate range or included tasks', () => {
+        fixture.destroy();
+        api.getServices.mockReturnValue(of([{
+            ...services[0], maxDuration: null, minDuration: null, durationMinutes: 25, inclusions: [],
+        }]));
+        fixture = TestBed.createComponent(AppointmentAvailabilityPage);
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.summary-card')?.textContent).toContain('25 min');
+        expect(host.querySelector('.service-details ul')).toBeNull();
+    });
+
+    it('clears the selected service and times when the service selection becomes invalid', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const select = host.querySelector<HTMLSelectElement>('#service')!;
+        const requests = api.getAvailability.mock.calls.length;
+        select.selectedIndex = -1;
+        select.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+
+        expect(api.getAvailability).toHaveBeenCalledTimes(requests);
+        expect(host.querySelector('.service-details')).toBeNull();
+        expect(host.querySelector('.summary-details')).toBeNull();
+        expect(host.querySelector('.time')).toBeNull();
+        expect(button('.booking-grid .primary-button').disabled).toBe(true);
+    });
+
+    it('rejects an unavailable slot even when a click reaches its event handler', () => {
+        button('.time:disabled').dispatchEvent(new MouseEvent('click'));
+        fixture.detectChanges();
+        expect(button('.booking-grid .primary-button').disabled).toBe(true);
+
+        button('.booking-grid .primary-button').dispatchEvent(new MouseEvent('click'));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent)
+            .toContain('Choose an available time to continue');
+    });
+
+    it('explains why confirmation cannot continue after a conflict clears the selected slot', () => {
+        api.createAppointment.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+        selectVehicleAndOpenReview();
+        const confirm = button('.review-card .primary-button');
+        confirm.click();
+        fixture.detectChanges();
+        expect(confirm.disabled).toBe(true);
+        confirm.dispatchEvent(new MouseEvent('click'));
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.review-card')?.textContent)
+            .toContain('Choose a service, vehicle, and available time to continue');
+        expect(api.createAppointment).toHaveBeenCalledOnce();
+        button('.review-card .secondary-button').click();
+        fixture.detectChanges();
+        expect(host.querySelector('.information-card')?.textContent).toContain('Vehicle information');
+        expect(host.querySelector('.summary-card')?.textContent).not.toContain('09:00');
+    });
+
+    it('renders the booking details safely when previously selected values are unavailable', () => {
+        selectVehicleAndOpenReview();
+        const component = fixture.componentInstance;
+        const host = fixture.nativeElement as HTMLElement;
+
+        component['selectedServiceId'].set(null);
+        component['vehicles'].set([]);
+        fixture.detectChanges();
+        expect(host.querySelector('.review-details dd')?.textContent?.trim()).toBe('');
+        expect(host.querySelector('.review-details .summary-row:last-child dd')?.textContent).not.toContain('Daily car');
+
+        button('.review-card .secondary-button').click();
+        fixture.detectChanges();
+        expect(host.querySelector('.summary-details dd')?.textContent?.trim()).toBe('');
+    });
+
+    it('keeps the confirmation status visible if selections are cleared after booking', () => {
+        selectVehicleAndOpenReview();
+        button('.review-card .primary-button').click();
+        fixture.detectChanges();
+
+        const component = fixture.componentInstance;
+        component['selectedServiceId'].set(null);
+        component['selectedVehicleId'].set('');
+        component['selectedSlot'].set(null);
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('[role="status"]')?.textContent).toContain('Appointment confirmed');
+        expect(host.querySelector('.review-details dd')?.textContent?.trim()).toBe('');
+        expect(api.createAppointment).toHaveBeenCalledOnce();
+    });
+
 });

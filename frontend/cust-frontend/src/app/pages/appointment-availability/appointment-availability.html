@@ -171,13 +171,12 @@
                     <label class="field-label" for="vehicle">Saved vehicle <span aria-hidden="true">*</span></label>
                     <select
                         id="vehicle"
-                        [value]="selectedVehicleId()"
                         (change)="changeVehicle($event)"
                         required
                     >
-                        <option value="">Select a saved vehicle</option>
+                        <option value="" [selected]="!selectedVehicleId()">Select a saved vehicle</option>
                         @for (vehicle of vehicles(); track vehicle.vehicleId) {
-                            <option [value]="vehicle.vehicleId">{{ vehicle.label }} · {{ vehicle.vehicleType }}</option>
+                            <option [value]="vehicle.vehicleId" [selected]="selectedVehicleId() === vehicle.vehicleId">{{ vehicle.label }} · {{ vehicle.vehicleType }}</option>
                         }
                     </select>
                 }

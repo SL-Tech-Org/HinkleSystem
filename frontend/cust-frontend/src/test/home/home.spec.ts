@@ -305,4 +305,27 @@ describe('Home', () => {
             '30–60 min'
         );
     });
+
+    it('numbers the full catalog without a preview action and omits incomplete durations', () => {
+        const services = Array.from({ length: 10 }, (_, index) => ({
+            ...mockServices[0],
+            serviceId: 'service-' + (index + 1),
+            name: 'Service ' + (index + 1),
+            minDuration: 30,
+            maxDuration: index === 9 ? null : 30,
+        }));
+        offeredServiceMock.getAllActiveServices.mockReturnValue(of(services));
+        const fixture = TestBed.createComponent(ServiceCatalog);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        const cards = Array.from(host.querySelectorAll('.service-card'));
+
+        expect(cards).toHaveLength(10);
+        expect(cards[0].querySelector('.service-number')?.textContent?.trim()).toBe('01');
+        expect(cards[0].querySelector('.service-duration')?.textContent).toContain('30 min');
+        expect(cards[9].querySelector('.service-number')?.textContent?.trim()).toBe('10');
+        expect(cards[9].querySelector('.service-duration')).toBeNull();
+        expect(host.querySelector('.catalog-actions')).toBeNull();
+    });
+
 });

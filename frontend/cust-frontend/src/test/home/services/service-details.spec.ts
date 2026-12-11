@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceDetailsPage } from '../../../app/pages/services/serviceDetails/service-details';
 import { OfferedServiceService } from '../../../app/pages/home/services/offered-service.service';
@@ -187,9 +187,9 @@ describe('ServiceDetailsPage', () => {
         createComponent();
 
         const router = TestBed.inject(Router);
-        const navigateSpy = vi.spyOn(router, 'navigate');
+        const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-        fixture.componentInstance.bookAppointment();
+        fixture.nativeElement.querySelector('.booking-button').click();
 
         expect(navigateSpy).toHaveBeenCalledWith(
             ['/appointments/availability'],
@@ -198,4 +198,67 @@ describe('ServiceDetailsPage', () => {
             }
         );
     });
+
+    it('shows catalog errors and prevents opening booking without a service', () => {
+        api.getAllActiveServices.mockReturnValue(throwError(() => new Error('offline')));
+        createComponent();
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        fixture.componentInstance.bookAppointment();
+
+        expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('Unable to load services');
+        expect(api.getServiceById).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('shows a placeholder, fixed duration and missing pricing when those fields are absent', () => {
+        api.getServiceById.mockReturnValue(of({
+            ...serviceDetails,
+            imageUrl: null,
+            maxDuration: serviceDetails.minDuration,
+            prices: [],
+            inclusions: [],
+        }));
+        createComponent();
+        const host = fixture.nativeElement as HTMLElement;
+
+        expect(host.querySelector('.image-placeholder')?.textContent).toContain('Service image unavailable');
+        expect(host.querySelector('.duration-information strong')?.textContent).toContain('30 min');
+        expect(host.querySelector('.pricing-information')?.textContent).toContain('Pricing information is currently unavailable');
+        expect(host.querySelector('.inclusions-section')).toBeNull();
+    });
+
+    it('renders new vehicle and treatment labels and a per-unit price', () => {
+        api.getServiceById.mockReturnValue(of({
+            ...serviceDetails,
+            prices: [{
+                servicePriceId: 'price-special',
+                vehicleType: 'VAN',
+                methodType: 'STEAM',
+                pricingType: 'PER_UNIT',
+                amount: 45,
+                currency: 'CAD',
+            }],
+        }));
+        createComponent();
+        const price = fixture.nativeElement.querySelector('.price-row') as HTMLElement;
+        expect(price.textContent).toContain('VAN');
+        expect(price.textContent).toContain('STEAM');
+        expect(price.textContent).toContain('45.00 per unit');
+    });
+
+
+    it('shows a loading status until the service details arrive', () => {
+        const details = new Subject<ServiceDetails>();
+        api.getServiceById.mockReturnValue(details);
+        createComponent();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('[role="status"]')?.textContent).toContain('Loading service details');
+
+        details.next(serviceDetails);
+        details.complete();
+        fixture.detectChanges();
+        expect(host.querySelector('[role="status"]')).toBeNull();
+        expect(host.querySelector('h1')?.textContent).toContain('Exterior Wash');
+    });
+
 });

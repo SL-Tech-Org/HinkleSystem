@@ -11,7 +11,7 @@ import { PublicFooter } from '../lib/layout/public-footer/public-footer';
 import { PortalLayout } from '../lib/layout/portal-layout/portal-layout';
 
 describe('public and portal layouts', () => {
-    const account = signal<{ email: string } | null>(null);
+    const account = signal<{ email: string | null } | null>(null);
     const role = signal<{ role: Role } | null>(null);
     const auth = { user: account, isAuthReady: signal(true), logout: vi.fn() };
     const authorization = { user: role, loadCurrentUser: vi.fn(), clear: vi.fn() };
@@ -19,6 +19,7 @@ describe('public and portal layouts', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         account.set(null);
+        auth.isAuthReady.set(true);
         role.set(null);
         TestBed.configureTestingModule({
             providers: [
@@ -186,4 +187,73 @@ describe('public and portal layouts', () => {
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('a').getAttribute('href')).toBe('/');
     });
+
+    it.each(['', null])('verifies a restored account with email %j before showing the vehicle link', async (email) => {
+        const router = TestBed.inject(Router);
+        router.resetConfig([{ path: 'customer-portal', children: [{ path: 'vehicles', component: AccessDenied }] }]);
+        vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        account.set({ email });
+        authorization.loadCurrentUser.mockRejectedValueOnce(new Error('offline'));
+        const fixture = TestBed.createComponent(PublicNavbar);
+        const host = fixture.nativeElement as HTMLElement;
+        fixture.detectChanges();
+
+        host.querySelector<HTMLButtonElement>('.menu-toggle')!.click();
+        host.querySelector<HTMLButtonElement>('.account-button')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        expect(host.querySelector('.avatar')?.textContent?.trim()).toBe('U');
+        expect(authorization.loadCurrentUser).toHaveBeenCalledOnce();
+        expect(host.querySelector('.account-link')).toBeNull();
+
+        role.set({ role: Role.CUSTOMER });
+        fixture.detectChanges();
+        host.querySelector<HTMLAnchorElement>('.account-link')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('.account-dropdown')).toBeNull();
+        expect(host.querySelector('.navigation.open')).not.toBeNull();
+    });
+
+    it('sends staff to sign-in when signing out through portal navigation', async () => {
+        const router = TestBed.inject(Router);
+        const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+        const fixture = TestBed.createComponent(PortalLayout);
+        const host = fixture.nativeElement as HTMLElement;
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.menu-toggle')!.click();
+        fixture.detectChanges();
+        expect(host.querySelector('.sidebar.open')).not.toBeNull();
+        host.querySelector<HTMLButtonElement>('.sign-out')!.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(auth.logout).toHaveBeenCalledOnce();
+        expect(navigate).toHaveBeenCalled();
+        expect(host.querySelector('.sidebar.open')).toBeNull();
+    });
+
+    it('returns to sign-in after signing out from the staff public layout', async () => {
+        TestBed.inject(ActivatedRoute).snapshot.data = { publicHomeUrl: 'https://customer.example' };
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        account.set({ email: 'employee@example.invalid' });
+        const fixture = TestBed.createComponent(PublicNavbar);
+        fixture.detectChanges();
+        await fixture.componentInstance.logout();
+
+        expect(navigate).toHaveBeenCalledWith(['/login']);
+    });
+
+
+    it('waits for authentication before showing account actions', () => {
+        auth.isAuthReady.set(false);
+        const fixture = TestBed.createComponent(PublicNavbar);
+        fixture.detectChanges();
+        const host = fixture.nativeElement as HTMLElement;
+        expect(host.querySelector('.login-button, .account-button')).toBeNull();
+
+        auth.isAuthReady.set(true);
+        fixture.detectChanges();
+        expect(host.querySelector('.login-button')).not.toBeNull();
+    });
+
 });

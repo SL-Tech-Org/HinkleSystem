@@ -56,11 +56,6 @@ export class AppointmentAvailabilityPage {
             && !this.isLoadingSlots()
             && !this.availabilityErrorMessage()
     );
-    protected readonly canContinueToSummary = computed(
-        () => !!this.selectedVehicleId()
-            && !this.isLoadingVehicles()
-            && !this.isBooking(),
-    );
     protected readonly canConfirm = computed(
         () => !!this.selectedServiceId()
             && !!this.selectedVehicleId()

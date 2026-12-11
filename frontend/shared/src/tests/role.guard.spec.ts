@@ -230,4 +230,18 @@ describe('RoleGuard', () => {
             authServiceMock.waitForAuth
         ).toHaveBeenCalledOnce();
     });
+
+    it('denies access when the route omits roles entirely', async () => {
+        authenticate(Role.CUSTOMER);
+        const route = router.routerState.snapshot.root;
+        route.data = {};
+
+        const result = await TestBed.runInInjectionContext(
+            () => roleGuard(route, { url: '/protected' } as RouterStateSnapshot),
+        );
+
+        expect(result).toEqual(router.createUrlTree(['/access-denied']));
+        expect(authorizationServiceMock.hasAnyRole).not.toHaveBeenCalled();
+    });
+
 });

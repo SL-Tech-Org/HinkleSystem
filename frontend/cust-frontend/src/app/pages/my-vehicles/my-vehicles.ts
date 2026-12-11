@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PublicFooter, PublicNavbar } from 'shared';
@@ -15,7 +15,8 @@ import { VehicleService } from './vehicle.service';
 export class MyVehicles {
     private readonly api = inject(VehicleService);
     private readonly destroyRef = inject(DestroyRef);
-    private readonly vehicleDialog = viewChild.required<ElementRef<HTMLDialogElement>>('vehicleDialog');
+    @ViewChild('vehicleDialog', { static: true })
+    private vehicleDialog!: ElementRef<HTMLDialogElement>;
 
     readonly types = VEHICLE_TYPES;
     readonly vehicles = signal<SavedVehicle[]>([]);
@@ -59,7 +60,7 @@ export class MyVehicles {
 
     constructor() {
         afterRenderEffect(() => {
-            const dialog = this.vehicleDialog().nativeElement;
+            const dialog = this.vehicleDialog.nativeElement;
             const shouldOpen = this.formOpen() && !this.profileMissing();
             if (shouldOpen && !dialog.open) {
                 dialog.showModal();

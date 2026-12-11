@@ -99,15 +99,14 @@
 
                 </div>
             </section>
-@if (details.inclusions.length) {
-            <section class="inclusions-section">
-                <div class="inclusions-heading">
-                    <p class="section-label">SERVICE DETAILS</p>
-                    <h2>What's included</h2>
-                    <p>Discover what's included in this service.</p>
-                </div>
+            @if (details.inclusions.length) {
+                <section class="inclusions-section">
+                    <div class="inclusions-heading">
+                        <p class="section-label">SERVICE DETAILS</p>
+                        <h2>What's included</h2>
+                        <p>Discover what's included in this service.</p>
+                    </div>
 
-                @if (details.inclusions.length) {
                     <ul class="inclusions-list">
                         @for (inclusion of details.inclusions; track inclusion) {
                             <li>
@@ -116,11 +115,8 @@
                             </li>
                         }
                     </ul>
-                } @else {
-                    <p>Details about included treatments are not available.</p>
-                }
-            </section>
-          }
+                </section>
+            }
         }
 
     </div>

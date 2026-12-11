@@ -271,4 +271,36 @@ describe('Login', () => {
 
         expect(mockAuthService.login).not.toHaveBeenCalled();
     });
+
+    it('shows and hides the password through the visibility button', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const password = host.querySelector<HTMLInputElement>('#password')!;
+        const toggle = host.querySelector<HTMLButtonElement>('.password-toggle')!;
+
+        expect(password.type).toBe('password');
+        toggle.click();
+        fixture.detectChanges();
+        expect(password.type).toBe('text');
+        expect(toggle.getAttribute('aria-label')).toBe('Hide password');
+        toggle.click();
+        fixture.detectChanges();
+        expect(password.type).toBe('password');
+    });
+
+
+    it.each(['/?source=login', '/owner-portal/unknown', '/employee-portal/schedule/extra'])(
+        'uses the verified dashboard when the return URL cannot be used (%s)',
+        async (returnUrl) => {
+            route.snapshot.data = { portalType: 'STAFF' };
+            mockAuthService.login.mockResolvedValue({ uid: '123' });
+            mockAuthorizationService.loadCurrentUser.mockResolvedValue({ firebaseUid: '123', role: Role.EMPLOYEE });
+            vi.spyOn(route.snapshot.queryParamMap, 'get').mockReturnValue(returnUrl);
+            const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+            await component.login();
+
+            expect(navigate).toHaveBeenCalledExactlyOnceWith('/employee-portal');
+        },
+    );
+
 });
