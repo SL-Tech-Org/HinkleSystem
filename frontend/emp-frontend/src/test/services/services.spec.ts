@@ -74,7 +74,7 @@ describe('Owner service management', () => {
         const heading = fixture.nativeElement.querySelector('#service-details-heading');
         expect(heading.textContent.trim()).toBe('Rim cleaning');
 
-        fixture.nativeElement.querySelector('.details-dialog lib-language-switch button').click();
+        fixture.nativeElement.querySelector('.details-dialog lib-language-switch [lang=fr]').click();
         fixture.detectChanges();
         expect(heading.textContent.trim()).toBe('Lavage des jantes');
     });

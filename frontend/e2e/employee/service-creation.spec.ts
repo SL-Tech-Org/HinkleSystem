@@ -146,7 +146,7 @@ test('owner creates a service and a guest sees the saved image and duration', as
         await expect(card).toBeVisible();
 
         await expect(card).toContainText('Nettoyage des jantes');
-        await publicPage.getByRole('button', { name: 'Switch to English' }).click();
+        await publicPage.getByRole('button', { name: 'English' }).click();
         await expect(card).toContainText('E2E rim cleaning');
 
         await expect(card).toContainText('30–60 min');

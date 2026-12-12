@@ -147,7 +147,7 @@ describe('ServiceDetailsPage', () => {
     it('updates vehicle labels and CAD prices without fetching the service again', () => {
         createComponent();
         const host = fixture.nativeElement as HTMLElement;
-        host.querySelector<HTMLButtonElement>('.language-selector')!.click();
+        host.querySelector<HTMLButtonElement>('.language-selector[lang=fr]')!.click();
         fixture.detectChanges();
         expect(host.textContent).toContain('Voiture');
         expect(host.textContent).toContain('À la main');

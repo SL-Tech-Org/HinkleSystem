@@ -35,7 +35,7 @@ test('service details switch translated catalog content and custom pricing in pl
     await expect(page.getByRole('heading', { name: 'Lavage des jantes', level: 1 })).toBeVisible();
     await expect(page.getByText(/Par jante/)).toBeVisible();
     await expect(page.getByText('Rincer les jantes')).toBeVisible();
-    await page.getByRole('button', { name: 'Switch to English' }).click();
+    await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('heading', { name: 'Rim cleaning', level: 1 })).toBeVisible();
     await expect(page.getByText(/Per rim/)).toBeVisible();
     await expect(page.getByText('Rinse the rims')).toBeVisible();

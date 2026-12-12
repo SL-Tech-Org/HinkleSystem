@@ -1,3 +1,4 @@
+import { catalogEnglish } from './catalog-en';
 import { catalogFrench } from './catalog-fr';
 import { interfaceFrench } from './interface-fr';
 import { DOCUMENT, Injectable, Signal, computed, inject, signal } from '@angular/core';
@@ -24,18 +25,22 @@ export class LanguageService {
         english?: { name?: string; summary?: string; description?: string; inclusions?: string[] } | null;
         name: string; summary?: string; description?: string; inclusions?: string[];
     }, field: 'name' | 'summary' | 'description'): string {
-        if (this.language() === 'en') return service.english?.[field]?.trim() || service[field] || '';
+        if (this.language() === 'en') return service.english?.[field]?.trim() || this.englishCatalogText(service[field] ?? '');
         return this.frenchCatalogText(service[field] ?? '');
     }
 
     serviceInclusion(service: { english?: { inclusions?: string[] } | null }, value: string, index: number): string {
-        return this.language() === 'en' ? service.english?.inclusions?.[index]?.trim() || value : this.frenchCatalogText(value);
+        return this.language() === 'en' ? service.english?.inclusions?.[index]?.trim() || this.englishCatalogText(value) : this.frenchCatalogText(value);
     }
 
     translate(value: string | null | undefined): string {
         if (!value || this.language() === 'en') return value ?? '';
         if (Object.hasOwn(interfaceFrench, value)) return interfaceFrench[value];
         return value;
+    }
+
+    private englishCatalogText(value: string): string {
+        return Object.hasOwn(catalogEnglish, value) ? catalogEnglish[value] : value;
     }
 
     frenchCatalogText(value: string): string {

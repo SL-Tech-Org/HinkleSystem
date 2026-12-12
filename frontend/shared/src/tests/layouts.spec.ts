@@ -106,7 +106,7 @@ describe('public and portal layouts', () => {
         expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
             'Unable to sign out'
         );
-        fixture.nativeElement.querySelector('.language-selector').click();
+        fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.logout-button').textContent.trim()).toBe('Se déconnecter');
         expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Impossible de vous déconnecter');
@@ -169,12 +169,11 @@ describe('public and portal layouts', () => {
             );
             expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services'] : ['Dashboard']);
         }
-        const toggle = fixture.nativeElement.querySelector('.language-selector');
-        toggle.click();
+        fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.sidebar nav a').textContent.trim()).toBe('Tableau de bord');
         expect(fixture.nativeElement.querySelector('.sign-out').textContent.trim()).toBe('Se déconnecter');
-        toggle.click();
+        fixture.nativeElement.querySelector('.language-selector[lang=en]').click();
         fixture.detectChanges();
         portal.toggleMenu();
         fixture.detectChanges();
