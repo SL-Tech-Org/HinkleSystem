@@ -17,6 +17,9 @@
         @if (success()) {
             <p class="success" role="status">{{ i18n.translate(success()) }}</p>
         }
+        @if (removeError()) {
+            <p class="error" role="alert">{{ i18n.translate(removeError()) }}</p>
+        }
 
         @if (profileMissing()) {
             <section class="panel profile-panel" aria-labelledby="profile-heading">
@@ -75,10 +78,10 @@
             </section>
         }
 
-        <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="add-heading" (cancel)="cancel($event)">
+        <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="vehicle-heading" (cancel)="cancel($event)">
             @if (formOpen() && !profileMissing()) {
                 <header class="vehicle-dialog-header">
-                    <h2 id="add-heading">{{ i18n.translate('Add a vehicle') }}</h2>
+                    <h2 id="vehicle-heading">{{ i18n.translate(editing() ? 'Edit vehicle' : 'Add a vehicle') }}</h2>
                     <p class="subtitle">{{ i18n.translate('Only a label and vehicle type are required.') }}</p>
                 </header>
 
@@ -124,7 +127,7 @@
                     <div class="actions">
                         <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">{{ i18n.translate('Cancel') }}</button>
                         <button type="submit" class="primary" [disabled]="saving() || loading()">
-                            {{ i18n.translate(saving() ? 'Saving…' : 'Save vehicle') }}
+                            {{ i18n.translate(saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save vehicle') }}
                         </button>
                     </div>
                 </form>
@@ -161,9 +164,13 @@
                                           stroke="currentColor" stroke-width="2.5"
                                           stroke-linecap="round" stroke-linejoin="round" />
                                 </svg>
-                                <div>
+                                <div class="vehicle-details">
                                     <h3>{{ vehicle.label }}</h3>
                                     <p>{{ i18n.translate(typeLabel(vehicle.vehicleType)) }}</p>
+                                </div>
+                                <div class="vehicle-actions">
+                                    <button type="button" class="secondary" (click)="edit(vehicle)" [disabled]="!!removing() || saving()">{{ i18n.translate('Edit') }}</button>
+                                    <button type="button" class="secondary remove-button" (click)="remove(vehicle)" [disabled]="!!removing() || saving()">{{ i18n.translate(removing() === vehicle.vehicleId ? 'Removing…' : 'Remove') }}</button>
                                 </div>
                             </li>
                         }

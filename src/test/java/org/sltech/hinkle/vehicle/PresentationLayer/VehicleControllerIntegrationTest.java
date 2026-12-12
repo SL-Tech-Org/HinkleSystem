@@ -59,6 +59,7 @@ class VehicleControllerIntegrationTest {
         var recovered = missingUid == null ? null : customers.findByFirebaseUid(missingUid).orElse(null);
         for (Customer owner : new Customer[]{a, b, recovered}) {
             if (owner != null) {
+                jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", owner.getCustomerId());
                 jdbc.update("DELETE FROM vehicle WHERE customer_id = ?", owner.getCustomerId());
                 customers.deleteById(owner.getCustomerId());
             }
@@ -72,7 +73,7 @@ class VehicleControllerIntegrationTest {
         assertEquals(201, created.statusCode(), created.body());
         assertEquals(201, request("POST", PATH, "A", "{\"label\":\"Family SUV\",\"vehicleType\":\"SUV\"}").statusCode());
         assertEquals(201, request("POST", PATH, "B", "{\"label\":\"Other truck\",\"vehicleType\":\"TRUCK\"}").statusCode());
-        var own = vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(a.getCustomerId());
+        var own = vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId());
         assertEquals(2, own.size());
         assertTrue(created.body().contains("vehicleId"));
         assertTrue(own.stream().anyMatch(v -> v.getVehicleType() == VehicleType.CAR));
@@ -95,7 +96,34 @@ class VehicleControllerIntegrationTest {
             assertEquals(403, request(method, PATH, "OWNER", body).statusCode());
             assertEquals(403, request(method, PATH, "EMPLOYEE", body).statusCode());
         }
-        assertTrue(vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(a.getCustomerId()).isEmpty());
+        assertTrue(vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId()).isEmpty());
+    }
+
+    @Test
+    void editAndRemoveAreOwnerScopedAndKeepBookingDetails() throws Exception {
+        var json = new JsonMapper();
+        var created = request("POST", PATH, "A", VALID);
+        UUID id = UUID.fromString(json.readTree(created.body()).path("vehicleId").asText());
+        UUID serviceId = jdbc.queryForObject("SELECT service_id FROM offered_services LIMIT 1", UUID.class);
+        jdbc.update("INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status, customer_id, vehicle_id, vehicle_label, vehicle_type) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 hour', ?, ?, ?, ?, ?)",
+                serviceId, "vehicle-history-test", "CONFIRMED", a.getCustomerId(), id, "My Civic", "CAR");
+
+        String itemPath = PATH + "/" + id;
+        assertEquals(404, request("PUT", itemPath, "B", "{\"label\":\"Stolen\",\"vehicleType\":\"SUV\"}").statusCode());
+        assertEquals(404, request("DELETE", itemPath, "B", null).statusCode());
+        assertEquals(401, request("DELETE", itemPath, null, null).statusCode());
+        assertEquals(403, request("PUT", itemPath, "OWNER", VALID).statusCode());
+
+        var edited = request("PUT", itemPath, "A", "{\"label\":\"New SUV\",\"vehicleType\":\"SUV\"}");
+        assertEquals(200, edited.statusCode(), edited.body());
+        assertEquals("New SUV", json.readTree(edited.body()).path("label").asText());
+        assertEquals(204, request("DELETE", itemPath, "A", null).statusCode());
+        assertEquals(404, request("PUT", itemPath, "A", VALID).statusCode());
+        assertEquals(404, request("DELETE", itemPath, "A", null).statusCode());
+        assertEquals("[]", request("GET", PATH, "A", null).body());
+        assertTrue(vehicles.findById(id).isPresent());
+        assertEquals("My Civic", jdbc.queryForObject("SELECT vehicle_label FROM appointment_bookings WHERE vehicle_id = ?", String.class, id));
+        assertEquals("CAR", jdbc.queryForObject("SELECT vehicle_type FROM appointment_bookings WHERE vehicle_id = ?", String.class, id));
     }
 
     @Test
@@ -109,7 +137,7 @@ class VehicleControllerIntegrationTest {
             assertEquals(400, response.statusCode(), response.body());
             assertTrue(response.body().contains("errors"), response.body());
         }
-        assertTrue(vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(a.getCustomerId()).isEmpty());
+        assertTrue(vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId()).isEmpty());
     }
 
     @Test
@@ -122,9 +150,9 @@ class VehicleControllerIntegrationTest {
         var result = request("POST", PATH, "A", spoofed);
         // Unknown fields may be rejected by the JSON parser or ignored. Neither can change ownership.
         assertTrue(result.statusCode() == 400 || result.statusCode() == 201, result.body());
-        assertTrue(vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(b.getCustomerId()).isEmpty());
+        assertTrue(vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(b.getCustomerId()).isEmpty());
         assertEquals(result.statusCode() == 201 ? 1 : 0,
-                vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(a.getCustomerId()).size());
+                vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId()).size());
     }
 
     @Test

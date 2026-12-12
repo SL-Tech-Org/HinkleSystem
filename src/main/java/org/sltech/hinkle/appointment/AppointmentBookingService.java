@@ -60,12 +60,12 @@ public class AppointmentBookingService {
             customer = customers.findByFirebaseUid(firebaseUid)
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Customer profile not found."));
-            vehicle = vehicles.findByVehicleIdAndCustomer_CustomerId(
+            vehicle = vehicles.findByVehicleIdAndCustomer_CustomerIdAndActiveTrue(
                             request.vehicleId(), customer.getCustomerId())
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Vehicle not found for this customer."));
         } else {
-            vehicle = vehicles.findById(request.vehicleId())
+            vehicle = vehicles.findByVehicleIdAndActiveTrue(request.vehicleId())
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.NOT_FOUND, "Vehicle not found."));
             customer = vehicle.getCustomer();
@@ -85,6 +85,7 @@ public class AppointmentBookingService {
                 request.serviceId(), slot.startsAt(), slot.endsAt());
         AppointmentBooking appointment = appointments.saveAndFlush(new AppointmentBooking(
                 request.serviceId(), employeeId, customer.getCustomerId(), vehicle.getVehicleId(),
+                vehicle.getLabel(), vehicle.getVehicleType().name(),
                 slot.startsAt(), slot.endsAt()));
         return new AppointmentResponse(
                 appointment.getId(), appointment.getServiceId(), appointment.getVehicleId(),

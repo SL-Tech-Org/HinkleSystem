@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, UUID> {
-    List<Vehicle> findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(UUID customerId);
-    Optional<Vehicle> findByVehicleIdAndCustomer_CustomerId(UUID vehicleId, UUID customerId);
+    List<Vehicle> findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(UUID customerId);
+    Optional<Vehicle> findByVehicleIdAndCustomer_CustomerIdAndActiveTrue(UUID vehicleId, UUID customerId);
+    Optional<Vehicle> findByVehicleIdAndActiveTrue(UUID vehicleId);
 }

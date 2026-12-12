@@ -26,12 +26,16 @@ class VehicleRepositoryIntegrationTest {
         vehicles.saveAndFlush(new Vehicle(a, "Family SUV", VehicleType.SUV));
         vehicles.saveAndFlush(new Vehicle(b, "Other truck", VehicleType.TRUCK));
         assertNotNull(civic.getVehicleId());
-        var list = vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(a.getCustomerId());
+        var list = vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId());
         assertEquals(2, list.size());
         assertEquals("Civic", list.getFirst().getLabel());
         assertEquals(VehicleType.SUV, list.getLast().getVehicleType());
-        assertEquals(1, vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(b.getCustomerId()).size());
-        assertTrue(vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(UUID.randomUUID()).isEmpty());
+        assertEquals(1, vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(b.getCustomerId()).size());
+        assertTrue(vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(UUID.randomUUID()).isEmpty());
+        civic.remove();
+        vehicles.saveAndFlush(civic);
+        assertTrue(vehicles.findByVehicleIdAndCustomer_CustomerIdAndActiveTrue(civic.getVehicleId(), a.getCustomerId()).isEmpty());
+        assertEquals(1, vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(a.getCustomerId()).size());
     }
 
     private Customer customer() {
