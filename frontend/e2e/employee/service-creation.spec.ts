@@ -127,7 +127,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
     await expect(details).toContainText('Per rim');
 
     const guest = await browser.newContext({
-        baseURL: 'http://localhost:4200'
+        baseURL: 'http://localhost:4200',
+        storageState: { cookies: [], origins: [] }
     });
 
     try {
