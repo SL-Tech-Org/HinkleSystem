@@ -19,6 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.net.URI;
 import java.net.http.*;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +42,7 @@ class VehicleControllerIntegrationTest {
     private Customer a;
     private Customer b;
     private String missingUid;
+    private UUID historyServiceId;
 
     @BeforeEach
     void setup() throws Exception {
@@ -63,6 +65,10 @@ class VehicleControllerIntegrationTest {
                 jdbc.update("DELETE FROM vehicle WHERE customer_id = ?", owner.getCustomerId());
                 customers.deleteById(owner.getCustomerId());
             }
+        }
+        if (historyServiceId != null) {
+            jdbc.update("DELETE FROM offered_services WHERE service_id = ?", historyServiceId);
+            historyServiceId = null;
         }
     }
 
@@ -104,9 +110,15 @@ class VehicleControllerIntegrationTest {
         var json = new JsonMapper();
         var created = request("POST", PATH, "A", VALID);
         UUID id = UUID.fromString(json.readTree(created.body()).path("vehicleId").asText());
-        UUID serviceId = jdbc.queryForObject("SELECT service_id FROM offered_services LIMIT 1", UUID.class);
-        jdbc.update("INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status, customer_id, vehicle_id, vehicle_label, vehicle_type) VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + INTERVAL '1 hour', ?, ?, ?, ?, ?)",
-                serviceId, "vehicle-history-test", "CONFIRMED", a.getCustomerId(), id, "My Civic", "CAR");
+        historyServiceId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO offered_services (service_id, name, summary, description, min_duration, max_duration, active)
+                VALUES (?, 'Vehicle history test', 'Test summary', 'Test description', 30, 30, TRUE)
+                """, historyServiceId);
+        LocalDateTime startsAt = LocalDateTime.now().plusDays(7);
+        jdbc.update("INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status, customer_id, vehicle_id, vehicle_label, vehicle_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                historyServiceId, "vehicle-history-test", startsAt, startsAt.plusHours(1),
+                "CONFIRMED", a.getCustomerId(), id, "My Civic", "CAR");
 
         String itemPath = PATH + "/" + id;
         assertEquals(404, request("PUT", itemPath, "B", "{\"label\":\"Stolen\",\"vehicleType\":\"SUV\"}").statusCode());
