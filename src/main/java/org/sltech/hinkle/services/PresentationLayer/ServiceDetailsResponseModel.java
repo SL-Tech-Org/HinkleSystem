@@ -10,6 +10,9 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ServiceDetailsResponseModel {
+    private EnglishContent english;
+    private EnglishContent englishOverrides;
+
     private UUID serviceId;
     private String name;
     private String summary;
@@ -28,5 +31,18 @@ public class ServiceDetailsResponseModel {
             String description,
             List<String> inclusions) {
         this(serviceId, name, summary, description, inclusions, null, null, true, List.of(), null);
+    }
+
+    public ServiceDetailsResponseModel(UUID serviceId, String name, String summary, String description, List<String> inclusions, Integer minDuration, Integer maxDuration, boolean active, List<ServicePriceResponseModel> prices, String imageUrl) {
+        this.serviceId = serviceId;
+        this.name = name;
+        this.summary = summary;
+        this.description = description;
+        this.inclusions = inclusions;
+        this.minDuration = minDuration;
+        this.maxDuration = maxDuration;
+        this.active = active;
+        this.prices = prices;
+        this.imageUrl = imageUrl;
     }
 }

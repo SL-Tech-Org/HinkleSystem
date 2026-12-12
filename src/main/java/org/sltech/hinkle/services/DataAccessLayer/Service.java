@@ -18,6 +18,14 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Service {
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "english_content")
+    private org.sltech.hinkle.services.PresentationLayer.EnglishContent english;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(name = "english_overrides")
+    private org.sltech.hinkle.services.PresentationLayer.EnglishContent englishOverrides;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "service_id")
@@ -46,6 +54,7 @@ public class Service {
 
     @ElementCollection
     @CollectionTable(name = "service_inclusions", joinColumns = @JoinColumn(name = "service_id"))
+    @OrderColumn(name = "inclusion_order")
     @Column(name = "inclusion", nullable = false, length = 255)
     private List<String> inclusions = new ArrayList<>();
 

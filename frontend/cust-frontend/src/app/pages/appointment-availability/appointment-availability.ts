@@ -1,3 +1,4 @@
+import { LanguageService } from 'shared';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -21,6 +22,18 @@ type BookingStep = 'date-time' | 'information' | 'summary' | 'confirmation';
     styleUrl: './appointment-availability.css',
 })
 export class AppointmentAvailabilityPage {
+    readonly i18n = inject(LanguageService);
+
+    vehicleTypeLabel(type: string | undefined): string {
+        const text = this.i18n.text();
+        switch (type) {
+            case 'CAR': return text.car;
+            case 'SUV': return text.suv;
+            case 'TRUCK': return text.truck;
+            case 'PICKUP_TRUCK': return text.pickup;
+            default: return '';
+        }
+    }
     private readonly availabilityApi = inject(AppointmentAvailabilityService);
     private readonly vehicleApi = inject(VehicleService);
     private requestSequence = 0;
@@ -55,11 +68,6 @@ export class AppointmentAvailabilityPage {
             && !this.isLoadingServices()
             && !this.isLoadingSlots()
             && !this.availabilityErrorMessage()
-    );
-    protected readonly canContinueToSummary = computed(
-        () => !!this.selectedVehicleId()
-            && !this.isLoadingVehicles()
-            && !this.isBooking(),
     );
     protected readonly canConfirm = computed(
         () => !!this.selectedServiceId()
@@ -202,9 +210,17 @@ export class AppointmentAvailabilityPage {
         });
     }
 
+    protected confirmationMessage(): string {
+        const slot = this.selectedSlot();
+        if (!slot) return this.i18n.translate(this.bookingSuccessMessage());
+        return this.i18n.language() === 'fr'
+            ? `Rendez-vous confirmé pour le ${this.selectedDateLabel()} à ${this.formatTime(slot.startsAt)}.`
+            : `Appointment confirmed for ${this.selectedDateLabel()} at ${this.formatTime(slot.startsAt)}.`;
+    }
+
     protected formatTime(dateTime: string): string {
         const [hour, minute] = dateTime.slice(11, 16).split(':').map(Number);
-        return new Date(2000, 0, 1, hour, minute).toLocaleTimeString([], {
+        return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(this.i18n.locale(), {
             hour: '2-digit',
             minute: '2-digit',
         });
@@ -212,7 +228,7 @@ export class AppointmentAvailabilityPage {
 
     protected selectedDateLabel(): string {
         const [year, month, day] = this.selectedDate().split('-').map(Number);
-        return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+        return new Date(year, month - 1, day).toLocaleDateString(this.i18n.locale(), {
             month: 'long',
             day: 'numeric',
             year: 'numeric',

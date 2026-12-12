@@ -13,14 +13,14 @@
 
             <div class="visual-text">
                 <h1 id="visual-title">
-                    A fresh start, <br />
-                    A clean car.
+                    {{ text().freshStart }} <br />
+                    {{ text().cleanCar }}
                 </h1>
 
-                <p>The joy of a clean car, inside and out.</p>
+                <p>{{ text().joy }}</p>
             </div>
 
-            <p class="visual-tagline">CARE IN EVERY DETAIL.</p>
+            <p class="visual-tagline">{{ text().care }}</p>
 
         </div>
 
@@ -32,52 +32,52 @@
         <div class="register-container">
 
             <div class="form-heading">
-                <p class="section-label">YOUR LAVE-AUTO KIMBER ACCOUNT</p>
+                <p class="section-label">{{ text().kimberAccount }}</p>
 
-                <h2>Create your account</h2>
+                <h2>{{ text().createTitle }}</h2>
 
-                <p>Book your next car wash with ease.</p>
+                <p>{{ text().bookEasily }}</p>
             </div>
 
             <form #registrationForm="ngForm" (ngSubmit)="registration(registrationForm)" novalidate>
 
                 <div class="form-group">
-                    <label for="firstName">First name</label>
-                    <input id="firstName" name="firstName" placeholder="Enter your First Name" type="text" [(ngModel)]="firstName " #firstNameCtrl="ngModel"
+                    <label for="firstName">{{ text().firstName }}</label>
+                    <input id="firstName" name="firstName" [placeholder]="text().firstPrompt" type="text" [(ngModel)]="firstName " #firstNameCtrl="ngModel"
                         required autocomplete="given-name" />
                     @if (firstNameCtrl.invalid && (firstNameCtrl.touched || firstNameCtrl.dirty)) {
-                    <small class="field-error" role="alert">First name is required.</small>
+                    <small class="field-error" role="alert">{{ text().firstRequired }}</small>
                     }
                 </div>
 
                 <div class="form-group">
-                    <label for="lastName">Last name</label>
-                    <input id="lastName" name="lastName" placeholder="Enter your Last Name" type="text" [(ngModel)]="lastName" #lastNameCtrl="ngModel"
+                    <label for="lastName">{{ text().lastName }}</label>
+                    <input id="lastName" name="lastName" [placeholder]="text().lastPrompt" type="text" [(ngModel)]="lastName" #lastNameCtrl="ngModel"
                         required autocomplete="family-name" />
                     @if (lastNameCtrl.invalid && (lastNameCtrl.touched || lastNameCtrl.dirty)) {
-                    <small class="field-error" role="alert">Last name is required.</small>
+                    <small class="field-error" role="alert">{{ text().lastRequired }}</small>
                     }
                 </div>
 
                 <div class="form-group">
-                    <label for="email">Email address</label>
-                    <input id="email" name="email" placeholder="Enter your email" type="email" [(ngModel)]="email" #emailCtrl="ngModel" required email
+                    <label for="email">{{ text().email }}</label>
+                    <input id="email" name="email" [placeholder]="text().emailPrompt" type="email" [(ngModel)]="email" #emailCtrl="ngModel" required email
                         autocomplete="email" pattern="^[^@\s]+@[^@\s]+\.[^@\s]+$" />
                     @if (emailCtrl.invalid && (emailCtrl.touched || emailCtrl.dirty)) {
                     <small class="field-error" role="alert">
-                        {{ emailCtrl.errors?.['required'] ? 'Email is required.' : 'Please enter a valid email address.'
+                        {{ emailCtrl.errors?.['required'] ? text().emailRequired : text().emailInvalid
                         }}
                     </small>
                     }
                 </div>
 
                 <div class="form-group">
-                    <label for="phoneNumber">Phone number</label>
-                    <input id="phoneNumber" name="phoneNumber" placeholder="Enter your phone number" type="tel" [(ngModel)]="phoneNumber" #phoneCtrl="ngModel"
+                    <label for="phoneNumber">{{ text().phone }}</label>
+                    <input id="phoneNumber" name="phoneNumber" [placeholder]="text().phonePrompt" type="tel" [(ngModel)]="phoneNumber" #phoneCtrl="ngModel"
                         required autocomplete="tel" pattern="^[0-9 ().+-]{10,11}$" />
                     @if (phoneCtrl.invalid && (phoneCtrl.touched || phoneCtrl.dirty)) {
                     <small class="field-error" role="alert">
-                        {{ phoneCtrl.errors?.['required'] ? 'Phone number is required.' : 'Please enter a valid phonenumber (at least 10 digits).' }}
+                        {{ phoneCtrl.errors?.['required'] ? text().phoneRequired : text().phoneInvalid }}
                     </small>
                     }
                 </div>
@@ -85,10 +85,10 @@
                 <!-- Password -->
     <!-- Password -->
     <div class="form-group">
-        <label for="password">Password</label>
+        <label for="password">{{ text().password }}</label>
 
         <div class="password-field">
-            <input id="password" name="password" placeholder="Enter your password"
+            <input id="password" name="password" [placeholder]="text().passwordPrompt"
                    [type]="showPassword() ? 'text' : 'password'"
                    [(ngModel)]="password" #passwordCtrl="ngModel" required
                    pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$"
@@ -96,28 +96,27 @@
 
             <button type="button" class="password-toggle" (click)="togglePassword()"
                     aria-controls="password"
-                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
-                {{ showPassword() ? 'Hide' : 'Show' }}
+                    [attr.aria-label]="showPassword() ? text().hidePassword : text().showPassword">
+                {{ showPassword() ? text().hide : text().show }}
             </button>
         </div>
 
         <small id="password-hint">
-            Password must contain at least 8 characters,
-            1 uppercase letter, 1 lowercase letter, and 1 number
+            {{ text().passwordHint }}
         </small>
         @if (passwordCtrl.invalid && passwordCtrl.touched) {
         <small class="field-error" role="alert">
-            {{ passwordCtrl.errors?.['required'] ? 'Password is required.' : 'Password does not meet the requirements.' }}
+            {{ passwordCtrl.errors?.['required'] ? text().passwordRequired : text().passwordInvalid }}
         </small>
         }
     </div>
 
     <!-- Confirm password -->
     <div class="form-group">
-        <label for="confirmPassword">Confirm password</label>
+        <label for="confirmPassword">{{ text().confirm }}</label>
 
         <div class="password-field">
-            <input id="confirmPassword" name="confirmPassword" placeholder="Confirm your password"
+            <input id="confirmPassword" name="confirmPassword" [placeholder]="text().confirmPrompt"
                    [type]="showConfirmPassword() ? 'text' : 'password'"
                    [(ngModel)]="confirmPassword" #confirmCtrl="ngModel" required
                    autocomplete="new-password"
@@ -125,15 +124,15 @@
 
             <button type="button" class="password-toggle" (click)="toggleConfirmPassword()"
                     aria-controls="confirmPassword"
-                    [attr.aria-label]="showConfirmPassword() ? 'Hide confirm password' : 'Show confirm password'">
-                {{ showConfirmPassword() ? 'Hide' : 'Show' }}
+                    [attr.aria-label]="showConfirmPassword() ? text().hideConfirm : text().showConfirm">
+                {{ showConfirmPassword() ? text().hide : text().show }}
             </button>
         </div>
 
         @if (confirmCtrl.touched && confirmCtrl.errors?.['required']) {
-        <small class="field-error" role="alert">Please confirm your password.</small>
+        <small class="field-error" role="alert">{{ text().confirmRequired }}</small>
         } @else if (submitted() && confirmPassword !== password) {
-        <small class="field-error" role="alert">Passwords do not match.</small>
+        <small class="field-error" role="alert">{{ text().mismatch }}</small>
         }
     </div>
 
@@ -146,7 +145,7 @@
                 }
 
 <button type="submit" class="submit-button" [disabled]="isLoading() || isComplete()">
-    {{ isLoading() ? 'Creating account…' : 'Create account' }}
+    {{ isLoading() ? text().creating : text().create }}
 </button>
 
             </form>
@@ -209,8 +208,8 @@
             </form> -->
 
             <div class="login-section">
-                <p>Already have an account?</p>
-                <a routerLink="/login">Log in</a>
+                <p>{{ text().existingAccount }}</p>
+                <a routerLink="/login">{{ text().logIn }}</a>
             </div>
 
         </div>

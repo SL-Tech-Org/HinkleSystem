@@ -1,6 +1,5 @@
+import { LanguageService, MessageKey, PublicFooter, PublicNavbar, AuthService } from 'shared';
 import { Component, inject, signal } from '@angular/core';
-import { PublicFooter, PublicNavbar } from 'shared';
-import { AuthService } from 'shared';
 import { FirebaseError } from 'firebase/app';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -13,12 +12,16 @@ import { Router, RouterLink } from '@angular/router';
     styleUrl: './registration.css'
 })
 export class Registration {
+    private readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly authService = inject(AuthService);
     private readonly router = inject(Router);
     private readonly http = inject(HttpClient);
 
-    readonly errorMessage = signal('');
-    readonly successMessage = signal('');
+    private readonly errorMessageKey = signal<MessageKey | null>(null);
+    readonly errorMessage = this.i18n.message(this.errorMessageKey);
+    private readonly successMessageKey = signal<MessageKey | null>(null);
+    readonly successMessage = this.i18n.message(this.successMessageKey);
     readonly isLoading = signal(false);
     readonly isComplete = signal(false);
 
@@ -46,7 +49,7 @@ toggleConfirmPassword(): void {
             return;
         }
 
-        this.errorMessage.set('');
+        this.errorMessageKey.set(null);
         this.submitted.set(true);
         
 
@@ -91,9 +94,7 @@ toggleConfirmPassword(): void {
             await user.getIdToken(true); // refresh to pick up the CUSTOMER role
 
             this.isComplete.set(true);
-            this.successMessage.set(
-                'Your account has been created. Redirecting you now…'
-            );
+            this.successMessageKey.set('created');
             await new Promise(resolve => setTimeout(resolve, 2000));
             await this.router.navigate(['/']);
         } catch (error) {
@@ -105,200 +106,45 @@ toggleConfirmPassword(): void {
 
     private handleError(error: unknown): void {
         if (error instanceof FirebaseError) {
-            this.errorMessage.set(this.firebaseMessage(error.code));
+            this.errorMessageKey.set(this.firebaseMessage(error.code));
         } else if (error instanceof HttpErrorResponse) {
-            this.errorMessage.set(this.serverMessage(error.status));
+            this.errorMessageKey.set(this.serverMessage(error.status));
         } else {
-            this.errorMessage.set('Something went wrong. Please try again.');
+            this.errorMessageKey.set('retryError');
         }
     }
 
-    private firebaseMessage(code: string): string {
+    private firebaseMessage(code: string): MessageKey {
         switch (code) {
             case 'auth/email-already-in-use':
-                return 'An account with this email already exists. Try logging in instead.';
+                return 'emailTaken';
             case 'auth/invalid-email':
-                return 'Please enter a valid email address.';
+                return 'emailInvalid';
             case 'auth/weak-password':
-                return 'Your password must have at least 8 characters, 1 uppercase letter, 1 lowercase letter and 1 number.';
+                return 'weakPassword';
             case 'auth/network-request-failed':
-                return 'Network error. Please check your connection and try again.';
+                return 'offline';
             case 'auth/too-many-requests':
-                return 'Too many attempts. Please wait a moment and try again.';
+                return 'attempts';
             default:
-                return 'Unable to create your account. Please try again.';
+                return 'createFailed';
         }
     }
 
-    private serverMessage(status: number): string {
+    private serverMessage(status: number): MessageKey {
         switch (status) {
             case 0:
-                return 'We could not reach the server. Please try again.';
+                return 'unreachable';
             case 400:
-                return 'Some of the information you entered is not valid. Please check the form.';
+                return 'invalidForm';
             case 401:
-                return 'We could not verify your account. Please try again.';
+                return 'verifyFailed';
             case 403:
-                return 'This account cannot be registered as a customer.';
+                return 'customerDenied';
             case 503:
-                return 'We could not finish setting up your account. Please try again in a moment.';
+                return 'setupFailed';
             default:
-                return 'Something went wrong on our side. Please try again later.';
+                return 'serverError';
         }
     }
-
-    //     try {
-    //         if (this.password !== this.confirmPassword) {
-    //             this.errorMessage.set('Passwords do not match.');
-    //             return;
-    //         }
-
-    //         const email = this.email.trim();
-    //         const currentUser = this.authService.getCurrentUser();
-
-    //         // Reuse the signed-in account if profile registration is being retried.
-    //         if (!currentUser || currentUser.email?.toLowerCase() !== email.toLowerCase()) {
-    //             await this.authService.createUserWithEmailAndPassword(
-    //                 email,
-    //                 this.password
-    //             );
-    //         }
-
-    //         const user = this.authService.getCurrentUser();
-
-    //         if (!user) {
-    //             throw new Error('Firebase account was not available after registration.');
-    //         }
-
-    //         await firstValueFrom(
-    //             this.http.post<void>('/api/customers/register', {
-    //                 firstName: this.firstName.trim(),
-    //                 lastName: this.lastName.trim(),
-    //                 phoneNumber: this.phoneNumber.trim()
-    //             })
-    //         );
-
-    //         await user.getIdToken(true);
-    //         await this.router.navigate(['/']);
-    //     } catch (error) {
-    //         this.handleError(error);
-    //     } finally {
-    //         this.isLoading.set(false);
-    //     }
-    // }
-
-    // private handleError(error: unknown): void {
-    //     if (error instanceof FirebaseError) {
-    //         switch (error.code) {
-    //             case 'auth/email-already-in-use':
-    //                 this.errorMessage.set('This email is already registered.');
-    //                 break;
-
-    //             case 'auth/invalid-email':
-    //                 this.errorMessage.set('Please enter a valid email address.');
-    //                 break;
-
-    //             case 'auth/weak-password':
-    //                 this.errorMessage.set(
-    //                     'Your password must be 8 characters and have 1 uppercase, 1 lowercase and 1 number'
-    //                 );
-    //                 break;
-
-    //             case 'auth/network-request-failed':
-    //                 this.errorMessage.set('Network error. Please try again.');
-    //                 break;
-
-    //             default:
-    //                 this.errorMessage.set(
-    //                     'Unable to create your account. Please try again.'
-    //                 );
-    //         }
-    //     } else {
-    //         this.errorMessage.set(
-    //             'Your account may have been created, but customer profile setup failed. Please try again.'
-    //         );
-    //     }
-    }
-
-// export class Registration {
-//     private readonly authService = inject(AuthService);
-//     private readonly router = inject(Router);
-
-//     readonly errorMessage = signal('');
-//     readonly isLoading = signal(false);
-//     private readonly http = inject(HttpClient);
-
-//     firstName = '';
-//     lastName = '';
-//     email = '';
-//     phoneNumber = '';
-//     password = '';
-//     confirmPassword = '';
-
-// async registration(): Promise<void> {
-//     if (this.isLoading()) {
-//         return;
-//     }
-
-//     this.errorMessage.set('');
-//     this.isLoading.set(true);
-
-//     try {
-//         if (this.password !== this.confirmPassword) {
-//             this.errorMessage.set('Passwords do not match.');
-//             return;
-//         }
-
-//         await this.authService.createUserWithEmailAndPassword(
-//             this.email.trim(),
-//             this.password
-//         );
-
-//         await this.router.navigate(['/']);
-
-//     } catch (error) {
-//         this.handleError(error);
-//     } finally {
-//         this.isLoading.set(false);
-//     }
-
-//     await firstValueFrom(
-//         this.http.post('/api/customers/register', {
-//             firstName: this.firstName.trim(),
-//             lastName: this.lastName.trim(),
-//             phoneNumber: this.phoneNumber.trim()
-//         })
-//     );
-//     await user.getIdToken(true); // Refresh to pick up the CUSTOMER claim
-//     await this.router.navigate(['/']);
-
-    
-// }
-// private handleError(error: unknown): void {
-//     if (error instanceof FirebaseError) {
-//         switch (error.code) {
-//             case 'auth/email-already-in-use':
-//                 this.errorMessage.set('This email is already registered.');
-//                 break;
-
-//             case 'auth/invalid-email':
-//                 this.errorMessage.set('Please enter a valid email address.');
-//                 break;
-
-//             case 'auth/weak-password':
-//                 this.errorMessage.set('Your password must be 8 characters and have 1 uppercase, 1 lowercase and 1 number');
-//                 break;
-
-//             case 'auth/network-request-failed':
-//                 this.errorMessage.set('Network error. Please try again.');
-//                 break;
-
-//             default:
-//                 this.errorMessage.set('Unable to create your account. Please try again.');
-//         }
-//     } else {
-//         this.errorMessage.set('An unexpected error occurred.');
-//     }
-// }
-
-// }
+}

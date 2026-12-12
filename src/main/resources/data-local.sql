@@ -13,34 +13,34 @@ VALUES
     ('FRIDAY', TIME '08:00', TIME '17:00'),
     ('SATURDAY', TIME '08:00', TIME '17:00'),
     ('SUNDAY', TIME '08:30', TIME '17:00')
-ON CONFLICT (day_of_week, opens_at)
+    ON CONFLICT (day_of_week, opens_at)
 DO UPDATE SET closes_at = EXCLUDED.closes_at;
 
 INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
 SELECT 'demo-technician-1', service.service_id, 1, TRUE
 FROM offered_services service
 WHERE service.service_id IN (
-    'a1000000-0000-4000-8000-000000000001',
-    'a1000000-0000-4000-8000-000000000002',
-    'a1000000-0000-4000-8000-000000000003',
-    'a1000000-0000-4000-8000-000000000004',
-    'a1000000-0000-4000-8000-000000000005',
-    'a1000000-0000-4000-8000-000000000006',
-    'a1000000-0000-4000-8000-000000000014'
-)
-WHERE service.service_id IN ('a1000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000003')
+                             'a1000000-0000-4000-8000-000000000001',
+                             'a1000000-0000-4000-8000-000000000002',
+                             'a1000000-0000-4000-8000-000000000003',
+                             'a1000000-0000-4000-8000-000000000004',
+                             'a1000000-0000-4000-8000-000000000005',
+                             'a1000000-0000-4000-8000-000000000006',
+                             'a1000000-0000-4000-8000-000000000014'
+    )
   AND NOT EXISTS (
-    SELECT 1 FROM employee_service_capacity capacity
+    SELECT 1
+    FROM employee_service_capacity capacity
     WHERE capacity.employee_id = 'demo-technician-1'
       AND capacity.service_id = service.service_id
 );
-
 INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
 SELECT 'demo-technician-2', service.service_id, 1, TRUE
 FROM offered_services service
 WHERE service.service_id = 'a1000000-0000-4000-8000-000000000001'
   AND NOT EXISTS (
-    SELECT 1 FROM employee_service_capacity capacity
+    SELECT 1
+    FROM employee_service_capacity capacity
     WHERE capacity.employee_id = 'demo-technician-2'
       AND capacity.service_id = service.service_id
 );
@@ -53,7 +53,8 @@ SELECT service.service_id, 'demo-technician-1',
 FROM offered_services service
 WHERE service.service_id = 'a1000000-0000-4000-8000-000000000001'
   AND NOT EXISTS (
-    SELECT 1 FROM appointment_bookings booking
+    SELECT 1
+    FROM appointment_bookings booking
     WHERE booking.employee_id = 'demo-technician-1'
       AND booking.starts_at = (CURRENT_DATE + 1) + TIME '10:00'
 );

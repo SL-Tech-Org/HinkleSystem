@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { LanguageService, PublicFooter, PublicNavbar } from 'shared';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PublicFooter, PublicNavbar } from 'shared';
 import { ServiceCatalog } from '../services/service-catalog';
 
 @Component({
@@ -10,4 +10,6 @@ import { ServiceCatalog } from '../services/service-catalog';
     templateUrl: './home.html',
     styleUrl: './home.css'
 })
-export class Home {}
+export class Home {
+    readonly text = inject(LanguageService).text;
+}

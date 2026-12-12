@@ -1,4 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { LanguageService, MessageKey } from '../../i18n/language.service';
+import { LanguageSwitch } from '../../i18n/language-switch';
+import { Component, inject, signal, computed } from '@angular/core';
 import {
     ActivatedRoute,
     Router,
@@ -12,11 +14,13 @@ import { Role } from '../../auth/role';
 
 @Component({
     selector: 'lib-public-navbar',
-    imports: [RouterLink, RouterLinkActive],
+    imports: [LanguageSwitch, RouterLink, RouterLinkActive],
     templateUrl: './public-navbar.html',
     styleUrl: './public-navbar.css'
 })
 export class PublicNavbar {
+    private readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
 
     private readonly authService = inject(AuthService);
     private readonly authorizationService = inject(AuthorizationService);
@@ -28,17 +32,18 @@ export class PublicNavbar {
 
     readonly menuOpen = signal(false);
     readonly accountOpen = signal(false);
-    readonly logoutError = signal('');
+    private readonly logoutErrorKey = signal<MessageKey | null>(null);
+    readonly logoutError = this.i18n.message(this.logoutErrorKey);
 
     readonly publicHomeUrl =
         this.route.snapshot.data['publicHomeUrl'] as string | undefined;
 
-    readonly navigation = [
-        { label: 'Home', path: '/' },
-        { label: 'Services', path: '/services' },
-        { label: 'About', path: '/about' },
-        { label: 'Contact', path: '/contact' }
-    ];
+    readonly navigation = computed(() => [
+        { label: this.text().home, path: '/' },
+        { label: this.text().services, path: '/services' },
+        { label: this.text().about, path: '/about' },
+        { label: this.text().contact, path: '/contact' }
+    ]);
 
     hasRoute(path: string): boolean {
         return this.router.config.some(
@@ -78,7 +83,7 @@ export class PublicNavbar {
     }
 
     async logout(): Promise<void> {
-        this.logoutError.set('');
+        this.logoutErrorKey.set(null);
 
         try {
             await this.authService.logout();
@@ -92,9 +97,7 @@ export class PublicNavbar {
             );
 
         } catch {
-            this.logoutError.set(
-                'Unable to sign out. Please try again.'
-            );
+            this.logoutErrorKey.set('logoutFailed');
         }
     }
 }

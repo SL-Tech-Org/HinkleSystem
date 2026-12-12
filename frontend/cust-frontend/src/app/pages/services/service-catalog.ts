@@ -1,3 +1,4 @@
+import { LanguageService, MessageKey } from 'shared';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OfferedServiceService } from '../home/services/offered-service.service';
@@ -12,6 +13,8 @@ import { ServiceSummary } from '../home/services/service.model';
     styleUrl: './service-catalog.css'
 })
 export class ServiceCatalog implements OnInit {
+    readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly offeredService = inject(OfferedServiceService);
 
 
@@ -20,7 +23,8 @@ export class ServiceCatalog implements OnInit {
     readonly visibleServices = computed(() => this.services().slice(0, this.limit()));
 
     readonly loading = signal(true);
-    readonly error = signal('');
+    private readonly errorKey = signal<MessageKey | null>(null);
+    readonly error = this.i18n.message(this.errorKey);
 
     ngOnInit(): void {
         this.loadServices();
@@ -28,7 +32,7 @@ export class ServiceCatalog implements OnInit {
 
     loadServices(): void {
         this.loading.set(true);
-        this.error.set('');
+        this.errorKey.set(null);
 
         this.offeredService.getAllActiveServices().subscribe({
             next: (services) => {
@@ -36,7 +40,7 @@ export class ServiceCatalog implements OnInit {
                 this.loading.set(false);
             },
             error: () => {
-                this.error.set('Unable to load services. Please try again.');
+                this.errorKey.set('catalogError');
                 this.loading.set(false);
             }
         });

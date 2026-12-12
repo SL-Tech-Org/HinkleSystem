@@ -23,6 +23,14 @@ public class ServicePriceRequestModel {
     @Size(max = 100, message = "Pricing label must be at most 100 characters")
     private String pricingType;
 
+    @Size(max = 100, message = "English pricing label must be at most 100 characters")
+    private String englishPricingOverride;
+
+    public ServicePriceRequestModel(VehicleType vehicleType, MethodType methodType, String pricingType,
+                                    BigDecimal amount, String currency) {
+        this(vehicleType, methodType, pricingType, null, amount, currency);
+    }
+
     @NotNull(message = "Price is required")
     @PositiveOrZero(message = "Price cannot be negative")
     @Digits(

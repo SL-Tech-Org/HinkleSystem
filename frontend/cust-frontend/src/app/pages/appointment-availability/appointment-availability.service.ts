@@ -1,8 +1,17 @@
+export interface EnglishContent {
+    name?: string;
+    summary?: string;
+    description?: string;
+    inclusions?: string[];
+}
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export interface ServiceOption {
+    english?: EnglishContent | null;
+    englishOverrides?: EnglishContent | null;
+    autoTranslate?: boolean;
     id: string;
     name: string;
     summary: string;

@@ -6,6 +6,7 @@ describe('AvailabilityCalendar', () => {
   let fixture: ComponentFixture<AvailabilityCalendar>;
 
   beforeEach(async () => {
+    localStorage.setItem('hinkle.language', 'en');
     await TestBed.configureTestingModule({ imports: [AvailabilityCalendar] }).compileComponents();
     fixture = TestBed.createComponent(AvailabilityCalendar);
     fixture.componentRef.setInput('selectedDate', '2030-05-14');
@@ -37,4 +38,38 @@ describe('AvailabilityCalendar', () => {
 
     expect(selected).toHaveBeenCalledWith('2030-06-01');
   });
+
+  it('returns to the first eligible day of the current month and stops there', () => {
+    vi.setSystemTime(new Date(2030, 4, 14, 12));
+    try {
+      fixture.componentRef.setInput('selectedDate', '2030-06-01');
+      fixture.detectChanges();
+      const selected = vi.fn();
+      fixture.componentInstance.dateSelected.subscribe(selected);
+      const previous = (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[aria-label="Previous month"]')!;
+
+      previous.click();
+      fixture.detectChanges();
+      expect(selected).toHaveBeenCalledExactlyOnceWith('2030-05-14');
+      expect(previous.disabled).toBe(true);
+      previous.dispatchEvent(new MouseEvent('click'));
+      expect(selected).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not emit a disabled day or reset the visible month for an empty input', () => {
+    const selected = vi.fn();
+    fixture.componentInstance.dateSelected.subscribe(selected);
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector('[aria-label="2030-05-13"]')!.dispatchEvent(new MouseEvent('click'));
+    fixture.componentRef.setInput('selectedDate', '');
+    fixture.detectChanges();
+
+    expect(selected).not.toHaveBeenCalled();
+    expect(host.querySelector('strong')?.textContent).toContain('May 2030');
+  });
+
 });

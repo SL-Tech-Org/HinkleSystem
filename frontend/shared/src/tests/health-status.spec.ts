@@ -7,12 +7,14 @@ import {
 } from '@angular/common/http/testing';
 import { HealthStatus } from '../lib/health-status/health-status';
 
-for (const [code, expected] of [
-    [200, 'Connected'],
-    [503, 'Service unavailable']
+for (const [code, serviceStatus, expected] of [
+    [200, 'UP', 'Connected'],
+    [200, 'DOWN', 'Service unavailable'],
+    [503, 'DOWN', 'Service unavailable']
 ] as const) {
 
-    it('shows ' + expected, () => {
+    it('shows ' + expected + ' for HTTP ' + code + ' and status ' + serviceStatus, () => {
+        localStorage.setItem('hinkle.language', 'en');
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),
@@ -25,7 +27,7 @@ for (const [code, expected] of [
         TestBed.inject(HttpTestingController)
             .expectOne('/actuator/health')
             .flush(
-                { status: 'UP' },
+                { status: serviceStatus },
                 { status: code, statusText: String(code) }
             );
 

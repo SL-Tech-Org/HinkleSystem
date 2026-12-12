@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { LanguageService } from '../../i18n/language.service';
+import { Component, inject, computed } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 
 @Component({
@@ -8,6 +9,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
     styleUrl: './public-footer.css'
 })
 export class PublicFooter {
+    readonly text = inject(LanguageService).text;
 
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
@@ -17,12 +19,12 @@ export class PublicFooter {
 
     readonly currentYear = new Date().getFullYear();
 
-    readonly navigation = [
-        { label: 'Home', path: '/' },
-        { label: 'Services', path: '/services' },
-        { label: 'About', path: '/about' },
-        { label: 'Contact', path: '/contact' }
-    ];
+    readonly navigation = computed(() => [
+        { label: this.text().home, path: '/' },
+        { label: this.text().services, path: '/services' },
+        { label: this.text().about, path: '/about' },
+        { label: this.text().contact, path: '/contact' }
+    ]);
 
     hasRoute(path: string): boolean {
         return this.router.config.some(
