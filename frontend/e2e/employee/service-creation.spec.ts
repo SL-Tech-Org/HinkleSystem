@@ -36,11 +36,11 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await expect(dialog.getByRole('alert')).toContainText('required fields');
 
-    await dialog.getByLabel('Service name').fill(name);
+    await dialog.locator('#service-name').fill(name);
 
     await dialog.getByLabel('Short summary').fill('E2E rim cleaning');
 
-    await dialog.getByLabel('Description', { exact: false }).fill('Detailed rim cleaning');
+    await dialog.locator('#service-description').fill('Detailed rim cleaning');
 
     await dialog.getByLabel('Minimum duration').fill('30');
 

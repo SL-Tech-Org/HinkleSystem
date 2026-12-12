@@ -16,9 +16,9 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
 
     await page.getByRole('button', { name: /Create Service/ }).click();
     const create = page.getByRole('dialog', { name: 'Create a service' });
-    await create.getByLabel('Service name').fill(name);
+    await create.locator('#service-name').fill(name);
     await create.getByLabel('Short summary').fill('Original summary');
-    await create.getByLabel('Description').fill('Original description');
+    await create.locator('#service-description').fill('Original description');
     await create.getByLabel('Minimum duration').fill('30');
     await create.getByLabel('Maximum duration').fill('45');
     await create.getByLabel('Amount (CAD)').fill('20');
@@ -45,11 +45,11 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
     await cardButton.click();
     await details.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(edit.getByLabel('Short summary')).toHaveValue('Original summary');
-    await expect(edit.getByLabel('Description')).toHaveValue('Original description');
+    await expect(edit.locator('#service-description')).toHaveValue('Original description');
     await expect(edit.getByLabel('Amount (CAD)')).toHaveValue('20');
 
     await edit.getByLabel('Short summary').fill(summary);
-    await edit.getByLabel('Description').fill(description);
+    await edit.locator('#service-description').fill(description);
     await edit.getByLabel('Minimum duration').fill('40');
     const maxDuration = edit.getByLabel('Maximum duration');
     await maxDuration.fill('10');
@@ -144,7 +144,7 @@ test('owner can recover from a rejected edit and failed deactivation', async ({ 
         });
     });
 
-    const description = edit.getByLabel('Description');
+    const description = edit.locator('#service-description');
     const updatedDescription = 'An unsaved change the owner should keep.';
     await description.fill(updatedDescription);
     await edit.getByRole('button', { name: 'Save changes' }).click();
