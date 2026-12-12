@@ -50,16 +50,18 @@ test('customer can edit and remove a vehicle', async ({ page }) => {
     await dialog.getByLabel('Vehicle label').fill(newLabel);
     await dialog.getByLabel('Vehicle type').selectOption('SUV');
     await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
 
     await page.reload();
     const updatedCard = page.locator('.vehicle-card').filter({
         has: page.getByRole('heading', { name: newLabel, exact: true }),
     });
     await expect(updatedCard).toBeVisible();
-    await expect(updatedCard.getByText('SUV')).toBeVisible();
+    await expect(updatedCard.getByText('SUV', { exact: true })).toBeVisible();
 
     page.once('dialog', confirmation => void confirmation.accept());
     await updatedCard.getByRole('button', { name: 'Remove' }).click();
+    await expect(updatedCard).toHaveCount(0);
 
     await page.reload();
     await expect(page.getByRole('heading', { name: newLabel, exact: true }))
