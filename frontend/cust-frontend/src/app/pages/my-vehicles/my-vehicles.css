@@ -65,14 +65,55 @@ h3 {
 }
 
 .vehicle-dialog {
+    position: fixed;
+    inset: 0;
     box-sizing: border-box;
     width: min(680px, calc(100% - 32px));
-    max-height: calc(100dvh - 32px);
-    padding: clamp(20px, 4vw, 32px);
+    height: min(460px, calc(100dvh - 32px));
+    padding: 0;
     margin: auto;
+    overflow: hidden;
     color: inherit;
     box-shadow: 0 20px 60px rgb(0 33 71 / 24%);
+}
+
+.vehicle-dialog[open],
+.vehicle-dialog form {
+    display: flex;
+    flex-direction: column;
+}
+
+.vehicle-dialog form {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+}
+
+.vehicle-dialog-header,
+.vehicle-dialog-body,
+.vehicle-dialog .actions {
+    padding: 16px clamp(16px, 4vw, 32px);
+}
+
+.vehicle-dialog-header,
+.vehicle-dialog .actions {
+    flex: 0 0 auto;
+}
+
+.vehicle-dialog-header {
+    border-bottom: 1px solid var(--border);
+}
+
+.vehicle-dialog .actions {
+    border-top: 1px solid var(--border);
+}
+
+.vehicle-dialog-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
     overscroll-behavior: contain;
+    scroll-padding-block: 16px;
 }
 
 .vehicle-dialog::backdrop {
@@ -310,7 +351,7 @@ select:focus-visible {
         grid-template-columns: 1fr;
     }
 
-    .panel {
+    .panel:not(dialog) {
         padding: 20px;
     }
 

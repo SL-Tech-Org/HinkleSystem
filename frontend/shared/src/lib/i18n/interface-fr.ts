@@ -236,7 +236,7 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
     " was updated.": " a été modifié.",
     " was created successfully.": " a été créé.",
     "English translation": "Traduction anglaise",
-    "French is the source language. Blank English fields are translated automatically when saved. Enter text to override the automatic translation.": "Le français est la langue source. Les champs anglais vides sont traduits automatiquement à l’enregistrement. Saisissez un texte pour remplacer la traduction automatique.",
+    "Leave English fields blank to translate them automatically when you save.": "Laissez les champs anglais vides pour les traduire automatiquement à l’enregistrement.",
     "English service name": "Nom du service en anglais",
     "English summary": "Résumé en anglais",
     "English description": "Description en anglais",

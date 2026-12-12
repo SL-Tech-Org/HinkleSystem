@@ -77,46 +77,50 @@
 
         <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="add-heading" (cancel)="cancel($event)">
             @if (formOpen() && !profileMissing()) {
-                <h2 id="add-heading">{{ i18n.translate('Add a vehicle') }}</h2>
-                <p class="subtitle">{{ i18n.translate('Only a label and vehicle type are required.') }}</p>
+                <header class="vehicle-dialog-header">
+                    <h2 id="add-heading">{{ i18n.translate('Add a vehicle') }}</h2>
+                    <p class="subtitle">{{ i18n.translate('Only a label and vehicle type are required.') }}</p>
+                </header>
 
                 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-                    <div class="field">
-                        <label for="vehicle-label">{{ i18n.translate('Vehicle label') }} <span aria-hidden="true">*</span></label>
-                        <input id="vehicle-label" formControlName="label" [placeholder]="i18n.translate('e.g. My Honda Civic')"
-                               maxlength="100" required autofocus aria-describedby="label-help label-error"
-                               [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
-                        <small id="label-help">{{ i18n.translate('Choose a name you can easily recognize (up to 100 characters).') }}</small>
-                        <div id="label-error" class="field-error" aria-live="polite">
-                            @if (attempted() && form.controls.label.invalid) {
-                                Enter a vehicle label between 1 and 100 characters.
-                            } @else if (fieldErrors()['label']) {
-                                {{ i18n.translateValidation(fieldErrors()['label'], 'Check the vehicle information and try again.') }}
-                            }
+                    <div class="vehicle-dialog-body">
+                        <div class="field">
+                            <label for="vehicle-label">{{ i18n.translate('Vehicle label') }} <span aria-hidden="true">*</span></label>
+                            <input id="vehicle-label" formControlName="label" [placeholder]="i18n.translate('e.g. My Honda Civic')"
+                                   maxlength="100" required autofocus aria-describedby="label-help label-error"
+                                   [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
+                            <small id="label-help">{{ i18n.translate('Choose a name you can easily recognize (up to 100 characters).') }}</small>
+                            <div id="label-error" class="field-error" aria-live="polite">
+                                @if (attempted() && form.controls.label.invalid) {
+                                    {{ i18n.translate('Enter a vehicle label between 1 and 100 characters.') }}
+                                } @else if (fieldErrors()['label']) {
+                                    {{ i18n.translateValidation(fieldErrors()['label'], 'Check the vehicle information and try again.') }}
+                                }
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="field">
-                        <label for="vehicle-type">{{ i18n.translate('Vehicle type') }} <span aria-hidden="true">*</span></label>
-                        <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
-                                [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
-                            <option value="">{{ i18n.translate('Select a vehicle type') }}</option>
-                            @for (type of types; track type.value) {
-                                <option [value]="type.value">{{ i18n.translate(type.label) }}</option>
-                            }
-                        </select>
-                        <div id="type-error" class="field-error" aria-live="polite">
-                            @if (attempted() && form.controls.vehicleType.invalid) {
-                                Vehicle type is required.
-                            } @else if (fieldErrors()['vehicleType']) {
-                                {{ i18n.translateValidation(fieldErrors()['vehicleType'], 'Check the vehicle information and try again.') }}
-                            }
+                        <div class="field">
+                            <label for="vehicle-type">{{ i18n.translate('Vehicle type') }} <span aria-hidden="true">*</span></label>
+                            <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
+                                    [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
+                                <option value="">{{ i18n.translate('Select a vehicle type') }}</option>
+                                @for (type of types; track type.value) {
+                                    <option [value]="type.value">{{ i18n.translate(type.label) }}</option>
+                                }
+                            </select>
+                            <div id="type-error" class="field-error" aria-live="polite">
+                                @if (attempted() && form.controls.vehicleType.invalid) {
+                                    {{ i18n.translate('Vehicle type is required.') }}
+                                } @else if (fieldErrors()['vehicleType']) {
+                                    {{ i18n.translateValidation(fieldErrors()['vehicleType'], 'Check the vehicle information and try again.') }}
+                                }
+                            </div>
                         </div>
-                    </div>
 
-                    @if (saveError()) {
-                        <p class="error" role="alert">{{ i18n.translateValidation(fieldErrors()['request'] || saveError(), 'Check the vehicle information and try again.') }}</p>
-                    }
+                        @if (saveError()) {
+                            <p class="error" role="alert">{{ i18n.translateValidation(fieldErrors()['request'] || saveError(), 'Check the vehicle information and try again.') }}</p>
+                        }
+                    </div>
                     <div class="actions">
                         <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">{{ i18n.translate('Cancel') }}</button>
                         <button type="submit" class="primary" [disabled]="saving() || loading()">

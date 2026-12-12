@@ -19,7 +19,7 @@ export const fr = {
     signUp: "Inscription",
     signOut: "Se déconnecter",
     logoutFailed: "Impossible de vous déconnecter. Veuillez réessayer.",
-    footerTagline: "Le plaisir d’une voiture propre.",
+    footerTagline: "Le plaisir d’avoir une voiture propre.",
     insideOut: "À l’intérieur comme à l’extérieur.",
     explore: "EXPLORER",
     talk: "PARLONS DE VOTRE VÉHICULE",
@@ -99,7 +99,7 @@ export const fr = {
     serverError: "Une erreur est survenue sur le serveur. Veuillez réessayer plus tard.",
 
     hero: "Le plaisir de rouler",
-    heroEnd: "en voiture propre.",
+    heroEnd: "avec une voiture propre.",
     intro: "Un extérieur qui se démarque. Un habitacle confortable. Redécouvrez votre véhicule avec Kimber.",
     book: "Prendre rendez-vous",
     glance: "Du premier regard",

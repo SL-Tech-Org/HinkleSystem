@@ -289,7 +289,6 @@ export class Services implements OnInit {
     openDetails(service: ServiceResponse): void {
         this.selectedServiceId.set(service.serviceId);
         const dialog = this.detailsDialog.nativeElement;
-        dialog.scrollTop = 0;
         dialog.showModal();
     }
 
@@ -319,7 +318,7 @@ export class Services implements OnInit {
     openCreateDialog(): void {
         this.resetForm();
         this.success.set(null);
-        this.createDialog.nativeElement.showModal();
+        this.showFormDialog();
     }
     openEditDialog(service: ServiceResponse): void {
         this.resetForm();
@@ -355,7 +354,14 @@ export class Services implements OnInit {
             });
             this.prices.push(row);
         }
-        this.createDialog.nativeElement.showModal();
+        this.showFormDialog();
+    }
+
+    private showFormDialog(): void {
+        const dialog = this.createDialog.nativeElement;
+        dialog.showModal();
+        const body = dialog.querySelector('.dialog-body');
+        if (body) body.scrollTop = 0;
     }
 
     toggleServiceStatus(service: ServiceResponse): void {
