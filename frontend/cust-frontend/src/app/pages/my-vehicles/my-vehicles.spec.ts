@@ -17,6 +17,7 @@ describe('MyVehicles', () => {
     const saved: SavedVehicle = { vehicleId: '123', label: 'Civic', vehicleType: 'CAR' };
 
     beforeEach(async () => {
+    localStorage.setItem('hinkle.language', 'en');
         vi.resetAllMocks();
         api.getMyVehicles.mockReturnValue(of([]));
         await TestBed.configureTestingModule({

@@ -34,6 +34,7 @@ describe('Owner service management', () => {
         setServiceActive: vi.fn()
     };
     beforeEach(async () => {
+    localStorage.setItem('hinkle.language', 'en');
         vi.resetAllMocks();
         api.getAllServices.mockReturnValue(of([]));
         api.createService.mockReturnValue(of(saved));
@@ -60,6 +61,24 @@ describe('Owner service management', () => {
         });
         component.prices.at(0).patchValue({ amount: 4, pricingTypeOption: 'CUSTOM', pricingType: 'Per rim' });
     }
+    it('updates service details when the language changes in the owner dialog', () => {
+        const bilingual = {
+            ...saved,
+            name: 'Lavage des jantes',
+            summary: 'Des jantes propres',
+            english: { name: 'Rim cleaning', summary: 'Clean rims' }
+        };
+        component.services.set([bilingual]);
+        component.openDetails(bilingual);
+        fixture.detectChanges();
+        const heading = fixture.nativeElement.querySelector('#service-details-heading');
+        expect(heading.textContent.trim()).toBe('Rim cleaning');
+
+        fixture.nativeElement.querySelector('.details-dialog lib-language-switch button').click();
+        fixture.detectChanges();
+        expect(heading.textContent.trim()).toBe('Lavage des jantes');
+    });
+
     it('saves the pricing type selected from the dropdown', () => {
         validForm();
         fixture.detectChanges();
@@ -144,6 +163,7 @@ describe('Owner service management', () => {
         component.submit();
 
         expect(api.updateService).toHaveBeenCalledWith(existing.serviceId, {
+            autoTranslate: true, englishOverrides: {name: '', summary: '', description: '', inclusions: ['']},
             summary: existing.summary,
             description: 'Updated',
             minDuration: 30,
@@ -270,6 +290,7 @@ describe('Owner service management', () => {
         component.submit();
 
         expect(api.updateService).toHaveBeenCalledWith(legacy.serviceId, {
+            autoTranslate: true, englishOverrides: {name: '', summary: '', description: '', inclusions: []},
             summary: legacy.summary,
             description: 'Updated',
             minDuration: null,
@@ -277,6 +298,18 @@ describe('Owner service management', () => {
             inclusions: [],
             prices: []
         });
+    });
+
+    it('preserves manual English text and leaves blank fields for automatic translation', () => {
+        validForm();
+        component.englishOverrides.controls.description.setValue('My preferred English description');
+        component.submit();
+        expect(api.createService).toHaveBeenCalledWith(expect.objectContaining({
+            autoTranslate: true,
+            englishOverrides: {
+                name: '', summary: '', description: 'My preferred English description', inclusions: []
+            }
+        }));
     });
 
     it('filters included service suggestions and copies a selected result into the entry', () => {
@@ -747,9 +780,9 @@ describe('Owner service management', () => {
             element<HTMLDialogElement>('.create-dialog').open = true;
             submitForm();
             expect(api.createService).not.toHaveBeenCalled();
-            expect(document.activeElement).toBe(element('#service-image'));
+            expect(document.activeElement).toBe(element('#choose-service-image'));
 
-            click('.upload-area button');
+            click('[data-action="remove-service-image"]');
             expect(element('.upload-area [role="alert"]')).toBeNull();
             expect(element<HTMLInputElement>('#service-image').value).toBe('');
         });
@@ -785,7 +818,7 @@ describe('Owner service management', () => {
             (stage) => {
                 selectFile(png);
                 if (stage.startsWith('decode')) readers[0].succeed();
-                click('.upload-area button');
+                click('[data-action="remove-service-image"]');
                 selectFile(png);
 
                 if (stage === 'read success') readers[0].succeed();

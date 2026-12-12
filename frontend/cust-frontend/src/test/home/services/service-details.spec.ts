@@ -59,6 +59,7 @@ describe('ServiceDetailsPage', () => {
     };
 
     beforeEach(async () => {
+        localStorage.setItem('hinkle.language', 'en');
         routeSlug = 'exterior-wash';
 
         api = {
@@ -141,6 +142,17 @@ describe('ServiceDetailsPage', () => {
         expect(host.textContent).toContain('Truck');
         expect(host.textContent).toContain('Starting at');
         expect(host.textContent).toContain('80.00');
+    });
+
+    it('updates vehicle labels and CAD prices without fetching the service again', () => {
+        createComponent();
+        const host = fixture.nativeElement as HTMLElement;
+        host.querySelector<HTMLButtonElement>('.language-selector')!.click();
+        fixture.detectChanges();
+        expect(host.textContent).toContain('Voiture');
+        expect(host.textContent).toContain('À la main');
+        expect(host.textContent).toContain('À partir de 80,00');
+        expect(api.getServiceById).toHaveBeenCalledTimes(1);
     });
 
     it('displays the included treatments', () => {

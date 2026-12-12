@@ -15,11 +15,11 @@
 
             <div class="visual-text">
                 <h2>
-                    Your car, <br>
-                    Our full attention.
+                    {{ text().yourCar }} <br>
+                    {{ text().attention }}
                 </h2>
 
-                <p>A cleaner car, inside and out.</p>
+                <p>{{ text().cleaner }}</p>
             </div>
 
         </div>
@@ -32,10 +32,10 @@
         <div class="login-container">
 
             <div class="form-heading">
-                <h1>Welcome</h1>
+                <h1>{{ text().welcome }}</h1>
 
                 <p>
-                    Login to access your account.
+                    {{ text().loginPrompt }}
                 </p>
             </div>
 
@@ -47,7 +47,7 @@
                 <div class="form-group">
 
                     <label for="email">
-                        Email address
+                        {{ text().email }}
                     </label>
 
                     <input
@@ -55,7 +55,7 @@
                             type="email"
                             name="email"
                             [(ngModel)]="email"
-                            placeholder="example@email.com"
+                            [placeholder]="text().emailExample"
                             autocomplete="username"
                             required
                             email
@@ -67,7 +67,7 @@
                 <div class="form-group">
 
                     <label for="password">
-                        Password
+                        {{ text().password }}
                     </label>
 
                     <div class="password-field">
@@ -78,7 +78,7 @@
                                 name="password"
                                 [ngModel]="password()"
                                 (ngModelChange)="password.set($event)"
-                                placeholder="Enter your password"
+                                [placeholder]="text().passwordPrompt"
                                 autocomplete="current-password"
                                 required
                         />
@@ -88,10 +88,10 @@
                                 class="password-toggle"
                                 (click)="togglePasswordVisibility()"
                                 [attr.aria-label]="showPassword
-                ? 'Hide password'
-                : 'Show password'">
+                ? text().hidePassword
+                : text().showPassword">
 
-                            {{ showPassword ? 'Hide' : 'Show' }}
+                            {{ showPassword ? text().hide : text().show }}
 
                         </button>
 
@@ -114,9 +114,9 @@
 
                     @if (isLoading()) {
                         <span class="spinner" aria-hidden="true"></span>
-                        Signing in...
+                        {{ text().signingIn }}
                     } @else {
-                        Sign in
+                        {{ text().signIn }}
                     }
 
                 </button>

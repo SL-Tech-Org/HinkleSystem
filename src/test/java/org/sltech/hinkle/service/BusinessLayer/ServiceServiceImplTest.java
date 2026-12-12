@@ -30,6 +30,9 @@ public class ServiceServiceImplTest {
 
     @Mock private org.sltech.hinkle.services.DataMapper.ServiceRequestMapper requestMapper;
 
+    @Mock
+    private org.sltech.hinkle.services.BusinessLayer.ServiceTranslation translation;
+
     @InjectMocks private ServiceServiceImpl serviceService;
 
     private UUID serviceId;
@@ -135,6 +138,25 @@ public class ServiceServiceImplTest {
         when(repository.saveAndFlush(service)).thenReturn(service);
         when(mapper.toDetails(service)).thenReturn(details);
         assertSame(details, serviceService.createService(request));
+        verify(repository).saveAndFlush(service);
+    }
+
+    @Test
+    void savesGeneratedEnglishAndManualOverridesWithTheCreatedService() {
+        var request = new org.sltech.hinkle.services.PresentationLayer.ServiceRequestModel();
+        var overrides = new org.sltech.hinkle.services.PresentationLayer.EnglishContent();
+        overrides.setDescription("Owner English");
+        var english = new org.sltech.hinkle.services.PresentationLayer.EnglishContent();
+        english.setDescription("Owner English");
+        request.setAutoTranslate(true);
+        request.setEnglishOverrides(overrides);
+        when(requestMapper.toEntity(request)).thenReturn(service);
+        when(translation.generate(service, overrides)).thenReturn(english);
+        when(repository.saveAndFlush(service)).thenReturn(service);
+        when(mapper.toDetails(service)).thenReturn(details);
+        serviceService.createService(request);
+        assertSame(english, service.getEnglish());
+        assertSame(overrides, service.getEnglishOverrides());
         verify(repository).saveAndFlush(service);
     }
 

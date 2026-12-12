@@ -1,25 +1,25 @@
 <main class="services-page">
     <header class="page-heading">
-        <div><h1>Services</h1><p class="muted">Manage the services offered to customers.</p></div>
+        <div><h1>{{ i18n.translate('Services') }}</h1><p class="muted">{{ i18n.translate('Manage the services offered to customers.') }}</p></div>
         <button type="button" class="primary-button" (click)="openCreateDialog()"
-            >+ Create Service</button
+            >{{ i18n.translate('+ Create Service') }}</button
         >
     </header>
     @if (successMessage() && !selectedService()) {
         <p class="success" role="status">{{ successMessage() }}</p>
     }
     @if (actionError()) {
-        <p class="error" role="alert">{{ actionError() }}</p>
+        <p class="error" role="alert">{{ i18n.translate(actionError()) }}</p>
     }
     <section aria-labelledby="catalog-heading">
-        <h2 id="catalog-heading">Service catalog</h2>
+        <h2 id="catalog-heading">{{ i18n.translate('Service catalog') }}</h2>
         @if (loading()) {
-            <p role="status">Loading services...</p>
+            <p role="status">{{ i18n.translate('Loading services...') }}</p>
         } @else if (catalogError()) {
-            <p role="alert" class="error">{{ catalogError() }}</p>
-            <button type="button" class="secondary-button" (click)="loadServices()">Retry</button>
+            <p role="alert" class="error">{{ i18n.translate(catalogError()) }}</p>
+            <button type="button" class="secondary-button" (click)="loadServices()">{{ i18n.translate('Retry') }}</button>
         } @else if (!services().length) {
-            <p>No services have been created yet.</p>
+            <p>{{ i18n.translate('No services have been created yet.') }}</p>
         } @else {
             <div class="service-grid">
                 @for (service of services(); track service.serviceId) {
@@ -28,23 +28,23 @@
                             <img
                                 class="service-image"
                                 [src]="service.imageUrl"
-                                [alt]="service.name"
+                                [alt]="i18n.serviceText(service, 'name')"
                                 loading="lazy"
                             />
                         } @else {
-                            <div class="image-placeholder">No service image</div>
+                            <div class="image-placeholder">{{ i18n.translate('No service image') }}</div>
                         }
                         <div class="card-body">
                             <span
                                 class="status"
                                 [class.inactive]="!service.active"
-                                >{{ service.active ? 'Active' : 'Inactive' }}</span
+                                >{{ i18n.translate(service.active ? 'Active' : 'Inactive') }}</span
                             >
                             <h3>
                                 <button type="button" class="service-card-trigger" aria-haspopup="dialog"
-                                    (click)="openDetails(service)">{{ service.name }}</button>
+                                    (click)="openDetails(service)">{{ i18n.serviceText(service, 'name') }}</button>
                             </h3>
-                            <p>{{ service.summary }}</p>
+                            <p>{{ i18n.serviceText(service, 'summary') }}</p>
                         </div>
                     </article>
                 }
@@ -60,13 +60,14 @@
     >
         <header class="modal-header">
             <div
-                ><h2 id="create-heading">{{ editing() ? 'Edit service' : 'Create a service' }}</h2
-                ><p class="muted">{{ editing()?.name ?? 'Add a new service to your catalog.' }}</p></div
+                ><h2 id="create-heading">{{ i18n.translate(editing() ? 'Edit service' : 'Create a service') }}</h2
+                ><p class="muted">{{ editing() ? i18n.serviceText(editing()!, 'name') : i18n.translate('Add a new service to your catalog.') }}</p></div
             >
+            <lib-language-switch />
             <button
                 type="button"
                 class="close-button"
-                aria-label="Close service dialog"
+                [attr.aria-label]="i18n.translate('Close service dialog')"
                 [disabled]="saving()"
                 (click)="closeCreateDialog()"
                 >×</button
@@ -75,78 +76,81 @@
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
             <div class="validation-summary" tabindex="-1">
                 @if (errorMessage()) {
-                    <p class="error" role="alert">{{ errorMessage() }}</p>
+                    <p class="error" role="alert">{{ localizedErrorMessage() }}</p>
                 }
             </div>
             <fieldset class="form-fields" [disabled]="saving()">
                 @if (!editing()) {
                     <div class="upload-area">
-                        <label for="service-image">Service image (optional)</label>
+                        <label for="service-image">{{ i18n.translate('Service image (optional)') }}</label>
                         @if (imageDataUrl(); as image) {
                             <img
                                 [src]="image"
-                                alt="Preview of the uploaded service image"
+                                [alt]="i18n.translate('Preview of the uploaded service image')"
                                 class="image-preview"
                             />
                         } @else {
                             <div class="upload-placeholder"
-                                >Upload a service image <small>JPG or PNG, maximum 1 MB</small></div
+                                >{{ i18n.translate('Upload a service image') }} <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small></div
                             >
                         }
+                        <button type="button" class="secondary-button" id="choose-service-image" data-validation-field="imageDataUrl" (click)="imageInput.click()">
+                            {{ i18n.translate('Choose image file') }}
+                        </button>
                         <input
+                            hidden
                             #imageInput
                             id="service-image"
-                            data-validation-field="imageDataUrl"
                             type="file"
                             accept="image/jpeg,image/png"
                             (change)="onImageSelected($event)"
                         />
                         @if (imageLoading()) {
-                            <p role="status">Reading image...</p>
+                            <p role="status">{{ i18n.translate('Reading image...') }}</p>
                         }
                         @if (imageError()) {
-                            <p class="error" role="alert">{{ imageError() }}</p>
+                            <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
                         }
                         @if (imageDataUrl() || imageError() || imageLoading()) {
-                            <button type="button" class="secondary-button" (click)="removeImage()"
-                                >Remove image</button
+                            <button type="button" class="secondary-button" (click)="removeImage()" data-action="remove-service-image"
+                                >{{ i18n.translate('Remove image') }}</button
                             >
                         }
                     </div>
-                    <h3>General information</h3>
-                    <label for="service-name">Service name *</label>
-                    <input id="service-name" formControlName="name" data-validation-field="name" maxlength="255" required />
+                    <h3>{{ i18n.translate('French service content') }}</h3>
+                    <label for="service-name">{{ i18n.translate('Service name *') }}</label>
+                    <input id="service-name" lang="fr" formControlName="name" data-validation-field="name" maxlength="255" required />
                     @if (submitted() && form.controls.name.invalid) {
-                        <small class="error">Enter a service name (maximum 255 characters).</small>
+                        <small class="error">{{ i18n.translate('Enter a service name (maximum 255 characters).') }}</small>
                     }
                 }
-                <label for="service-summary">Short summary *</label>
+                <label for="service-summary">{{ i18n.translate('Short summary *') }}</label>
                 <input
-                    id="service-summary"
+                    id="service-summary" lang="fr"
                     formControlName="summary"
                     data-validation-field="summary"
                     maxlength="255"
                     autocomplete="off"
                     required
                 />
-                <small class="muted">This text appears on the service card.</small>
+                <small class="muted">{{ i18n.translate('This text appears on the service card.') }}</small>
                 @if (submitted() && form.controls.summary.invalid) {
-                    <small class="error">Enter a short summary (maximum 255 characters).</small>
+                    <small class="error">{{ i18n.translate('Enter a short summary (maximum 255 characters).') }}</small>
                 }
-                <label for="service-description">Description *</label>
+                <label for="service-description">{{ i18n.translate('Description *') }}</label>
                 <textarea
-                    id="service-description"
+                    id="service-description" lang="fr"
                     formControlName="description"
                     data-validation-field="description"
                     rows="4"
                     required
                 ></textarea>
                 @if (submitted() && form.controls.description.invalid) {
-                    <small class="error">Enter a description.</small>
+                    <small class="error">{{ i18n.translate('Enter a description.') }}</small>
                 }
                 <div class="two-columns">
                     <div
-                        ><label for="min-duration">Minimum duration (minutes){{ editing() ? "" : " *" }}</label
+                        ><label for="min-duration">{{ i18n.translate('Minimum duration (minutes)') }}{{ editing() ? "" : " *" }}</label
                         ><input
                             id="min-duration"
                             type="number"
@@ -157,7 +161,7 @@
                             [required]="!editing()"
                     /></div>
                     <div
-                        ><label for="max-duration">Maximum duration (minutes){{ editing() ? "" : " *" }}</label
+                        ><label for="max-duration">{{ i18n.translate('Maximum duration (minutes)') }}{{ editing() ? "" : " *" }}</label
                         ><input
                             id="max-duration"
                             type="number"
@@ -172,11 +176,11 @@
                     submitted() && (form.controls.minDuration.invalid || form.controls.maxDuration.invalid || !durationRangeValid())
                 ) {
                     <small class="error"
-                        >Enter positive whole minutes; maximum must be at least the minimum.</small
+                        >{{ i18n.translate('Enter positive whole minutes; maximum must be at least the minimum.') }}</small
                     >
                 }
-                <h3>Included services</h3>
-                <p class="muted">Type to search the catalog or enter your own included service.</p>
+                <h3>{{ i18n.translate('Included services') }}</h3>
+                <p class="muted">{{ i18n.translate('Type to search the catalog or enter your own included service.') }}</p>
                 <div formArrayName="inclusions" class="rows" data-inclusion-controls>
                     @for (item of inclusions.controls; track item; let i = $index) {
                         <div class="inclusion-row"
@@ -184,10 +188,10 @@
                                 #inclusionEntry
                                 [formControlName]="i"
                                 [attr.data-validation-field]="'inclusions[' + i + ']'"
-                                [attr.aria-label]="'Included service ' + (i + 1)"
+                                [attr.aria-label]="i18n.translate('Included service') + ' ' + (i + 1)"
                                 maxlength="255"
                                 autocomplete="off"
-                                placeholder="Search or enter an included service"
+                                [placeholder]="i18n.translate('Search or enter an included service')"
                                 (focus)="searchInclusions(item, inclusionEntry.value)"
                                 (click)="searchInclusions(item, inclusionEntry.value)"
                                 (input)="searchInclusions(item, inclusionEntry.value)"
@@ -197,30 +201,30 @@
                                 type="button"
                                 class="secondary-button"
                                 (click)="removeInclusion(i)"
-                                [attr.aria-label]="'Remove included service ' + (i + 1)"
-                                >Remove</button
+                                [attr.aria-label]="i18n.translate('Remove included service') + ' ' + (i + 1)"
+                                >{{ i18n.translate('Remove') }}</button
                             ></div
                         >
                         @if (browsingInclusion() === item) {
                             <div class="inclusion-picker">
 
                                 @if (filteredInclusionSuggestions().length) {
-                                    <ul class="inclusion-options" aria-label="Service suggestions">
-                                        @for (suggestion of filteredInclusionSuggestions(); track suggestion) {
+                                    <ul class="inclusion-options" [attr.aria-label]="i18n.translate('Service suggestions')">
+                                        @for (suggestion of filteredInclusionSuggestions(); track suggestion.source) {
                                             <li>
                                                 <button type="button"
-                                                    (click)="selectInclusion(item, suggestion)"
-                                                    >{{ suggestion }}</button>
+                                                    (click)="selectInclusion(item, suggestion.source)"
+                                                    >{{ suggestion.label }}</button>
                                             </li>
                                         }
                                     </ul>
                                 } @else {
-                                    <p class="muted" role="status">No matching services.</p>
+                                    <p class="muted" role="status">{{ i18n.translate('No matching services.') }}</p>
                                 }
                             </div>
                         }
                         @if (submitted() && item.invalid) {
-                            <small class="error">Enter an included service or remove this field.</small>
+                            <small class="error">{{ i18n.translate('Enter an included service or remove this field.') }}</small>
                         }
                     }
                 </div>
@@ -231,57 +235,57 @@
                     data-inclusion-controls
                     data-validation-field="inclusions"
                     (click)="addIncludedService()"
-                    >+ Add included service</button
+                    >{{ i18n.translate('+ Add included service') }}</button
                 >
-                <h3>Service pricing</h3>
+                <h3>{{ i18n.translate('Service pricing') }}</h3>
                 <p class="muted"
-                    >Add a price for each applicable vehicle and cleaning method.</p
+                    >{{ i18n.translate('Add a price for each applicable vehicle and cleaning method.') }}</p
                 >
                 <div formArrayName="prices" class="rows">
                     @for (price of prices.controls; track price; let i = $index) {
                         <section
                             [formGroupName]="i"
                             class="price-row"
-                            [attr.aria-label]="'Pricing option ' + (i + 1)"
+                            [attr.aria-label]="i18n.translate('Pricing option') + ' ' + (i + 1)"
                         >
                             <div class="row-heading"
-                                ><h4>Pricing option {{ i + 1 }}</h4
+                                ><h4>{{ i18n.translate('Pricing option') }} {{ i + 1 }}</h4
                                 ><button
                                     type="button"
                                     class="secondary-button"
                                     [disabled]="!editing() && prices.length === 1"
                                     (click)="removePrice(i)"
-                                    [attr.aria-label]="'Remove pricing option ' + (i + 1)"
-                                    >Remove</button
+                                    [attr.aria-label]="i18n.translate('Remove pricing option') + ' ' + (i + 1)"
+                                    >{{ i18n.translate('Remove') }}</button
                                 ></div
                             >
                             <div class="two-columns">
                                 <div
-                                    ><label [for]="'vehicle-' + i">Vehicle type *</label
+                                    ><label [for]="'vehicle-' + i">{{ i18n.translate('Vehicle type *') }}</label
                                     ><select [id]="'vehicle-' + i" formControlName="vehicleType"
                                         [attr.data-validation-field]="'prices[' + i + '].vehicleType'">
                                         @for (vehicle of vehicleTypes; track vehicle.value) {
                                             <option
                                                 [value]="vehicle.value"
-                                                >{{ vehicle.label }}</option
+                                                >{{ i18n.translate(vehicle.label) }}</option
                                             >
                                         }
                                     </select></div
                                 >
                                 <div
-                                    ><label [for]="'method-' + i">Cleaning method *</label
+                                    ><label [for]="'method-' + i">{{ i18n.translate('Cleaning method *') }}</label
                                     ><select [id]="'method-' + i" formControlName="methodType"
                                         [attr.data-validation-field]="'prices[' + i + '].methodType'">
                                         @for (method of methodTypes; track method.value) {
                                             <option
                                                 [value]="method.value"
-                                                >{{ method.label }}</option
+                                                >{{ i18n.translate(method.label) }}</option
                                             >
                                         }
                                     </select></div
                                 >
                                 <div
-                                    ><label [for]="'amount-' + i">Amount (CAD) *</label
+                                    ><label [for]="'amount-' + i">{{ i18n.translate('Amount (CAD) *') }}</label
                                     ><input
                                         [id]="'amount-' + i"
                                         type="number"
@@ -290,57 +294,59 @@
                                         formControlName="amount"
                                         [attr.data-validation-field]="'prices[' + i + '].amount'"
                                         required
-                                        placeholder="0.00"
+                                        [placeholder]="i18n.translate('0.00')"
                                 /></div>
                                 <div
                                     ><label [for]="'pricing-type-' + i"
-                                        >Pricing type (optional)</label
+                                        >{{ i18n.translate('Pricing type (optional)') }}</label
                                     ><select
                                         [id]="'pricing-type-' + i"
                                         formControlName="pricingTypeOption"
                                         [attr.data-validation-field]="price.controls.pricingTypeOption.value === 'CUSTOM' ? null : 'prices[' + i + '].pricingType'"
                                         (change)="price.controls.pricingType.reset()"
                                     >
-                                        <option value="">No label</option>
+                                        <option value="">{{ i18n.translate('No label') }}</option>
                                         @for (type of pricingTypes; track type.value) {
-                                            <option [value]="type.value">{{ type.label }}</option>
+                                            <option [value]="type.value">{{ i18n.translate(type.label) }}</option>
                                         }
-                                        <option value="CUSTOM">Custom label</option>
+                                        <option value="CUSTOM">{{ i18n.translate('Custom label') }}</option>
                                     </select>
                                 </div>
                                 @if (price.controls.pricingTypeOption.value === 'CUSTOM') {
                                     <div>
-                                        <label [for]="'custom-pricing-type-' + i">Custom pricing label *</label>
+                                        <label [for]="'custom-pricing-type-' + i">{{ i18n.translate('Custom pricing label *') }}</label>
                                         <input
                                             [id]="'custom-pricing-type-' + i"
                                             maxlength="100"
                                             aria-required="true"
-                                            formControlName="pricingType"
+                                            formControlName="pricingType" lang="fr"
                                             [attr.data-validation-field]="'prices[' + i + '].pricingType'"
-                                            placeholder="e.g. Per rim"
+                                            [placeholder]="i18n.translate('e.g. Per rim')"
                                         />
                                         @if (submitted() && (price.controls.pricingType.invalid || !price.controls.pricingType.value.trim())) {
-                                            <small class="error">Enter a custom pricing label.</small>
+                                            <small class="error">{{ i18n.translate('Enter a custom pricing label.') }}</small>
                                         }
+                                        <label [for]="'english-pricing-' + i">{{ i18n.translate('English pricing label (optional)') }}</label>
+                                        <input [id]="'english-pricing-' + i" lang="en"
+                                               formControlName="englishPricingOverride" maxlength="100" />
                                     </div>
                                 }
                             </div>
                             @if (duplicatePrice(i)) {
                                 <small class="error"
-                                    >Duplicate vehicle and method combination.</small
+                                    >{{ i18n.translate('Duplicate vehicle and method combination.') }}</small
                                 >
                             }
                             @if (submitted() && price.controls.amount.invalid) {
                                 <small class="error"
-                                    >Enter a nonnegative amount with at most two decimal
-                                    places.</small
+                                    >{{ i18n.translate('Enter a nonnegative amount with at most two decimal places.') }}</small
                                 >
                             }
                         </section>
                     }
                 </div>
                 @if (submitted() && !editing() && !prices.length) {
-                    <small class="error">Add at least one pricing option.</small>
+                    <small class="error">{{ i18n.translate('Add at least one pricing option.') }}</small>
                 }
                 <button
                     type="button"
@@ -348,8 +354,24 @@
                     [disabled]="prices.length >= 12"
                     data-validation-field="prices"
                     (click)="addPrice()"
-                    >+ Add pricing option</button
+                    >{{ i18n.translate('+ Add pricing option') }}</button
                 >
+            </fieldset>
+            <fieldset>
+                <legend>{{ i18n.translate('English translation') }}</legend>
+                <p>{{ i18n.translate('French is the source language. Blank English fields are translated automatically when saved. Enter text to override the automatic translation.') }}</p>
+                <div [formGroup]="englishOverrides">
+                    <label for="english-name">{{ i18n.translate('English service name') }}</label>
+                    <input id="english-name" formControlName="name" maxlength="255" lang="en" [placeholder]="editing()?.english?.name ?? ''" />
+                    <label for="english-summary">{{ i18n.translate('English summary') }}</label>
+                    <input id="english-summary" formControlName="summary" maxlength="255" lang="en" [placeholder]="editing()?.english?.summary ?? ''" />
+                    <label for="english-description">{{ i18n.translate('English description') }}</label>
+                    <textarea id="english-description" formControlName="description" rows="4" maxlength="100000" lang="en" [placeholder]="editing()?.english?.description ?? ''"></textarea>
+                </div>
+                @for (control of englishInclusions.controls; track control; let index = $index) {
+                    <label [for]="'english-inclusion-' + index">{{ i18n.translate('English included service') }} {{ index + 1 }}</label>
+                    <input [id]="'english-inclusion-' + index" [formControl]="control" maxlength="255" lang="en" [placeholder]="editing()?.english?.inclusions?.[index] ?? ''" />
+                }
             </fieldset>
             <footer class="form-actions">
                 <button
@@ -357,13 +379,13 @@
                     class="secondary-button"
                     [disabled]="saving()"
                     (click)="closeCreateDialog()"
-                    >Cancel</button
+                    >{{ i18n.translate('Cancel') }}</button
                 >
                 <button
                     type="submit"
                     class="primary-button"
                     [disabled]="saving() || imageLoading()"
-                    >{{ editing() ? (saving() ? 'Saving...' : 'Save changes') : (saving() ? 'Creating...' : 'Create service') }}</button
+                    >{{ i18n.translate(editing() ? (saving() ? 'Saving...' : 'Save changes') : (saving() ? 'Creating...' : 'Create service')) }}</button
                 >
             </footer>
         </form>
@@ -372,8 +394,9 @@
         (cancel)="$event.preventDefault(); closeDetails()"
         (click)="dismissDetailsOnBackdrop($event)">
         <header class="modal-header">
-            <h2 id="service-details-heading">{{ selectedService()?.name ?? 'Service details' }}</h2>
-            <button type="button" class="close-button" aria-label="Close service details"
+            <h2 id="service-details-heading">{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : i18n.translate('Service details') }}</h2>
+            <lib-language-switch />
+            <button type="button" class="close-button" [attr.aria-label]="i18n.translate('Close service details')"
                 autofocus (click)="closeDetails()">×</button>
         </header>
         @if (selectedService(); as service) {
@@ -382,51 +405,51 @@
                     <p class="success" role="status">{{ successMessage() }}</p>
                 }
                 @if (service.imageUrl) {
-                    <img class="service-image" [src]="service.imageUrl" [alt]="service.name" />
+                    <img class="service-image" [src]="service.imageUrl" [alt]="i18n.serviceText(service, 'name')" />
                 }
                 <span class="status" [class.inactive]="!service.active">
-                    {{ service.active ? 'Active' : 'Inactive' }}
+                    {{ i18n.translate(service.active ? 'Active' : 'Inactive') }}
                 </span>
-                <p>{{ service.summary }}</p>
-                <p class="muted">{{ durationLabel(service.minDuration, service.maxDuration) }}</p>
+                <p>{{ i18n.serviceText(service, 'summary') }}</p>
+                <p class="muted">{{ i18n.translate(durationLabel(service.minDuration, service.maxDuration)) }}</p>
                 <section>
-                    <h3>Service details</h3>
-                    <p class="details-description">{{ service.description }}</p>
+                    <h3>{{ i18n.translate('Service details') }}</h3>
+                    <p class="details-description">{{ i18n.serviceText(service, 'description') }}</p>
                 </section>
                 @if (service.inclusions.length) {
                     <section>
-                        <h3>Included services</h3>
+                        <h3>{{ i18n.translate('Included services') }}</h3>
                         <ul class="details-inclusions" role="list">
                             @for (item of service.inclusions; track $index) {
-                                <li><span aria-hidden="true">✓</span>{{ item }}</li>
+                                <li><span aria-hidden="true">✓</span>{{ i18n.serviceInclusion(service, item, $index) }}</li>
                             }
                         </ul>
                     </section>
                 }
                 <section>
-                    <h3>Pricing</h3>
+                    <h3>{{ i18n.translate('Pricing') }}</h3>
                     @if (service.prices.length) {
                         <ul class="price-list">
                             @for (price of service.prices; track price.servicePriceId) {
                                 <li>
-                                    <span>{{ vehicleLabel(price.vehicleType) }} · {{ methodLabel(price.methodType) }}</span>
-                                    <strong>{{ priceLabel(price.amount | currency:price.currency, price.pricingType) }}</strong>
+                                    <span>{{ i18n.translate(vehicleLabel(price.vehicleType)) }} · {{ i18n.translate(methodLabel(price.methodType)) }}</span>
+                                    <strong>{{ priceLabel(formatPrice(price.amount, price.currency), price.pricingType, price.englishPricingLabel) }}</strong>
                                 </li>
                             }
                         </ul>
                     } @else {
-                        <p class="muted">Pricing not yet available.</p>
+                        <p class="muted">{{ i18n.translate('Pricing not yet available.') }}</p>
                     }
                 </section>
                 @if (actionError()) {
-                    <p class="error" role="alert">{{ actionError() }}</p>
+                    <p class="error" role="alert">{{ i18n.translate(actionError()) }}</p>
                 }
                 <div class="card-actions">
                     <button type="button" class="secondary-button" [disabled]="changingStatus()"
-                        (click)="editFromDetails(service)">Edit</button>
+                        (click)="editFromDetails(service)">{{ i18n.translate('Edit') }}</button>
                     <button type="button" class="secondary-button" [disabled]="changingStatus()"
                         (click)="toggleServiceStatus(service)"
-                        >{{ service.active ? 'Deactivate' : 'Reactivate' }}</button>
+                        >{{ i18n.translate(service.active ? 'Deactivate' : 'Reactivate') }}</button>
                 </div>
             </div>
         }

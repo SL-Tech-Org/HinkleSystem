@@ -28,6 +28,14 @@ export default defineConfig({
     ],
 
     use: {
+        // Existing scenarios assert English copy. First-visit tests start with empty storage.
+        storageState: {
+            cookies: [],
+            origins: ['http://localhost:4200', 'http://localhost:4201'].map(origin => ({
+                origin,
+                localStorage: [{ name: 'hinkle.language', value: 'en' }]
+            }))
+        },
         trace: process.env.CI ? 'off' : 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure'
@@ -64,6 +72,7 @@ export default defineConfig({
             testMatch: [
                 '**/rbac.spec.ts',
                 '**/mobile.spec.ts',
+                '**/language.spec.ts',
                 '**/service-details-mobile.spec.ts',
             ],
             use: {
@@ -78,6 +87,7 @@ export default defineConfig({
             testMatch: [
                 '**/rbac.spec.ts',
                 '**/service-edit.spec.ts',
+                '**/language.spec.ts',
                 '**/service-edit-errors.spec.ts'
             ],
             use: {

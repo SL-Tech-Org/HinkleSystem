@@ -6,6 +6,7 @@ describe('AvailabilityCalendar', () => {
   let fixture: ComponentFixture<AvailabilityCalendar>;
 
   beforeEach(async () => {
+    localStorage.setItem('hinkle.language', 'en');
     await TestBed.configureTestingModule({ imports: [AvailabilityCalendar] }).compileComponents();
     fixture = TestBed.createComponent(AvailabilityCalendar);
     fixture.componentRef.setInput('selectedDate', '2030-05-14');

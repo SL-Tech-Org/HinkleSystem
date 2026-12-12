@@ -14,6 +14,7 @@ for (const [code, serviceStatus, expected] of [
 ] as const) {
 
     it('shows ' + expected + ' for HTTP ' + code + ' and status ' + serviceStatus, () => {
+        localStorage.setItem('hinkle.language', 'en');
         TestBed.configureTestingModule({
             providers: [
                 provideHttpClient(),

@@ -4,7 +4,7 @@
             type="button"
             class="menu-toggle"
             (click)="toggleMenu()"
-            aria-label="Toggle navigation"
+            [attr.aria-label]="text().toggleNavigation"
             aria-controls="portal-navigation"
             [attr.aria-expanded]="menuOpen()">
         ☰
@@ -17,6 +17,7 @@
         />
     </a>
 
+    <lib-language-switch />
 </header>
 
 <div class="portal-body">
@@ -27,10 +28,10 @@
             [class.open]="menuOpen()">
 
         <span class="workspace-label">
-            YOUR WORKSPACE
+            {{ text().workspace }}
         </span>
 
-        <nav class="navigation" aria-label="Portal navigation">
+        <nav class="navigation" [attr.aria-label]="text().portalNavigation">
 
             @for (item of navigationItems(); track item.path) {
 
@@ -56,7 +57,7 @@
                     class="sign-out"
                     (click)="logout()">
 
-                Sign Out
+                {{ text().signOut }}
 
             </button>
 

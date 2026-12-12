@@ -5,18 +5,18 @@
 
         <a routerLink="/services" class="back-link">
             <span aria-hidden="true">←</span>
-            Back to services
+            {{ text().back }}
         </a>
 
         @if (loading()) {
             <p class="loading-message" role="status" aria-live="polite">
-                Loading service details...
+                {{ text().loadingDetails }}
             </p>
         } @else if (error()) {
             <section class="error-message" role="alert">
-                <h1>Service unavailable</h1>
+                <h1>{{ text().unavailable }}</h1>
                 <p>{{ error() }}</p>
-                <a routerLink="/services">Return to services</a>
+                <a routerLink="/services">{{ text().returnServices }}</a>
             </section>
         } @else if (service(); as details) {
 
@@ -24,34 +24,34 @@
 
                 <div class="service-image">
                     @if (details.imageUrl) {
-                        <img [src]="details.imageUrl" [alt]="details.name" />
+                        <img [src]="details.imageUrl" [alt]="i18n.serviceText(details, 'name')" />
                     } @else {
                         <div class="image-placeholder">
-                            Service image unavailable
+                            {{ text().noImage }}
                         </div>
                     }
 
                     <div class="image-caption">
-                        {{ details.name }}
+                        {{ i18n.serviceText(details, 'name') }}
                     </div>
                 </div>
 
                 <div class="service-information">
 
-                    <p class="section-label">OUR SERVICES</p>
+                    <p class="section-label">{{ text().servicesLabel }}</p>
 
-                    <h1>{{ details.name }}</h1>
+                    <h1>{{ i18n.serviceText(details, 'name') }}</h1>
 
                     <p class="service-summary">
-                        {{ details.summary }}
+                        {{ i18n.serviceText(details, 'summary') }}
                     </p>
 
                     <p class="service-description">
-                        {{ details.description }}
+                        {{ i18n.serviceText(details, 'description') }}
                     </p>
 
                     <div class="duration-information">
-                        <span class="duration-label">Estimated duration</span>
+                        <span class="duration-label">{{ text().duration }}</span>
                         <strong>
                             @if (details.minDuration === details.maxDuration) {
                                 {{ details.minDuration }} min
@@ -62,10 +62,10 @@
                     </div>
 
                     <section class="pricing-information">
-                        <h2>Pricing</h2>
+                        <h2>{{ text().pricing }}</h2>
 
                         <p class="pricing-description">
-                            Prices may vary depending on your vehicle and treatment method.
+                            {{ text().priceNote }}
                         </p>
 
                         @if (details.prices?.length) {
@@ -78,13 +78,13 @@
                                         </div>
 
                                         <strong class="price-amount">
-                                            {{ priceLabel(price.pricingType, price.amount, price.currency) }}
+                                            {{ priceLabel(price.pricingType, price.amount, price.currency, price.englishPricingLabel) }}
                                         </strong>
                                     </div>
                                 }
                             </div>
                         } @else {
-                            <p>Pricing information is currently unavailable.</p>
+                            <p>{{ text().noPrices }}</p>
                         }
                     </section>
 
@@ -93,7 +93,7 @@
                         class="booking-button"
                         (click)="bookAppointment()"
                     >
-                        Book appointment
+                        {{ text().bookAppointment }}
                         <span aria-hidden="true">→</span>
                     </button>
 
@@ -102,16 +102,16 @@
             @if (details.inclusions.length) {
                 <section class="inclusions-section">
                     <div class="inclusions-heading">
-                        <p class="section-label">SERVICE DETAILS</p>
-                        <h2>What's included</h2>
-                        <p>Discover what's included in this service.</p>
+                        <p class="section-label">{{ text().details }}</p>
+                        <h2>{{ text().included }}</h2>
+                        <p>{{ text().discover }}</p>
                     </div>
 
                     <ul class="inclusions-list">
-                        @for (inclusion of details.inclusions; track inclusion) {
+                        @for (inclusion of details.inclusions; track inclusion; let inclusionIndex = $index) {
                             <li>
                                 <span class="inclusion-check" aria-hidden="true">✓</span>
-                                {{ inclusion }}
+                                {{ i18n.serviceInclusion(details, inclusion, inclusionIndex) }}
                             </li>
                         }
                     </ul>

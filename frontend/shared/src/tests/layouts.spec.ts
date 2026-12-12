@@ -17,6 +17,7 @@ describe('public and portal layouts', () => {
     const authorization = { user: role, loadCurrentUser: vi.fn(), clear: vi.fn() };
 
     beforeEach(() => {
+        localStorage.setItem('hinkle.language', 'en');
         vi.resetAllMocks();
         account.set(null);
         auth.isAuthReady.set(true);
@@ -56,7 +57,7 @@ describe('public and portal layouts', () => {
         nav.componentInstance.toggleMenu();
         nav.detectChanges();
         expect(nav.nativeElement.textContent).toContain('Home');
-        expect(nav.nativeElement.querySelector('.language-selector')).toBeNull();
+        expect(nav.nativeElement.querySelector('.language-selector')).not.toBeNull();
         if (staff) {
             nav.componentInstance.closeMenu();
         } else {
@@ -105,6 +106,10 @@ describe('public and portal layouts', () => {
         expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
             'Unable to sign out'
         );
+        fixture.nativeElement.querySelector('.language-selector').click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.logout-button').textContent.trim()).toBe('Se déconnecter');
+        expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain('Impossible de vous déconnecter');
         expect(nav.accountOpen()).toBe(true);
         await nav.logout();
         expect(authorization.clear).toHaveBeenCalledOnce();
@@ -164,7 +169,13 @@ describe('public and portal layouts', () => {
             );
             expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services'] : ['Dashboard']);
         }
-        expect(fixture.nativeElement.querySelector('.language-selector')).toBeNull();
+        const toggle = fixture.nativeElement.querySelector('.language-selector');
+        toggle.click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.sidebar nav a').textContent.trim()).toBe('Tableau de bord');
+        expect(fixture.nativeElement.querySelector('.sign-out').textContent.trim()).toBe('Se déconnecter');
+        toggle.click();
+        fixture.detectChanges();
         portal.toggleMenu();
         fixture.detectChanges();
         expect(fixture.nativeElement.querySelector('.sidebar.open')).toBeTruthy();

@@ -18,4 +18,6 @@ public class ServicePriceResponseModel {
     private String pricingType;
     private BigDecimal amount;
     private String currency;
+    private String englishPricingLabel;
+    private String englishPricingOverride;
 }

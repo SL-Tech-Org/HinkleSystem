@@ -1,48 +1,48 @@
 <lib-public-navbar />
 
 <main class="main-content">
-    <h1>{{ stepTitle() }}</h1>
-    <p class="intro">{{ stepIntro() }}</p>
+    <h1>{{ i18n.translate(stepTitle()) }}</h1>
+    <p class="intro">{{ i18n.translate(stepIntro()) }}</p>
 
-    <ol class="steps" aria-label="Booking progress">
+    <ol class="steps" [attr.aria-label]="i18n.translate('Booking progress')">
         <li
             [class.current]="currentStep() === 'date-time'"
             [class.complete]="currentStep() !== 'date-time'"
             [attr.aria-current]="currentStep() === 'date-time' ? 'step' : null"
         >
-            1&nbsp; Date &amp; time
+            {{ i18n.translate('1 Date & time') }}
         </li>
         <li
             [class.current]="currentStep() === 'information'"
             [class.complete]="currentStep() === 'summary' || currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'information' ? 'step' : null"
         >
-            2&nbsp; Information
+            {{ i18n.translate('2 Information') }}
         </li>
         <li
             [class.current]="currentStep() === 'summary'"
             [class.complete]="currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'summary' ? 'step' : null"
         >
-            3&nbsp; Summary
+            {{ i18n.translate('3 Summary') }}
         </li>
         <li
             [class.current]="currentStep() === 'confirmation'"
             [attr.aria-current]="currentStep() === 'confirmation' ? 'step' : null"
         >
-            4&nbsp; Confirmation
+            {{ i18n.translate('4 Confirmation') }}
         </li>
     </ol>
 
     @if (isLoadingServices()) {
-        <p class="notice" role="status">Loading services…</p>
+        <p class="notice" role="status">{{ i18n.translate('Loading services…') }}</p>
     } @else if (services().length === 0 && servicesErrorMessage()) {
-        <p class="error-message" role="alert">{{ servicesErrorMessage() }}</p>
+        <p class="error-message" role="alert">{{ i18n.translate(servicesErrorMessage()) }}</p>
     } @else if (services().length === 0) {
-        <p class="notice" role="status">No bookable services are configured yet.</p>
+        <p class="notice" role="status">{{ i18n.translate('No bookable services are configured yet.') }}</p>
     } @else if (currentStep() === 'date-time') {
         <div class="booking-grid">
-            <section class="calendar-panel" aria-label="Choose an appointment date">
+            <section class="calendar-panel" [attr.aria-label]="i18n.translate('Choose an appointment date')">
                 <lib-availability-calendar
                     [selectedDate]="selectedDate()"
                     (dateSelected)="chooseDate($event)"
@@ -50,25 +50,25 @@
             </section>
 
             <section class="card times-card" aria-labelledby="times-title">
-                <h2 id="times-title">Choose a time</h2>
+                <h2 id="times-title">{{ i18n.translate('Choose a time') }}</h2>
                 <p class="selected-date-label">{{ selectedDateLabel() }}</p>
 
-                <label class="field-label" for="service">Service</label>
+                <label class="field-label" for="service">{{ i18n.translate('Service') }}</label>
                 <select id="service" [value]="selectedServiceId()" (change)="changeService($event)">
                     @for (service of services(); track service.id) {
-                        <option [value]="service.id">{{ service.name }}</option>
+                        <option [value]="service.id">{{ i18n.serviceText(service, 'name') }}</option>
                     }
                 </select>
 
                 @if (selectedService(); as service) {
                     <details class="service-details">
-                        <summary>Service details</summary>
-                        <p>{{ service.summary }}</p>
-                        <p>{{ service.description }}</p>
+                        <summary>{{ i18n.translate('Service details') }}</summary>
+                        <p>{{ i18n.serviceText(service, 'summary') }}</p>
+                        <p>{{ i18n.serviceText(service, 'description') }}</p>
                         @if (service.inclusions.length > 0) {
                             <ul>
-                                @for (inclusion of service.inclusions; track inclusion) {
-                                    <li>{{ inclusion }}</li>
+                                @for (inclusion of service.inclusions; track inclusion; let inclusionIndex = $index) {
+                                    <li>{{ i18n.serviceInclusion(service, inclusion, inclusionIndex) }}</li>
                                 }
                             </ul>
                         }
@@ -76,13 +76,13 @@
                 }
 
                 @if (isLoadingSlots()) {
-                    <p class="notice" role="status">Checking available times…</p>
+                    <p class="notice" role="status">{{ i18n.translate('Checking available times…') }}</p>
                 } @else if (availabilityErrorMessage()) {
-                    <p class="error-message" role="alert">{{ availabilityErrorMessage() }}</p>
+                    <p class="error-message" role="alert">{{ i18n.translate(availabilityErrorMessage()) }}</p>
                 } @else if (slots().length === 0) {
-                    <p class="empty-times">No appointment times are available on this date.</p>
+                    <p class="empty-times">{{ i18n.translate('No appointment times are available on this date.') }}</p>
                 } @else {
-                    <div class="time-grid" aria-label="Appointment times">
+                    <div class="time-grid" [attr.aria-label]="i18n.translate('Appointment times')">
                         @for (slot of slots(); track slot.startsAt) {
                             <button
                                 type="button"
@@ -97,28 +97,28 @@
                             </button>
                         }
                     </div>
-                    <p class="availability-note">Fully booked times are disabled.</p>
+                    <p class="availability-note">{{ i18n.translate('Fully booked times are disabled.') }}</p>
                 }
                 @if (selectionErrorMessage()) {
-                    <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+                    <p class="error-message" role="alert">{{ i18n.translate(selectionErrorMessage()) }}</p>
                 }
             </section>
 
             <aside class="card summary-card" aria-labelledby="summary-title">
                 <div class="summary-heading">
-                    <span class="summary-kicker">YOUR APPOINTMENT</span>
-                    <h2 id="summary-title">Your booking</h2>
+                    <span class="summary-kicker">{{ i18n.translate('YOUR APPOINTMENT') }}</span>
+                    <h2 id="summary-title">{{ i18n.translate('Your booking') }}</h2>
                 </div>
 
                 @if (selectedService(); as service) {
                     <dl class="summary-details">
                         <div class="summary-row">
-                            <dt>Service</dt>
-                            <dd>{{ service.name }}</dd>
+                            <dt>{{ i18n.translate('Service') }}</dt>
+                            <dd>{{ i18n.serviceText(service, 'name') }}</dd>
                         </div>
                         @if (service.minDuration != null && service.maxDuration != null) {
                             <div class="summary-row">
-                                <dt>Estimated duration</dt>
+                                <dt>{{ i18n.translate('Estimated duration') }}</dt>
                                 <dd>
                                     @if (service.minDuration === service.maxDuration) {
                                         {{ service.minDuration }} min
@@ -129,17 +129,17 @@
                             </div>
                         } @else if (service.maxDuration != null || service.durationMinutes != null) {
                             <div class="summary-row">
-                                <dt>Estimated duration</dt>
+                                <dt>{{ i18n.translate('Estimated duration') }}</dt>
                                 <dd>{{ service.maxDuration ?? service.durationMinutes }} min</dd>
                             </div>
                         }
                         <div class="summary-row">
-                            <dt>Date</dt>
+                            <dt>{{ i18n.translate('Date') }}</dt>
                             <dd>{{ selectedDateLabel() }}</dd>
                         </div>
                         <div class="summary-row summary-time">
-                            <dt>Selected time</dt>
-                            <dd>{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time' }}</dd>
+                            <dt>{{ i18n.translate('Selected time') }}</dt>
+                            <dd>{{ i18n.translate(selectedSlot() ? formatTime(selectedSlot()!.startsAt) : 'Choose a time') }}</dd>
                         </div>
                     </dl>
                 }
@@ -150,72 +150,72 @@
                     [disabled]="!canContinueToInformation()"
                     (click)="continueToInformation()"
                 >
-                    Continue to information
+                    {{ i18n.translate('Continue to information') }}
                 </button>
             </aside>
         </div>
     } @else if (currentStep() === 'information') {
         <div class="form-layout">
             <section class="card information-card" aria-labelledby="information-title">
-                <h2 id="information-title">Vehicle information</h2>
-                <p class="section-intro">Choose a saved vehicle for this appointment.</p>
+                <h2 id="information-title">{{ i18n.translate('Vehicle information') }}</h2>
+                <p class="section-intro">{{ i18n.translate('Choose a saved vehicle for this appointment.') }}</p>
 
                 @if (isLoadingVehicles()) {
-                    <p class="notice" role="status">Loading your saved vehicles…</p>
+                    <p class="notice" role="status">{{ i18n.translate('Loading your saved vehicles…') }}</p>
                 } @else if (vehiclesErrorMessage()) {
-                    <p class="error-message" role="alert">{{ vehiclesErrorMessage() }}</p>
+                    <p class="error-message" role="alert">{{ i18n.translate(vehiclesErrorMessage()) }}</p>
                 } @else if (vehicles().length === 0) {
-                    <p class="empty-times">You don’t have a saved vehicle yet.</p>
-                    <a class="vehicle-link" routerLink="/customer-portal/vehicles">Add a vehicle</a>
+                    <p class="empty-times">{{ i18n.translate('You don’t have a saved vehicle yet.') }}</p>
+                    <a class="vehicle-link" routerLink="/customer-portal/vehicles">{{ i18n.translate('Add a vehicle') }}</a>
                 } @else {
-                    <label class="field-label" for="vehicle">Saved vehicle <span aria-hidden="true">*</span></label>
+                    <label class="field-label" for="vehicle">{{ i18n.translate('Saved vehicle') }} <span aria-hidden="true">*</span></label>
                     <select
                         id="vehicle"
                         (change)="changeVehicle($event)"
                         required
                     >
-                        <option value="" [selected]="!selectedVehicleId()">Select a saved vehicle</option>
+                        <option value="" [selected]="!selectedVehicleId()">{{ i18n.translate('Select a saved vehicle') }}</option>
                         @for (vehicle of vehicles(); track vehicle.vehicleId) {
-                            <option [value]="vehicle.vehicleId" [selected]="selectedVehicleId() === vehicle.vehicleId">{{ vehicle.label }} · {{ vehicle.vehicleType }}</option>
+                            <option [value]="vehicle.vehicleId" [selected]="selectedVehicleId() === vehicle.vehicleId">{{ vehicle.label }} · {{ vehicleTypeLabel(vehicle.vehicleType) }}</option>
                         }
                     </select>
                 }
 
                 @if (selectionErrorMessage()) {
-                    <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+                    <p class="error-message" role="alert">{{ i18n.translate(selectionErrorMessage()) }}</p>
                 }
             </section>
 
             <aside class="card summary-card" aria-labelledby="information-summary-title">
                 <div class="summary-heading">
-                    <span class="summary-kicker">YOUR APPOINTMENT</span>
-                    <h2 id="information-summary-title">Booking details</h2>
+                    <span class="summary-kicker">{{ i18n.translate('YOUR APPOINTMENT') }}</span>
+                    <h2 id="information-summary-title">{{ i18n.translate('Booking details') }}</h2>
                 </div>
                 <dl class="summary-details">
                     <div class="summary-row">
-                        <dt>Service</dt>
-                        <dd>{{ selectedService()?.name }}</dd>
+                        <dt>{{ i18n.translate('Service') }}</dt>
+                        <dd>{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : '' }}</dd>
                     </div>
                     <div class="summary-row">
-                        <dt>Date and time</dt>
-                        <dd>{{ selectedDateLabel() }}<br />{{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                        <dt>{{ i18n.translate('Date and time') }}</dt>
+                        <dd>{{ selectedDateLabel() }}<br />{{ i18n.translate(selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '') }}</dd>
                     </div>
                     @if (selectedVehicle(); as vehicle) {
                         <div class="summary-row">
-                            <dt>Vehicle</dt>
-                            <dd>{{ vehicle.label }} · {{ vehicle.vehicleType }}</dd>
+                            <dt>{{ i18n.translate('Vehicle') }}</dt>
+                            <dd>{{ vehicle.label }} · {{ vehicleTypeLabel(vehicle.vehicleType) }}</dd>
                         </div>
                     }
                 </dl>
                 <div class="button-row">
-                    <button type="button" class="secondary-button" (click)="backToDateTime()">Back</button>
+                    <button type="button" class="secondary-button" (click)="backToDateTime()">{{ i18n.translate('Back') }}</button>
                     <button
                         type="button"
                         class="primary-button"
                         [disabled]="isLoadingVehicles() || vehicles().length === 0"
                         (click)="continueToSummary()"
                     >
-                        Continue to summary
+                        {{ i18n.translate('Continue to summary') }}
                     </button>
                 </div>
             </aside>
@@ -223,60 +223,60 @@
     } @else if (currentStep() === 'summary') {
         <section class="card review-card" aria-labelledby="review-title">
             <div class="summary-heading">
-                <span class="summary-kicker">CHECK BEFORE CONFIRMING</span>
-                <h2 id="review-title">Appointment summary</h2>
+                <span class="summary-kicker">{{ i18n.translate('CHECK BEFORE CONFIRMING') }}</span>
+                <h2 id="review-title">{{ i18n.translate('Appointment summary') }}</h2>
             </div>
             <dl class="review-details">
                 <div class="summary-row">
-                    <dt>Service</dt>
-                    <dd>{{ selectedService()?.name }}</dd>
+                    <dt>{{ i18n.translate('Service') }}</dt>
+                    <dd>{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : '' }}</dd>
                 </div>
                 <div class="summary-row">
-                    <dt>Date and time</dt>
-                    <dd>{{ selectedDateLabel() }} · {{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                    <dt>{{ i18n.translate('Date and time') }}</dt>
+                    <dd>{{ selectedDateLabel() }} · {{ i18n.translate(selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '') }}</dd>
                 </div>
                 <div class="summary-row">
-                    <dt>Vehicle</dt>
-                    <dd>{{ selectedVehicle()?.label }} · {{ selectedVehicle()?.vehicleType }}</dd>
+                    <dt>{{ i18n.translate('Vehicle') }}</dt>
+                    <dd>{{ selectedVehicle()?.label }} · {{ vehicleTypeLabel(selectedVehicle()?.vehicleType) }}</dd>
                 </div>
             </dl>
 
             @if (bookingErrorMessage()) {
-                <p class="error-message" role="alert">{{ bookingErrorMessage() }}</p>
+                <p class="error-message" role="alert">{{ i18n.translate(bookingErrorMessage()) }}</p>
             }
             @if (selectionErrorMessage()) {
-                <p class="error-message" role="alert">{{ selectionErrorMessage() }}</p>
+                <p class="error-message" role="alert">{{ i18n.translate(selectionErrorMessage()) }}</p>
             }
 
             <div class="button-row">
-                <button type="button" class="secondary-button" (click)="backToInformation()">Back to information</button>
+                <button type="button" class="secondary-button" (click)="backToInformation()">{{ i18n.translate('Back to information') }}</button>
                 <button
                     type="button"
                     class="primary-button"
                     [disabled]="!canConfirm()"
                     (click)="confirmAppointment()"
                 >
-                    {{ isBooking() ? 'Booking…' : 'Confirm appointment' }}
+                    {{ i18n.translate(isBooking() ? 'Booking…' : 'Confirm appointment') }}
                 </button>
             </div>
         </section>
     } @else {
         <section class="card confirmation-card" aria-labelledby="confirmation-title">
             <span class="confirmation-icon" aria-hidden="true">✓</span>
-            <h2 id="confirmation-title">Appointment confirmed</h2>
-            <p role="status">{{ bookingSuccessMessage() }}</p>
+            <h2 id="confirmation-title">{{ i18n.translate('Appointment confirmed') }}</h2>
+            <p role="status">{{ confirmationMessage() }}</p>
             <dl class="review-details">
                 <div class="summary-row">
-                    <dt>Service</dt>
-                    <dd>{{ selectedService()?.name }}</dd>
+                    <dt>{{ i18n.translate('Service') }}</dt>
+                    <dd>{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : '' }}</dd>
                 </div>
                 <div class="summary-row">
-                    <dt>Date and time</dt>
-                    <dd>{{ selectedDateLabel() }} · {{ selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '' }}</dd>
+                    <dt>{{ i18n.translate('Date and time') }}</dt>
+                    <dd>{{ selectedDateLabel() }} · {{ i18n.translate(selectedSlot() ? formatTime(selectedSlot()!.startsAt) : '') }}</dd>
                 </div>
                 <div class="summary-row">
-                    <dt>Vehicle</dt>
-                    <dd>{{ selectedVehicle()?.label }} · {{ selectedVehicle()?.vehicleType }}</dd>
+                    <dt>{{ i18n.translate('Vehicle') }}</dt>
+                    <dd>{{ selectedVehicle()?.label }} · {{ vehicleTypeLabel(selectedVehicle()?.vehicleType) }}</dd>
                 </div>
             </dl>
         </section>

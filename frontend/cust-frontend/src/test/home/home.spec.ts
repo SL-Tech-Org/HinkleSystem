@@ -34,6 +34,7 @@ describe('Home', () => {
     };
 
     beforeEach(async () => {
+        localStorage.setItem('hinkle.language', 'en');
         vi.resetAllMocks();
 
         offeredServiceMock.getAllActiveServices.mockReturnValue(of(mockServices));

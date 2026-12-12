@@ -1,3 +1,9 @@
+export interface EnglishContent {
+    name?: string;
+    summary?: string;
+    description?: string;
+    inclusions?: string[];
+}
 export const VEHICLE_TYPES = [
     { value: 'CAR', label: 'Car' },
     { value: 'SUV', label: 'SUV' },
@@ -15,13 +21,18 @@ export interface ServicePriceRequest {
     vehicleType: VehicleType;
     methodType: MethodType;
     pricingType: string | null;
+    englishPricingOverride?: string | null;
     amount: number;
     currency: 'CAD';
 }
 export interface ServicePriceResponse extends ServicePriceRequest {
     servicePriceId: string;
+    englishPricingLabel?: string | null;
 }
 export interface CreateServiceRequest {
+    english?: EnglishContent | null;
+    englishOverrides?: EnglishContent | null;
+    autoTranslate?: boolean;
     name: string;
     summary: string;
     description: string;
@@ -37,9 +48,14 @@ export type UpdateServiceRequest = Pick<
 > & {
     minDuration: number | null;
     maxDuration: number | null;
+    autoTranslate?: boolean;
+    englishOverrides?: EnglishContent;
 };
 
 export interface ServiceResponse {
+    english?: EnglishContent | null;
+    englishOverrides?: EnglishContent | null;
+    autoTranslate?: boolean;
     serviceId: string;
     name: string;
     summary: string;

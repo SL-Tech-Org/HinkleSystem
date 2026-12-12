@@ -21,8 +21,26 @@ public class ServiceRepositoryTest {
     @Autowired
     private ServiceRepository repository;
 
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
     private Service activeService;
     private Service inactiveService;
+
+    @Test
+    void persistsEnglishContentAndManualOverrides() {
+        var english = new org.sltech.hinkle.services.PresentationLayer.EnglishContent();
+        english.setDescription("Generated English");
+        var overrides = new org.sltech.hinkle.services.PresentationLayer.EnglishContent();
+        overrides.setDescription("Owner English");
+        activeService.setEnglish(english);
+        activeService.setEnglishOverrides(overrides);
+        var id = repository.saveAndFlush(activeService).getId();
+        entityManager.clear();
+        var loaded = repository.findById(id).orElseThrow();
+        assertEquals(english, loaded.getEnglish());
+        assertEquals(overrides, loaded.getEnglishOverrides());
+    }
 
     @BeforeEach
     void setUp() {

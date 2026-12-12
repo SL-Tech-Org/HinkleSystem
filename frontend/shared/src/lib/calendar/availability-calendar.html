@@ -1,13 +1,13 @@
 <section class="calendar-card" aria-labelledby="date-title">
-  <h2 id="date-title">Choose a date</h2>
+  <h2 id="date-title">{{ i18n.translate('Choose a date') }}</h2>
   <div class="month-heading">
-    <button type="button" aria-label="Previous month" [disabled]="!canGoPrevious" (click)="changeMonth(-1)">‹</button>
+    <button type="button" [attr.aria-label]="i18n.translate('Previous month')" [disabled]="!canGoPrevious" (click)="changeMonth(-1)">‹</button>
     <strong>{{ monthLabel }}</strong>
-    <button type="button" aria-label="Next month" (click)="changeMonth(1)">›</button>
+    <button type="button" [attr.aria-label]="i18n.translate('Next month')" (click)="changeMonth(1)">›</button>
   </div>
-  <div class="calendar-grid" role="grid" aria-label="Choose an appointment date">
+  <div class="calendar-grid" role="grid" [attr.aria-label]="i18n.translate('Choose an appointment date')">
     @for (weekday of weekdays; track weekday) {
-      <span class="weekday" role="columnheader">{{ weekday }}</span>
+      <span class="weekday" role="columnheader">{{ i18n.translate(weekday) }}</span>
     }
     @for (day of days; track $index) {
       @if (day) {
@@ -19,5 +19,5 @@
       }
     }
   </div>
-  <p class="calendar-note">Past dates are unavailable.</p>
+  <p class="calendar-note">{{ i18n.translate('Past dates are unavailable.') }}</p>
 </section>

@@ -4,18 +4,18 @@
     @if (loading()) {
         <div class="status-message" role="status">
             <div class="spinner"></div>
-            <p>Loading services...</p>
+            <p>{{ text().loadingServices }}</p>
         </div>
     } @else if (error()) {
         <div class="status-message" role="alert">
             <p>{{ error() }}</p>
             <button class="retry-button" type="button" (click)="loadServices()">
-                Try again
+                {{ text().retry }}
             </button>
         </div>
     } @else if (services().length === 0) {
         <div class="status-message">
-            <p>No services are currently available.</p>
+            <p>{{ text().noServices }}</p>
         </div>
     } @else {
         <div class="services-grid">
@@ -28,7 +28,7 @@
                         <img
                             class="service-image"
                             [src]="getServiceImage(service)"
-                            [alt]="service.name"
+                            [alt]="i18n.serviceText(service, 'name')"
                             loading="lazy"
                         />
 
@@ -37,8 +37,8 @@
                                 {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}
                             </span>
 
-                            <h3>{{ service.name }}</h3>
-                            <p>{{ service.summary }}</p>
+                            <h3>{{ i18n.serviceText(service, 'name') }}</h3>
+                            <p>{{ i18n.serviceText(service, 'summary') }}</p>
 
 			    @if (durationLabel(service); as duration) {
                                 <span class="service-duration">{{ duration }}</span>
@@ -52,7 +52,7 @@
         @if (limit() !== undefined) {
             <div class="catalog-actions">
                 <a class="all-services-link" routerLink="/services">
-                    <span class="all-services-label">View all services</span>
+                    <span class="all-services-label">{{ text().viewAll }}</span>
                     <span aria-hidden="true">→</span>
                 </a>
             </div>
@@ -95,7 +95,7 @@
         <img
             class="service-image"
             [src]="getServiceImage(service)"
-            [alt]="service.name"
+            [alt]="i18n.serviceText(service, 'name')"
             loading="lazy"
         />
 
@@ -103,23 +103,23 @@
             <span class="service-number">
                 {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}
             </span>
-            <h3>{{ service.name }}</h3>
-            <p>{{ service.summary }}</p>
+            <h3>{{ i18n.serviceText(service, 'name') }}</h3>
+            <p>{{ i18n.serviceText(service, 'summary') }}</p>
 
             @if (durationLabel(service); as duration) {
                 <span class="service-duration">{{ duration }}</span>
             }
         </div>
     </a> -->
-            <!-- <img class="service-image" [src]="getServiceImage(service)" [alt]="service.name" loading="lazy" />
+            <!-- <img class="service-image" [src]="getServiceImage(service)" [alt]="i18n.serviceText(service, 'name')" loading="lazy" />
 
             <div class="service-card-content">
                 <span class="service-number">
                     {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }} </span>
 
-                        <h3>{{ service.name }}</h3>
+                        <h3>{{ i18n.serviceText(service, 'name') }}</h3>
 
-                        <p>{{ service.summary }}</p>
+                        <p>{{ i18n.serviceText(service, 'summary') }}</p>
                         @if (durationLabel(service); as duration) {
                         <span class="service-duration">{{ duration }}</span>
                         }

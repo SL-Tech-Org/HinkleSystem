@@ -11,19 +11,19 @@
             />
 
             <p>
-                The joy of a clean car.<br>
-                Inside and out.
+                {{ text().footerTagline }}<br>
+                {{ text().insideOut }}
             </p>
 
         </section>
 
         <section class="footer-navigation">
 
-            <h2>EXPLORE</h2>
+            <h2>{{ text().explore }}</h2>
 
-            <nav aria-label="Footer navigation">
+            <nav [attr.aria-label]="text().footerNavigation">
 
-                @for (item of navigation; track item.path) {
+                @for (item of navigation(); track item.path) {
 
                     @if (publicHomeUrl && item.path === '/') {
 
@@ -47,8 +47,8 @@
 
         @if (hasRoute('/contact') && !publicHomeUrl) {
             <section class="footer-contact">
-                <h2>LET'S TALK ABOUT YOUR VEHICLE</h2>
-                <a routerLink="/contact">Contact us</a>
+                <h2>{{ text().talk }}</h2>
+                <a routerLink="/contact">{{ text().contactUs }}</a>
             </section>
         }
 
@@ -58,7 +58,7 @@
 
         <p>
             © {{ currentYear }} Lave-Auto Kimber.
-            All rights reserved.
+            {{ text().rights }}
         </p>
 
 

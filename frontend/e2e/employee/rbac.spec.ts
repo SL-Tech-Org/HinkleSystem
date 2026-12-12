@@ -14,7 +14,7 @@ test('Employee RBAC journey', async ({ page, isMobile }) => {
     const sidebar = page.getByRole('navigation', { name: 'Portal navigation' });
     await expect(sidebar.getByRole('link')).toHaveCount(1);
     await expect(sidebar.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 
     // Employee can access work schedule
     await page.goto('/employee-portal/schedule');
@@ -44,7 +44,7 @@ test('Owner RBAC journey', async ({ page, isMobile }) => {
     await expect(sidebar.getByRole('link')).toHaveCount(2);
     await expect(sidebar.getByRole('link', { name: 'Services', exact: true })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
 
     // Owner can access reports
     await page.goto('/owner-portal/reports');

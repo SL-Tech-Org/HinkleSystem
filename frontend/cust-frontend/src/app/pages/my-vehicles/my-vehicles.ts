@@ -1,3 +1,4 @@
+import { LanguageService } from 'shared';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterRenderEffect, Component, DestroyRef, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,6 +14,7 @@ import { VehicleService } from './vehicle.service';
     styleUrl: './my-vehicles.css',
 })
 export class MyVehicles {
+    readonly i18n = inject(LanguageService);
     private readonly api = inject(VehicleService);
     private readonly destroyRef = inject(DestroyRef);
     @ViewChild('vehicleDialog', { static: true })

@@ -42,6 +42,17 @@ public class ServicePrice {
     @Column(name = "pricing_type", length = 100)
     private String pricingType;
 
+    @Column(name = "english_pricing_label", columnDefinition = "TEXT")
+    private String englishPricingLabel;
+
+    @Column(name = "english_pricing_override", length = 100)
+    private String englishPricingOverride;
+
+    public boolean hasCustomPricingLabel() {
+        return pricingType != null && !pricingType.isBlank()
+                && !java.util.Set.of("FIXED", "PER_UNIT", "STARTING_AT").contains(pricingType);
+    }
+
     @Column(precision = 10, scale = 2, nullable = false)
     private BigDecimal amount;
 

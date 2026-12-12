@@ -30,6 +30,7 @@ describe('Login', () => {
     };
 
     beforeEach(async () => {
+        localStorage.setItem('hinkle.language', 'en');
         vi.restoreAllMocks();
         vi.resetAllMocks();
         mockAuthService.logout.mockResolvedValue(undefined);

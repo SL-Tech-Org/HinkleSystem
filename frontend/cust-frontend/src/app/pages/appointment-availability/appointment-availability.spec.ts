@@ -67,6 +67,7 @@ describe('AppointmentAvailabilityPage', () => {
     let fixture: ComponentFixture<AppointmentAvailabilityPage>;
 
     beforeEach(async () => {
+    localStorage.setItem('hinkle.language', 'en');
         api = {
             getServices: vi.fn(() => of(services)),
             getAvailability: vi.fn((serviceId: string, date: string) => of({
@@ -273,7 +274,7 @@ describe('AppointmentAvailabilityPage', () => {
 
         expect(host.querySelectorAll('.time')).toHaveLength(1);
         expect(host.querySelector('.time')?.textContent?.trim()).toBe(
-            new Date(2000, 0, 1, 11, 0).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            new Date(2000, 0, 1, 11, 0).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }),
         );
     });
 

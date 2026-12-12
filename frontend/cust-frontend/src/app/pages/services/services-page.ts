@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import { PublicFooter, PublicNavbar } from 'shared';
+import { Component, inject } from '@angular/core';
+import { LanguageService, PublicFooter, PublicNavbar } from 'shared';
 import { ServiceCatalog } from './service-catalog';
 
 @Component({
@@ -20,7 +20,7 @@ import { ServiceCatalog } from './service-catalog';
         <main>
             <app-service-catalog>
                 <div class="section-heading">
-                    <h1>Our services</h1>
+                    <h1>{{ text().ourServices }}</h1>
                 </div>
             </app-service-catalog>
         </main>
@@ -28,4 +28,6 @@ import { ServiceCatalog } from './service-catalog';
         <lib-public-footer />
     `
 })
-export class ServicesPage {}
+export class ServicesPage {
+    readonly text = inject(LanguageService).text;
+}
