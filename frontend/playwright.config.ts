@@ -87,7 +87,6 @@ export default defineConfig({
             testMatch: [
                 '**/rbac.spec.ts',
                 '**/service-edit.spec.ts',
-                '**/language.spec.ts',
                 '**/service-edit-errors.spec.ts'
             ],
             use: {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { loginAs } from '../helpers/rbac';
 
-test('owner edits, deactivates, and reactivates a service', async ({page, browser, isMobile}) => {
+test('owner edits, deactivates, and reactivates a service', async ({ page, browser, isMobile, storageState }) => {
 
     test.setTimeout(90_000);
 
@@ -17,13 +17,17 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
     await page.getByRole('button', { name: /Create Service/ }).click();
     const create = page.getByRole('dialog', { name: 'Create a service' });
     await create.locator('#service-name').fill(name);
-    await create.getByLabel('Short summary').fill('Original summary');
-    await create.locator('#service-description').fill('Original description');
+    await create.getByLabel('Short summary').fill('Résumé initial');
+    await create.locator('#service-description').fill('Description initiale');
+    await create.getByLabel('English service name', { exact: true }).fill(name);
+    await create.getByLabel('English summary', { exact: true }).fill('Original summary');
+    await create.getByLabel('English description', { exact: true }).fill('Original description');
     await create.getByLabel('Minimum duration').fill('30');
     await create.getByLabel('Maximum duration').fill('45');
     await create.getByLabel('Amount (CAD)').fill('20');
     await create.getByLabel('Pricing type').selectOption('FIXED');
     await create.getByRole('button', { name: 'Create service', exact: true }).click();
+    await expect(create).toBeHidden();
 
     const card = page.locator('.service-card').filter({
         has: page.getByRole('heading', { name, exact: true })
@@ -44,12 +48,14 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
 
     await cardButton.click();
     await details.getByRole('button', { name: 'Edit', exact: true }).click();
-    await expect(edit.getByLabel('Short summary')).toHaveValue('Original summary');
-    await expect(edit.locator('#service-description')).toHaveValue('Original description');
+    await expect(edit.getByLabel('Short summary')).toHaveValue('Résumé initial');
+    await expect(edit.locator('#service-description')).toHaveValue('Description initiale');
     await expect(edit.getByLabel('Amount (CAD)')).toHaveValue('20');
 
-    await edit.getByLabel('Short summary').fill(summary);
-    await edit.locator('#service-description').fill(description);
+    await edit.getByLabel('Short summary').fill('Résumé du catalogue mis à jour');
+    await edit.locator('#service-description').fill('Description du service mise à jour.');
+    await edit.getByLabel('English summary', { exact: true }).fill(summary);
+    await edit.getByLabel('English description', { exact: true }).fill(description);
     await edit.getByLabel('Minimum duration').fill('40');
     const maxDuration = edit.getByLabel('Maximum duration');
     await maxDuration.fill('10');
@@ -63,6 +69,7 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
     await inclusion.fill('exterior wash');
     await edit.getByRole('button', { name: 'Exterior Wash', exact: true }).click();
     await expect(inclusion).toHaveValue('Exterior Wash');
+    await edit.getByLabel('English included service 1', { exact: true }).fill('Exterior Wash');
 
     await edit.getByLabel('Amount (CAD)').fill('25');
     await edit.getByLabel('Pricing type').selectOption('PER_UNIT');
@@ -83,6 +90,7 @@ test('owner edits, deactivates, and reactivates a service', async ({page, browse
 
     const guest = await browser.newContext({
         baseURL: 'http://localhost:4200',
+        storageState,
         viewport: page.viewportSize() ?? undefined,
         isMobile,
         hasTouch: isMobile
