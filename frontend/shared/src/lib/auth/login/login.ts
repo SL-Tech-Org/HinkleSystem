@@ -1,3 +1,4 @@
+import { LanguageService, MessageKey } from '../../i18n/language.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +17,8 @@ import { PublicNavbar } from '../../layout/public-navbar/public-navbar';
     styleUrl: './login.css'
 })
 export class Login {
+    private readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly authService = inject(AuthService);
     private readonly authorizationService = inject(AuthorizationService);
     private readonly route = inject(ActivatedRoute);
@@ -25,7 +28,8 @@ export class Login {
     readonly password = signal('');
     showPassword = false;
     rememberMe = false;
-    readonly errorMessage = signal('');
+    private readonly errorMessageKey = signal<MessageKey | null>(null);
+    readonly errorMessage = this.i18n.message(this.errorMessageKey);
     readonly isLoading = signal(false);
 
     togglePasswordVisibility(): void {
@@ -39,7 +43,7 @@ export class Login {
             return;
         }
 
-        this.errorMessage.set('');
+        this.errorMessageKey.set(null);
         this.isLoading.set(true);
 
         try {
@@ -58,9 +62,7 @@ export class Login {
                 await this.authService.logout();
                 this.authorizationService.clear();
 
-                this.errorMessage.set(
-                    'Unable to verify your account permissions.'
-                );
+                this.errorMessageKey.set('permissions');
 
                 return;
             }
@@ -82,10 +84,7 @@ export class Login {
                 await this.authService.logout();
                 this.authorizationService.clear();
 
-                this.errorMessage.set(
-                    'This account cannot access this portal. ' +
-                    'Please use the appropriate sign-in page.'
-                );
+                this.errorMessageKey.set('wrongPortal');
 
                 return;
             }
@@ -142,7 +141,7 @@ export class Login {
 
     private handleError(error: unknown): void {
         if (error instanceof HttpErrorResponse && error.status === 403) {
-            this.errorMessage.set('Unable to verify your account permissions.');
+            this.errorMessageKey.set('permissions');
             return;
         }
 
@@ -152,32 +151,22 @@ export class Login {
                 case 'auth/user-not-found':
                 case 'auth/wrong-password':
                 case 'auth/invalid-email':
-                    this.errorMessage.set(
-                        'Invalid email or password. Please try again.'
-                    );
+                    this.errorMessageKey.set('invalidCredentials');
                     break;
 
                 case 'auth/too-many-requests':
-                    this.errorMessage.set(
-                        'Too many login attempts. Please try again later.'
-                    );
+                    this.errorMessageKey.set('loginAttempts');
                     break;
 
                 case 'auth/network-request-failed':
-                    this.errorMessage.set(
-                        'Network error. Please check your internet connection.'
-                    );
+                    this.errorMessageKey.set('networkError');
                     break;
 
                 default:
-                    this.errorMessage.set(
-                        'Unable to sign in. Please try again.'
-                    );
+                    this.errorMessageKey.set('loginFailed');
             }
         } else {
-            this.errorMessage.set(
-                'An unexpected error occurred. Please try again.'
-            );
+            this.errorMessageKey.set('unexpected');
         }
     }
 }

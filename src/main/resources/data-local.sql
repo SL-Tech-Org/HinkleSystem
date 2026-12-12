@@ -115,7 +115,6 @@ WHERE service.service_id IN (
     WHERE capacity.employee_id = 'demo-technician-1'
       AND capacity.service_id = service.service_id
 );
-
 INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
 SELECT 'demo-technician-2', service.service_id, 1, TRUE
 FROM offered_services service

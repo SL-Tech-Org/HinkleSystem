@@ -17,6 +17,10 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ServiceRequestModel {
+    @Valid
+    private EnglishContent englishOverrides;
+    private boolean autoTranslate;
+
     private static final int MAX_IMAGE_BYTES = 1024 * 1024;
     private static final int MAX_IMAGE_URL_LENGTH = 23 + 4 * ((MAX_IMAGE_BYTES + 2) / 3);
 
@@ -100,5 +104,18 @@ public class ServiceRequestModel {
         } catch (IOException | RuntimeException exception) {
             return false;
         }
+    }
+
+    public ServiceRequestModel(String name, String summary, String description,
+            Integer minDuration, Integer maxDuration, List<String> inclusions,
+            List<ServicePriceRequestModel> prices, String imageDataUrl) {
+        this.name = name;
+        this.summary = summary;
+        this.description = description;
+        this.minDuration = minDuration;
+        this.maxDuration = maxDuration;
+        this.inclusions = inclusions;
+        this.prices = prices;
+        this.imageDataUrl = imageDataUrl;
     }
 }

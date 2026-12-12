@@ -1,3 +1,4 @@
+import { LanguageService } from '../i18n/language.service';
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
@@ -7,6 +8,7 @@ import { HttpClient } from '@angular/common/http';
     styleUrl: './health-status.css',
 })
 export class HealthStatus {
+    readonly i18n = inject(LanguageService);
     protected readonly status = signal('Connecting…');
 
     constructor() {

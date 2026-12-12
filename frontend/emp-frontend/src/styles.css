@@ -6,3 +6,7 @@ body {
 lib-portal-layout .portal-body > .portal-content:has(> app-services) {
     padding-block-start: 0;
 }
+
+html:has(dialog:modal) {
+    overflow: hidden;
+}

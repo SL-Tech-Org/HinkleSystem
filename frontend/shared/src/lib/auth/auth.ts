@@ -16,11 +16,16 @@ export const FIREBASE_PASSWORD_SIGN_IN = new InjectionToken<typeof signInWithEma
     'Firebase password sign-in', { providedIn: 'root', factory: () => signInWithEmailAndPassword }
 );
 
+export const FIREBASE_CREATE_USER = new InjectionToken<typeof createUserWithEmailAndPassword>(
+    'Firebase user registration', { providedIn: 'root', factory: () => createUserWithEmailAndPassword }
+);
+
 @Injectable({
     providedIn: 'root'
 })
 export class AuthService {
     private readonly signIn = inject(FIREBASE_PASSWORD_SIGN_IN);
+    private readonly createUser = inject(FIREBASE_CREATE_USER);
 
     private readonly currentUser = signal<User | null>(null);
 
@@ -84,15 +89,8 @@ export class AuthService {
     async waitForAuth(): Promise<void> {
         await auth.authStateReady();
     }
-    //MARWA CODE
-    async createUserWithEmailAndPassword(email: string,
-        password: string){
-        const credential = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-    );
-
-    return credential.user;
-}
+    async createUserWithEmailAndPassword(email: string, password: string) {
+        const credential = await this.createUser(auth, email, password);
+        return credential.user;
+    }
 }

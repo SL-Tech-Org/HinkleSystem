@@ -2,11 +2,13 @@
     display: block;
     color: #172b46;
 }
+
 .services-page {
     max-width: 1400px;
     margin: auto;
     padding: 0 24px 24px;
 }
+
 .page-heading,
 .modal-header,
 .row-heading,
@@ -16,9 +18,11 @@
     justify-content: space-between;
     gap: 16px;
 }
+
 .page-heading {
     margin-bottom: 30px;
 }
+
 h1,
 h2,
 h3,
@@ -26,26 +30,32 @@ h4,
 p {
     margin: 0;
 }
+
 h1 {
     font-size: 32px;
 }
+
 h2 {
     font-size: 22px;
     margin-bottom: 12px;
 }
+
 .muted {
     color: #5b687b;
     font-size: 14px;
     margin: 5px 0;
 }
+
 button {
     font: inherit;
     cursor: pointer;
 }
+
 button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
 .primary-button,
 .secondary-button {
     border: 1px solid #002147;
@@ -54,20 +64,25 @@ button:disabled {
     font-weight: 600;
     white-space: nowrap;
 }
+
 .primary-button {
     background: #002147;
     color: white;
 }
+
 .secondary-button {
     background: white;
     color: #002147;
 }
+
 .primary-button:hover:not(:disabled) {
     background: #123f70;
 }
+
 .secondary-button:hover:not(:disabled) {
     background: #edf3fa;
 }
+
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -76,12 +91,14 @@ summary:focus-visible {
     outline: 3px solid #4386c9;
     outline-offset: 2px;
 }
+
 .service-grid {
     display: grid;
     align-items: start;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 20px;
 }
+
 .service-card {
     position: relative;
     background: white;
@@ -90,6 +107,7 @@ summary:focus-visible {
     overflow: hidden;
     box-shadow: 0 3px 12px #0021470a;
 }
+
 .service-image,
 .image-placeholder {
     width: 100%;
@@ -97,23 +115,28 @@ summary:focus-visible {
     object-fit: cover;
     display: block;
 }
+
 .image-placeholder {
     display: grid;
     place-items: center;
     background: #edf2f7;
     color: #536579;
 }
+
 .card-body {
     padding: 18px;
     display: grid;
     gap: 9px;
 }
+
 .card-body h3 {
     font-size: 19px;
 }
+
 .card-body p {
     overflow-wrap: anywhere;
 }
+
 .status {
     width: fit-content;
     border-radius: 20px;
@@ -123,10 +146,12 @@ summary:focus-visible {
     font-size: 12px;
     font-weight: 600;
 }
+
 .inactive {
     background: #e8ebef;
     color: #536172;
 }
+
 .price-list {
     padding: 0;
     margin: 6px 0;
@@ -134,6 +159,7 @@ summary:focus-visible {
     display: grid;
     gap: 8px;
 }
+
 .price-list li {
     display: flex;
     justify-content: space-between;
@@ -142,31 +168,98 @@ summary:focus-visible {
     border-top: 1px solid #e5ebf1;
     font-size: 13px;
 }
+
 .price-list strong {
     text-align: right;
     overflow-wrap: anywhere;
 }
+
+/* Dialogs stay centered. The header and actions remain in place while content scrolls. */
 .create-dialog {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(850px, calc(100% - 32px));
+    max-height: min(900px, calc(100dvh - 32px));
+    margin: auto;
+    padding: 0;
     border: 0;
     border-radius: 16px;
-    width: min(850px, calc(100% - 24px));
-    max-height: 90dvh;
-    box-shadow: 0 24px 80px #0005;
-    padding: 24px;
-    box-sizing: border-box;
+    overflow: hidden;
+    overscroll-behavior: contain;
     color: #172b46;
     background: #fff;
-    overflow: auto;
+    box-shadow: 0 24px 80px #0005;
 }
+
+.create-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
 .create-dialog::backdrop {
-    background: #081b32aa;
+    background: rgb(8 27 50 / 67%);
 }
+
+.service-form-dialog {
+    height: min(850px, calc(100dvh - 32px));
+}
+
+.service-form-dialog > form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+}
+
+.dialog-body,
+.details-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 16px;
+    padding: 20px 24px;
+}
+
+.modal-header,
+.dialog-actions {
+    flex: 0 0 auto;
+    margin: 0;
+    background: #fff;
+    padding: 16px 24px;
+}
+
 .modal-header {
-    align-items: flex-start;
+    align-items: center;
     border-bottom: 1px solid #e0e6ee;
-    padding-bottom: 16px;
-    margin-bottom: 20px;
 }
+
+.modal-header > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dialog-actions {
+    border-top: 1px solid #e0e6ee;
+}
+
+.modal-header h2 {
+    margin: 0;
+    font-size: 25px;
+}
+
+.close-button {
+    flex: 0 0 auto;
+    border: 0;
+    background: none;
+    font-size: 30px;
+    line-height: 1;
+    color: #536172;
+    padding: 4px 8px;
+}
+
 .service-card-trigger {
     border: 0;
     padding: 0;
@@ -188,11 +281,13 @@ summary:focus-visible {
 }
 
 .details-dialog {
-    width: min(600px, calc(100% - 24px));
+    width: min(600px, calc(100% - 32px));
+    height: min(680px, calc(100dvh - 32px));
 }
 
 .details-content {
     display: grid;
+    align-content: start;
     gap: 0.875rem;
     overflow-wrap: anywhere;
 }
@@ -206,7 +301,6 @@ summary:focus-visible {
     line-height: 1.55;
     white-space: pre-line;
 }
-
 
 .details-inclusions {
     display: grid;
@@ -227,36 +321,28 @@ summary:focus-visible {
     color: #27614a;
 }
 
-.modal-header h2 {
-    margin: 0;
-    font-size: 25px;
-}
-.close-button {
-    border: 0;
-    background: none;
-    font-size: 30px;
-    line-height: 1;
-    color: #536172;
-    padding: 4px 8px;
-}
 .form-fields {
-    border: 0;
-    padding: 0;
-    margin: 0;
+    box-sizing: border-box;
+    min-width: 0;
     display: grid;
     gap: 10px;
-    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
+
 .form-fields h3 {
     margin: 15px 0 4px;
     font-size: 18px;
 }
+
 .form-fields label {
-    font-size: 14px;
-    font-weight: 600;
     display: block;
     margin-bottom: 3px;
+    font-size: 14px;
+    font-weight: 600;
 }
+
 .form-fields input,
 .form-fields textarea,
 .form-fields select {
@@ -270,24 +356,65 @@ summary:focus-visible {
     color: #172b46;
     background: white;
 }
+
 .form-fields textarea {
     resize: vertical;
 }
+
+.translation-fields {
+    min-width: 0;
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid #c8d7e8;
+    border-radius: 12px;
+    background: #f3f7fc;
+}
+
+.translation-fields legend {
+    padding: 0 10px;
+    color: #002147;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.translation-help {
+    max-width: 68ch;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.translation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.translation-grid > div {
+    min-width: 0;
+}
+
+.translation-description {
+    grid-column: 1 / -1;
+}
+
 .two-columns {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
 }
+
 .rows {
     display: grid;
     gap: 10px;
 }
+
 .inclusion-row {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
 }
+
 .inclusion-row input {
     flex: 1 1 12rem;
     min-width: 0;
@@ -301,12 +428,15 @@ summary:focus-visible {
     display: grid;
     gap: 12px;
 }
+
 .row-heading h4 {
     font-size: 15px;
 }
+
 .align-start {
     justify-self: start;
 }
+
 .upload-area {
     display: grid;
     gap: 10px;
@@ -314,6 +444,7 @@ summary:focus-visible {
     border-radius: 10px;
     padding: 15px;
 }
+
 .upload-placeholder {
     display: grid;
     place-items: center;
@@ -323,9 +454,11 @@ summary:focus-visible {
     border-radius: 8px;
     color: #536579;
 }
+
 .upload-placeholder small {
     font-size: 12px;
 }
+
 .image-preview {
     display: block;
     max-width: 100%;
@@ -334,66 +467,108 @@ summary:focus-visible {
     margin: auto;
     border-radius: 8px;
 }
+
 .upload-area button {
     justify-self: start;
 }
+
 .form-actions {
     justify-content: flex-end;
-    border-top: 1px solid #e0e6ee;
-    margin-top: 22px;
-    padding-top: 16px;
 }
+
 .error,
 .success {
     padding: 10px;
     border-radius: 6px;
     overflow-wrap: anywhere;
 }
+
 .error {
     background: #fff0f0;
     color: #a12323;
 }
+
 .success {
     background: #e7f6ec;
     color: #195c37;
     margin-bottom: 14px;
 }
+
 small.error {
     padding: 3px 7px;
     display: block;
 }
+
 @media (max-width: 600px) {
     .services-page {
         padding: 0 14px 14px;
     }
+
     .page-heading {
         align-items: flex-start;
         flex-wrap: wrap;
     }
 
     .create-dialog {
-        padding: 15px;
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px);
+        border-radius: 12px;
     }
-    .two-columns {
+
+    .service-form-dialog {
+        height: calc(100dvh - 20px);
+    }
+
+    .modal-header,
+    .dialog-body,
+    .details-content,
+    .dialog-actions {
+        padding-inline: 16px;
+    }
+
+    .modal-header {
+        gap: 8px;
+    }
+
+    .modal-header h2 {
+        font-size: 21px;
+    }
+
+    .translation-fields {
+        padding: 12px;
+    }
+
+    .two-columns,
+    .translation-grid {
         grid-template-columns: 1fr;
     }
+
+    .translation-description {
+        grid-column: auto;
+    }
+
     .inclusion-row {
         align-items: stretch;
     }
-    .form-actions {
+
+    .dialog-actions {
         flex-wrap: wrap;
+        gap: 8px;
     }
-    .form-actions button {
-        flex: 1;
+
+    .dialog-actions button {
+        flex: 1 1 auto;
+        white-space: normal;
     }
+
     .price-list li {
         flex-direction: column;
     }
+
     .price-list strong {
         text-align: left;
     }
 }
-
 
 .inclusion-options {
     max-height: 10rem;

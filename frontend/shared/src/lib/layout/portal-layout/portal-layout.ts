@@ -1,3 +1,5 @@
+import { LanguageService, MessageKey } from '../../i18n/language.service';
+import { LanguageSwitch } from '../../i18n/language-switch';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../auth/auth';
@@ -11,17 +13,20 @@ interface NavigationItem {
 
 @Component({
     selector: 'lib-portal-layout',
-    imports: [RouterLink, RouterLinkActive, RouterOutlet],
+    imports: [LanguageSwitch, RouterLink, RouterLinkActive, RouterOutlet],
     templateUrl: './portal-layout.html',
     styleUrl: './portal-layout.css'
 })
 export class PortalLayout {
+    private readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly authService = inject(AuthService);
     private readonly authorizationService = inject(AuthorizationService);
     private readonly router = inject(Router);
 
     readonly menuOpen = signal(false);
-    readonly logoutError = signal('');
+    private readonly logoutErrorKey = signal<MessageKey | null>(null);
+    readonly logoutError = this.i18n.message(this.logoutErrorKey);
 
     readonly role = computed(() => this.authorizationService.user()?.role);
 
@@ -43,8 +48,8 @@ export class PortalLayout {
         }
 
         // Add business navigation only when its page is implemented.
-        const items: NavigationItem[] = [{ label: 'Dashboard', path: this.dashboardPath() }];
-        if (role === Role.OWNER) items.push({ label: 'Services', path: '/owner-portal/services' });
+        const items: NavigationItem[] = [{ label: this.text().dashboard, path: this.dashboardPath() }];
+        if (role === Role.OWNER) items.push({ label: this.text().services, path: '/owner-portal/services' });
         return items;
     });
 
@@ -57,7 +62,7 @@ export class PortalLayout {
     }
 
     async logout(): Promise<void> {
-        this.logoutError.set('');
+        this.logoutErrorKey.set(null);
 
         try {
             await this.authService.logout();
@@ -67,7 +72,7 @@ export class PortalLayout {
 
             await this.router.navigate(['/']);
         } catch {
-            this.logoutError.set('Unable to sign out. Please try again.');
+            this.logoutErrorKey.set('logoutFailed');
         }
     }
 }

@@ -1,4 +1,13 @@
+export interface EnglishContent {
+    name?: string;
+    summary?: string;
+    description?: string;
+    inclusions?: string[];
+}
 export interface ServiceSummary {
+    english?: EnglishContent | null;
+    englishOverrides?: EnglishContent | null;
+    autoTranslate?: boolean;
     serviceId: string;
     name: string;
     summary: string;
@@ -11,6 +20,7 @@ export interface ServicePrice {
     vehicleType: 'CAR' | 'SUV' | 'TRUCK' | 'PICKUP_TRUCK';
     methodType: 'BY_HAND' | 'BY_MACHINE' | 'NOT_APPLICABLE';
     pricingType: string | null;
+    englishPricingLabel?: string | null;
     amount: number;
     currency: string;
 }

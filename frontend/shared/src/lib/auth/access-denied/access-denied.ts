@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { LanguageService } from '../../i18n/language.service';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -7,4 +8,6 @@ import { RouterLink } from '@angular/router';
     templateUrl: './access-denied.html',
     styleUrl: './access-denied.css'
 })
-export class AccessDenied {}
+export class AccessDenied {
+    readonly text = inject(LanguageService).text;
+}

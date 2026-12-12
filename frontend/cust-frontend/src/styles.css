@@ -13,3 +13,6 @@ button,
 input {
     font: inherit;
 }
+html:has(dialog:modal) {
+    overflow: hidden;
+}

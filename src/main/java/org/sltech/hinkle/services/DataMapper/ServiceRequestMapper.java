@@ -26,6 +26,9 @@ public class ServiceRequestMapper {
                                     item.getPricingType() == null || item.getPricingType().isBlank()
                                             ? null
                                             : item.getPricingType().strip());
+                            if (price.hasCustomPricingLabel()) {
+                                price.setEnglishPricingOverride(item.getEnglishPricingOverride());
+                            }
                             price.setAmount(item.getAmount());
                             price.setCurrency(item.getCurrency());
                             service.addServicePrice(price);

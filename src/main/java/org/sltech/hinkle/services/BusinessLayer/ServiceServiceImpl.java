@@ -22,6 +22,7 @@ public class ServiceServiceImpl implements ServiceService {
     private final ServiceRepository repository;
     private final ServiceResponseMapper mapper;
     private final ServiceRequestMapper requestMapper;
+    private final ServiceTranslation translation;
 
     @Override
     public List<ServiceSummaryResponseModel> getAllActiveServices() {
@@ -44,7 +45,12 @@ public class ServiceServiceImpl implements ServiceService {
     @Override
     @Transactional
     public ServiceDetailsResponseModel createService(ServiceRequestModel request) {
-        return mapper.toDetails(repository.saveAndFlush(requestMapper.toEntity(request)));
+        Service service = requestMapper.toEntity(request);
+        if (request.isAutoTranslate()) {
+            service.setEnglish(translation.generate(service, request.getEnglishOverrides()));
+            service.setEnglishOverrides(request.getEnglishOverrides());
+        }
+        return mapper.toDetails(repository.saveAndFlush(service));
     }
 
     @Override
@@ -76,10 +82,22 @@ public class ServiceServiceImpl implements ServiceService {
                         return added;
                     });
             String pricingType = item.getPricingType();
+            String previousLabel = price.getPricingType();
             price.setPricingType(
                     pricingType == null || pricingType.isBlank() ? null : pricingType.strip());
+            if (!java.util.Objects.equals(previousLabel, price.getPricingType())) {
+                price.setEnglishPricingLabel(null);
+                price.setEnglishPricingOverride(null);
+            }
+            if (price.hasCustomPricingLabel() && request.isAutoTranslate()) {
+                price.setEnglishPricingOverride(item.getEnglishPricingOverride());
+            }
             price.setAmount(item.getAmount());
             price.setCurrency(item.getCurrency());
+        }
+        if (request.isAutoTranslate()) {
+            service.setEnglish(translation.generate(service, request.getEnglishOverrides()));
+            service.setEnglishOverrides(request.getEnglishOverrides());
         }
         repository.flush();
         return mapper.toDetails(service);

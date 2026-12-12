@@ -17,3 +17,5 @@ export * from './lib/layout/empty-workspace';
 export * from './lib/layout/public-navbar/public-navbar';
 export * from './lib/layout/public-footer/public-footer';
 export * from './lib/calendar/availability-calendar';
+export * from './lib/i18n/language.service';
+export * from './lib/i18n/language-switch';
