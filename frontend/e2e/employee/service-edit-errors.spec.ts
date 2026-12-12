@@ -54,7 +54,7 @@ test('a rejected edit preserves the owner’s input and focuses the invalid fiel
     });
 
     const edit = page.getByRole('dialog', { name: 'Edit service' });
-    const description = edit.getByLabel('Description');
+    const description = edit.locator('#service-description');
     await description.fill('An unsaved description.');
 
     await edit.getByRole('button', { name: 'Save changes' }).click();

@@ -36,11 +36,11 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await expect(dialog.getByRole('alert')).toContainText('required fields');
 
-    await dialog.getByLabel('Service name').fill(name);
+    await dialog.locator('#service-name').fill(name);
 
-    await dialog.getByLabel('Short summary').fill('E2E rim cleaning');
+    await dialog.getByLabel('Short summary').fill('Nettoyage des jantes');
 
-    await dialog.getByLabel('Description', { exact: false }).fill('Detailed rim cleaning');
+    await dialog.locator('#service-description').fill('Nettoyage minutieux des jantes');
 
     await dialog.getByLabel('Minimum duration').fill('30');
 
@@ -48,7 +48,11 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
     await dialog.getByRole('button', { name: 'Add included service', exact: false }).click();
 
-    await dialog.getByLabel('Included service 1', { exact: true }).fill('Rim cleaning');
+    await dialog.getByLabel('Included service 1', { exact: true }).fill('Lavage des jantes');
+    await dialog.getByLabel('English service name', { exact: true }).fill(name);
+    await dialog.getByLabel('English summary', { exact: true }).fill('E2E rim cleaning');
+    await dialog.getByLabel('English description', { exact: true }).fill('Detailed rim cleaning');
+    await dialog.getByLabel('English included service 1', { exact: true }).fill('Rim cleaning');
 
     const first = dialog.getByRole('region', {
         name: 'Pricing option 1'
@@ -61,7 +65,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
     await first.getByLabel('Amount (CAD)').fill('4.00');
 
     await first.getByLabel('Pricing type').selectOption({ label: 'Custom label' });
-    await first.getByLabel('Custom pricing label').fill('Per rim');
+    await first.getByLabel('Custom pricing label').fill('Par jante');
+    await first.getByLabel('English pricing label').fill('Per rim');
 
     await dialog.getByRole('button', { name: 'Add pricing option', exact: false }).click();
 
@@ -76,7 +81,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
     await second.getByLabel('Amount (CAD)').fill('6.00');
 
     await second.getByLabel('Pricing type').selectOption({ label: 'Custom label' });
-    await second.getByLabel('Custom pricing label').fill('Per rim');
+    await second.getByLabel('Custom pricing label').fill('Par jante');
+    await second.getByLabel('English pricing label').fill('Per rim');
 
     await dialog.getByLabel('Service image').setInputFiles({
         name: 'rim.png',
@@ -121,7 +127,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
     await expect(details).toContainText('Per rim');
 
     const guest = await browser.newContext({
-        baseURL: 'http://localhost:4200'
+        baseURL: 'http://localhost:4200',
+        storageState: { cookies: [], origins: [] }
     });
 
     try {
@@ -138,6 +145,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
         await expect(card).toBeVisible();
 
+        await expect(card).toContainText('Nettoyage des jantes');
+        await publicPage.getByRole('button', { name: 'Switch to English' }).click();
         await expect(card).toContainText('E2E rim cleaning');
 
         await expect(card).toContainText('30–60 min');

@@ -72,7 +72,7 @@ public class AppointmentAvailabilityService {
                                         List.copyOf(service.getInclusions()),
                                         service.getMaxDuration(),
                                         service.getMinDuration(),
-                                        service.getMaxDuration()))
+                                        service.getMaxDuration(), service.getEnglish()))
                 .toList();
     }
 

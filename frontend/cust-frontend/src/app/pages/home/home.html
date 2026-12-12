@@ -8,19 +8,17 @@
         <div class="hero-content">
 
             <h1>
-                The joy of<br>
-                driving clean.
+                {{ text().hero }}<br>
+                {{ text().heroEnd }}
             </h1>
 
             <p>
-                An exterior that stands out.
-                An interior that feels good.
-                Rediscover your vehicle with Kimber.
+                {{ text().intro }}
             </p>
 
             <div class="hero-actions">
 
-                <a class="booking-link" routerLink="/appointments/availability">Book an appointment</a>
+                <a class="booking-link" routerLink="/appointments/availability">{{ text().book }}</a>
 
             </div>
 
@@ -34,13 +32,12 @@
         <div class="section-heading">
 
             <h2>
-                From the first glance<br>
-                to the finest detail.
+                {{ text().glance }}<br>
+                {{ text().detail }}
             </h2>
 
             <p>
-                Inside and out, choose the care
-                your vehicle needs.
+                {{ text().choose }}
             </p>
 
         </div>

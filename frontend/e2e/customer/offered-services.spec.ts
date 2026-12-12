@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { loginAs } from '../helpers/rbac';
 
-test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('Browse active services', () => {
     test.beforeEach(async ({ page }) => {

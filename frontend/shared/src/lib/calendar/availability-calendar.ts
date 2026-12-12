@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { LanguageService } from '../i18n/language.service';
+import { inject, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 
 type CalendarDay = { date: string; number: number; disabled: boolean };
 
@@ -9,11 +10,15 @@ type CalendarDay = { date: string; number: number; disabled: boolean };
   styleUrl: './availability-calendar.css',
 })
 export class AvailabilityCalendar implements OnChanges {
+    readonly i18n = inject(LanguageService);
   @Input({ required: true }) selectedDate = '';
   @Input() minDate = this.toDateString(new Date());
   @Output() readonly dateSelected = new EventEmitter<string>();
 
-  readonly weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  get weekdays(): string[] {
+    return Array.from({ length: 7 }, (_, day) =>
+      new Date(2024, 0, day + 1).toLocaleDateString(this.i18n.locale(), { weekday: 'short' }));
+  }
   visibleMonth = this.firstOfMonth(new Date());
 
   ngOnChanges(): void {
@@ -23,7 +28,7 @@ export class AvailabilityCalendar implements OnChanges {
   }
 
   get monthLabel(): string {
-    return this.visibleMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    return this.visibleMonth.toLocaleDateString(this.i18n.locale(), { month: 'long', year: 'numeric' });
   }
 
   get canGoPrevious(): boolean {

@@ -1,3 +1,4 @@
+import { LanguageService, LanguageSwitch } from 'shared';
 import {
     afterNextRender,
     Component,
@@ -11,7 +12,6 @@ import {
     signal,
     ViewChild
 } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,6 +30,7 @@ type PriceForm = FormGroup<{
     methodType: FormControl<MethodType>;
     pricingTypeOption: FormControl<string>;
     pricingType: FormControl<string>;
+    englishPricingOverride: FormControl<string>;
     amount: FormControl<number | null>;
 }>;
 const nonBlank = Validators.pattern(/\S/);
@@ -41,11 +42,12 @@ const durationValidators = [
 
 @Component({
     selector: 'app-services',
-    imports: [ReactiveFormsModule, CurrencyPipe],
+    imports: [ReactiveFormsModule, LanguageSwitch],
     templateUrl: './services.html',
     styleUrl: './services.css'
 })
 export class Services implements OnInit {
+    readonly i18n = inject(LanguageService);
     private readonly api = inject(ServiceManagementService);
     private readonly destroyRef = inject(DestroyRef);
     private readonly injector = inject(Injector);
@@ -67,29 +69,46 @@ export class Services implements OnInit {
     readonly selectedService = computed(() =>
         this.services().find((service) => service.serviceId === this.selectedServiceId())
     );
-    readonly includedServiceSuggestions = computed(() => {
-        const editingId = this.editing()?.serviceId;
-        const names = new Set<string>();
-        for (const service of this.services()) {
-            if (!service.active) continue;
-            if (service.serviceId !== editingId) names.add(service.name);
-            for (const inclusion of service.inclusions) names.add(inclusion);
-        }
-        return [...names].sort((first, second) => first.localeCompare(second));
-    });
     readonly browsingInclusion = signal<FormControl<string> | null>(null);
     readonly inclusionSearch = signal('');
     readonly filteredInclusionSuggestions = computed(() => {
-        const query = this.inclusionSearch().trim().toLocaleLowerCase();
-        return this.includedServiceSuggestions().filter((name) =>
-            name.toLocaleLowerCase().includes(query)
-        );
+        const editingId = this.editing()?.serviceId;
+        const locale = this.i18n.locale();
+        const query = this.inclusionSearch().trim().toLocaleLowerCase(locale);
+        const suggestions = new Map<string, string>();
+        for (const service of this.services()) {
+            if (!service.active) continue;
+            if (service.serviceId !== editingId) {
+                suggestions.set(service.name, this.i18n.serviceText(service, 'name'));
+            }
+            service.inclusions.forEach((value, index) => {
+                if (!suggestions.has(value)) suggestions.set(value, this.i18n.serviceInclusion(service, value, index));
+            });
+        }
+        return Array.from(suggestions, ([source, label]) => ({ source, label }))
+            .filter(({source, label}) =>
+                label.toLocaleLowerCase(locale).includes(query) || source.toLocaleLowerCase(locale).includes(query))
+            .sort((first, second) => first.label.localeCompare(second.label, locale));
     });
     readonly changingStatus = signal(false);
     readonly actionError = signal('');
     readonly submitted = signal(false);
-    readonly successMessage = signal('');
+    private readonly success = signal<{ service: ServiceResponse; action: string } | null>(null);
+    readonly successMessage = computed(() => {
+        const success = this.success();
+        return success
+            ? this.i18n.serviceText(success.service, 'name') + this.i18n.translate(success.action)
+            : '';
+    });
     readonly errorMessage = signal('');
+    private readonly validationMessages = signal<string[]>([]);
+    readonly localizedErrorMessage = computed(() => {
+        if (!this.errorMessage()) return '';
+        const messages = this.validationMessages();
+        return messages.length
+            ? messages.map(message => this.i18n.translateValidation(message, 'Please verify your service details.')).join(' ')
+            : this.i18n.translate(this.errorMessage());
+    });
     readonly catalogError = signal('');
     readonly imageDataUrl = signal<string | null>(null);
     readonly imageError = signal('');
@@ -98,13 +117,20 @@ export class Services implements OnInit {
 
     constructor() {
         effect((onCleanup) => {
-            if (!this.successMessage()) return;
+            if (!this.success()) return;
 
-            const timeout = window.setTimeout(() => this.successMessage.set(''), 5000);
+            const timeout = window.setTimeout(() => this.success.set(null), 5000);
             onCleanup(() => window.clearTimeout(timeout));
         });
     }
 
+
+    readonly englishOverrides = new FormGroup({
+        name: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
+        summary: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(255)] }),
+        description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100000)] })
+    });
+    readonly englishInclusions = new FormArray<FormControl<string>>([]);
 
     readonly form = new FormGroup({
         name: new FormControl('', {
@@ -149,6 +175,10 @@ export class Services implements OnInit {
                 nonNullable: true,
                 validators: [nonBlank, Validators.maxLength(100)]
             }),
+            englishPricingOverride: new FormControl('', {
+                nonNullable: true,
+                validators: Validators.maxLength(100)
+            }),
             amount: new FormControl<number | null>(null, [
                 Validators.required,
                 Validators.min(0),
@@ -175,6 +205,9 @@ export class Services implements OnInit {
         if (this.editing() || this.prices.length > 1) this.prices.removeAt(index);
     }
     addInclusion(value = ''): void {
+        if (this.inclusions.length < 100) this.englishInclusions.push(new FormControl('', {
+            nonNullable: true, validators: [Validators.maxLength(255)]
+        }));
         if (this.inclusions.length < 100)
             this.inclusions.push(
                 new FormControl(value, {
@@ -215,6 +248,7 @@ export class Services implements OnInit {
             this.browsingInclusion.set(null);
         }
         this.inclusions.removeAt(index);
+        this.englishInclusions.removeAt(index);
     }
     durationRangeValid(): boolean {
         const { minDuration, maxDuration } = this.form.getRawValue();
@@ -255,7 +289,6 @@ export class Services implements OnInit {
     openDetails(service: ServiceResponse): void {
         this.selectedServiceId.set(service.serviceId);
         const dialog = this.detailsDialog.nativeElement;
-        dialog.scrollTop = 0;
         dialog.showModal();
     }
 
@@ -284,22 +317,29 @@ export class Services implements OnInit {
 
     openCreateDialog(): void {
         this.resetForm();
-        this.successMessage.set('');
-        this.createDialog.nativeElement.showModal();
+        this.success.set(null);
+        this.showFormDialog();
     }
     openEditDialog(service: ServiceResponse): void {
         this.resetForm();
-        this.successMessage.set('');
+        this.success.set(null);
         this.editing.set(service);
+        this.englishOverrides.patchValue({
+            name: service.englishOverrides?.name ?? '',
+            summary: service.englishOverrides?.summary ?? '',
+            description: service.englishOverrides?.description ?? ''
+        });
         this.form.patchValue({
-            name: service.name,
-            summary: service.summary,
-            description: service.description,
+            name: this.i18n.frenchCatalogText(service.name),
+            summary: this.i18n.frenchCatalogText(service.summary),
+            description: this.i18n.frenchCatalogText(service.description),
             minDuration: service.minDuration,
             maxDuration: service.maxDuration
         });
         for (const inclusion of service.inclusions) {
-            this.addInclusion(inclusion);
+            this.addInclusion(this.i18n.frenchCatalogText(inclusion));
+            const index = this.englishInclusions.length - 1;
+            this.englishInclusions.at(index).setValue(service.englishOverrides?.inclusions?.[index] ?? '');
         }
         this.prices.clear();
         for (const price of service.prices) {
@@ -309,26 +349,34 @@ export class Services implements OnInit {
             row.patchValue({
                 amount: price.amount,
                 pricingTypeOption: isCustom ? 'CUSTOM' : label,
-                pricingType: isCustom ? label : ''
+                pricingType: isCustom ? label : '',
+                englishPricingOverride: price.englishPricingOverride ?? ''
             });
             this.prices.push(row);
         }
-        this.createDialog.nativeElement.showModal();
+        this.showFormDialog();
+    }
+
+    private showFormDialog(): void {
+        const dialog = this.createDialog.nativeElement;
+        dialog.showModal();
+        const body = dialog.querySelector('.dialog-body');
+        if (body) body.scrollTop = 0;
     }
 
     toggleServiceStatus(service: ServiceResponse): void {
         if (this.changingStatus()) return;
         const active = !service.active;
-        if (!active && !window.confirm('Deactivate ' + service.name + '?')) return;
+        if (!active && !window.confirm(this.i18n.translate('Deactivate') + ' ' + this.i18n.serviceText(service, 'name') + '?')) return;
         this.actionError.set('');
-        this.successMessage.set('');
+        this.success.set(null);
         this.changingStatus.set(true);
         this.api.setServiceActive(service.serviceId, active)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: () => {
                     this.changingStatus.set(false);
-                    this.successMessage.set(service.name + (active ? ' was reactivated.' : ' was deactivated.'));
+                    this.showSuccess(service, active ? ' was reactivated.' : ' was deactivated.');
                     this.loadServices();
                 },
                 error: () => {
@@ -408,12 +456,15 @@ export class Services implements OnInit {
         this.browsingInclusion.set(null);
         this.inclusionSearch.set('');
         this.form.reset();
+        this.englishOverrides.reset();
+        this.englishInclusions.clear();
         this.inclusions.clear();
         this.prices.clear();
         this.prices.push(this.newPrice());
         this.removeImage();
         this.submitted.set(false);
         this.errorMessage.set('');
+        this.validationMessages.set([]);
     }
 
     private focusValidationIssue(fields: string[], includeClientErrors = false): void {
@@ -437,6 +488,7 @@ export class Services implements OnInit {
         if (this.saving() || this.imageLoading()) return;
         this.submitted.set(true);
         this.errorMessage.set('');
+        this.validationMessages.set([]);
         this.form.markAllAsTouched();
         const emptyCustomLabel = this.prices.controls.findIndex(({ controls }) =>
             controls.pricingTypeOption.value === 'CUSTOM' && !controls.pricingType.value.trim()
@@ -463,7 +515,17 @@ export class Services implements OnInit {
             return;
         }
         const value = this.form.getRawValue();
+        if (this.englishOverrides.invalid || this.englishInclusions.invalid) {
+            this.errorMessage.set('Please complete all required fields correctly.');
+            this.englishOverrides.markAllAsTouched();
+            return;
+        }
         const fields: UpdateServiceRequest = {
+            autoTranslate: true,
+            englishOverrides: {
+                ...this.englishOverrides.getRawValue(),
+                inclusions: this.englishInclusions.getRawValue()
+            },
             summary: value.summary.trim(),
             description: value.description.trim(),
             minDuration: value.minDuration,
@@ -473,6 +535,9 @@ export class Services implements OnInit {
                 vehicleType: p.vehicleType,
                 methodType: p.methodType,
                 pricingType: (p.pricingTypeOption === 'CUSTOM' ? p.pricingType.trim() : p.pricingTypeOption) || null,
+                ...(p.pricingTypeOption === 'CUSTOM' && p.englishPricingOverride.trim()
+                    ? { englishPricingOverride: p.englishPricingOverride.trim() }
+                    : {}),
                 amount: p.amount!,
                 currency: 'CAD'
             }))
@@ -494,7 +559,7 @@ export class Services implements OnInit {
                 next: (service) => {
                     this.saving.set(false);
                     this.resetForm();
-                    this.successMessage.set(service.name + (editing ? ' was updated.' : ' was created successfully.'));
+                    this.showSuccess(service, editing ? ' was updated.' : ' was created successfully.');
                     this.createDialog.nativeElement.close();
                     this.loadServices();
                 },
@@ -503,10 +568,12 @@ export class Services implements OnInit {
                     if (error.status === 403)
                         this.errorMessage.set('Only owners can manage services.');
                     else if (error.status === 401) this.errorMessage.set('Please sign in again.');
+                    else if (error.status === 503) this.errorMessage.set('English translation is unavailable. Please retry or enter all English fields.');
                     else if (error.status === 400) {
                         const issues = Object.entries(error.error?.errors ?? {}).filter(
-                            ([, message]) => typeof message === 'string'
+                            (entry): entry is [string, string] => typeof entry[1] === 'string'
                         );
+                        this.validationMessages.set(issues.map(([, message]) => message));
                         this.errorMessage.set(
                             issues.map(([, message]) => message).join(' ') || 'Please verify your service details.'
                         );
@@ -516,6 +583,10 @@ export class Services implements OnInit {
                 }
             });
     }
+    private showSuccess(service: ServiceResponse, action: string): void {
+        this.success.set({ service, action });
+    }
+
     durationLabel(min: number | null, max: number | null): string {
         return min == null || max == null
             ? 'Not specified'
@@ -526,19 +597,23 @@ export class Services implements OnInit {
     vehicleLabel(vehicle: VehicleType): string {
         return VEHICLE_TYPES.find((v) => v.value === vehicle)?.label ?? vehicle;
     }
-    priceLabel(amount: string | null, pricingType: string | null): string {
+    formatPrice(amount: number, currency: string): string {
+        return new Intl.NumberFormat(this.i18n.locale(), {style: 'currency', currency}).format(amount);
+    }
+
+    priceLabel(amount: string | null, pricingType: string | null, englishPricingLabel?: string | null): string {
         const label = pricingType?.trim();
         switch (label) {
             case 'STARTING_AT':
-                return 'Starting at ' + amount;
+                return this.i18n.translate('Starting at') + ' ' + amount;
             case 'PER_UNIT':
-                return amount + ' per unit';
+                return amount + (this.i18n.language() === 'fr' ? ' par unité' : ' per unit');
             case 'FIXED':
             case '':
             case undefined:
                 return amount ?? '';
             default:
-                return amount + ' ' + label;
+                return amount + ' ' + (this.i18n.language() === 'en' ? englishPricingLabel || label : this.i18n.translate(label));
         }
     }
 

@@ -1,10 +1,10 @@
+import { LanguageService, MessageKey, PublicFooter, PublicNavbar } from 'shared';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferedServiceService } from '../../home/services/offered-service.service';
 import { ServiceDetails } from '../../home/services/service.model';
 // import { ServiceDetailsPage } from '../../../home/services/serviceDetails';
 
-import { PublicFooter, PublicNavbar } from 'shared';
 
 @Component({
     selector: 'app-service-details',
@@ -14,19 +14,22 @@ import { PublicFooter, PublicNavbar } from 'shared';
     styleUrl: './service-details.css'
 })
 export class ServiceDetailsPage implements OnInit {
+    readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly route = inject(ActivatedRoute);
     private readonly router = inject(Router);
     private readonly offeredService = inject(OfferedServiceService);
 
     readonly service = signal<ServiceDetails | null>(null);
     readonly loading = signal(true);
-    readonly error = signal('');
+    private readonly errorKey = signal<MessageKey | null>(null);
+    readonly error = this.i18n.message(this.errorKey);
 
     ngOnInit(): void {
         const slug = this.route.snapshot.paramMap.get('slug');
 
         if (!slug) {
-            this.error.set('Service not found.');
+            this.errorKey.set('notFound');
             this.loading.set(false);
             return;
         }
@@ -38,7 +41,7 @@ export class ServiceDetailsPage implements OnInit {
                 );
 
                 if (!selectedService) {
-                    this.error.set('Service not found.');
+                    this.errorKey.set('notFound');
                     this.loading.set(false);
                     return;
                 }
@@ -50,13 +53,13 @@ export class ServiceDetailsPage implements OnInit {
                             this.loading.set(false);
                         },
                         error: () => {
-                            this.error.set('Unable to load service details.');
+                            this.errorKey.set('detailsError');
                             this.loading.set(false);
                         }
                     });
             },
             error: () => {
-                this.error.set('Unable to load services.');
+                this.errorKey.set('servicesError');
                 this.loading.set(false);
             }
         });
@@ -71,10 +74,10 @@ export class ServiceDetailsPage implements OnInit {
 
     vehicleLabel(vehicleType: string): string {
         const labels: Record<string, string> = {
-            CAR: 'Car',
-            SUV: 'SUV',
-            TRUCK: 'Truck',
-            PICKUP_TRUCK: 'Pickup truck'
+            CAR: this.text().car,
+            SUV: this.text().suv,
+            TRUCK: this.text().truck,
+            PICKUP_TRUCK: this.text().pickup
         };
 
         return labels[vehicleType] ?? vehicleType;
@@ -82,25 +85,30 @@ export class ServiceDetailsPage implements OnInit {
 
     methodLabel(methodType: string): string {
         const labels: Record<string, string> = {
-            BY_HAND: 'By hand',
-            BY_MACHINE: 'By machine',
-            NOT_APPLICABLE: 'Not applicable'
+            BY_HAND: this.text().hand,
+            BY_MACHINE: this.text().machine,
+            NOT_APPLICABLE: this.text().notApplicable
         };
 
         return labels[methodType] ?? methodType;
     }
 
-    priceLabel(pricingType: string | null, amount: number, currency: string): string {
-        const formattedPrice = new Intl.NumberFormat('en-CA', {
+    priceLabel(pricingType: string | null, amount: number, currency: string, englishPricingLabel?: string | null): string {
+        const formattedPrice = new Intl.NumberFormat(this.i18n.locale(), {
             style: 'currency',
             currency
         }).format(amount);
 
-        return pricingType === 'STARTING_AT'
-            ? `Starting at ${formattedPrice}`
-            : pricingType === 'PER_UNIT'
-                ? `${formattedPrice} per unit`
-                : formattedPrice;
+        switch (pricingType) {
+            case 'STARTING_AT': return this.text().startingAt + ' ' + formattedPrice;
+            case 'PER_UNIT': return formattedPrice + ' ' + this.text().perUnit;
+            case 'FIXED':
+            case '':
+            case null: return formattedPrice;
+            default: return formattedPrice + ' ' + (this.i18n.language() === 'en'
+                ? englishPricingLabel || pricingType
+                : this.i18n.translate(pricingType));
+        }
     }
 
     bookAppointment(): void {

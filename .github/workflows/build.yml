@@ -107,7 +107,7 @@ jobs:
   e2e:
     name: End-to-end
     needs: [backend, angular]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17

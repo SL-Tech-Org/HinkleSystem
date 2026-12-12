@@ -4,30 +4,30 @@
     <div class="content">
         <header class="page-header" [class.profile-header]="profileMissing()">
             <div>
-                <p class="eyebrow">MY ACCOUNT</p>
-                <h1>My vehicles</h1>
-                <p class="subtitle">Save your vehicles now to make future appointments easier.</p>
+                <p class="eyebrow">{{ i18n.translate('MY ACCOUNT') }}</p>
+                <h1>{{ i18n.translate('My vehicles') }}</h1>
+                <p class="subtitle">{{ i18n.translate('Save your vehicles now to make future appointments easier.') }}</p>
             </div>
 
             @if (!profileMissing()) {
-                <button class="primary" type="button" aria-haspopup="dialog" (click)="openForm()">+ Add vehicle</button>
+                <button class="primary" type="button" aria-haspopup="dialog" (click)="openForm()">{{ i18n.translate('+ Add vehicle') }}</button>
             }
         </header>
 
         @if (success()) {
-            <p class="success" role="status">{{ success() }}</p>
+            <p class="success" role="status">{{ i18n.translate(success()) }}</p>
         }
 
         @if (profileMissing()) {
             <section class="panel profile-panel" aria-labelledby="profile-heading">
-                <h2 id="profile-heading">Complete your customer profile</h2>
-                <p class="subtitle">Complete your customer information to start saving vehicles.</p>
+                <h2 id="profile-heading">{{ i18n.translate('Complete your customer profile') }}</h2>
+                <p class="subtitle">{{ i18n.translate('Complete your customer information to start saving vehicles.') }}</p>
 
                 <form [formGroup]="profileForm" (ngSubmit)="completeProfile()" novalidate>
                     <div class="field">
-                        <label for="profile-first-name">First name <span aria-hidden="true">*</span></label>
+                        <label for="profile-first-name">{{ i18n.translate('First name') }} <span aria-hidden="true">*</span></label>
                         <input id="profile-first-name" formControlName="firstName"
-                               placeholder="Enter your first name" autocomplete="given-name" maxlength="15"
+                               [placeholder]="i18n.translate('Enter your first name')" autocomplete="given-name" maxlength="15"
                                required aria-describedby="profile-first-name-error"
                                [attr.aria-invalid]="profileAttempted() && profileForm.controls.firstName.invalid" />
                         <div id="profile-first-name-error" class="field-error" aria-live="polite">
@@ -38,9 +38,9 @@
                     </div>
 
                     <div class="field">
-                        <label for="profile-last-name">Last name <span aria-hidden="true">*</span></label>
+                        <label for="profile-last-name">{{ i18n.translate('Last name') }} <span aria-hidden="true">*</span></label>
                         <input id="profile-last-name" formControlName="lastName"
-                               placeholder="Enter your last name" autocomplete="family-name" maxlength="15"
+                               [placeholder]="i18n.translate('Enter your last name')" autocomplete="family-name" maxlength="15"
                                required aria-describedby="profile-last-name-error"
                                [attr.aria-invalid]="profileAttempted() && profileForm.controls.lastName.invalid" />
                         <div id="profile-last-name-error" class="field-error" aria-live="polite">
@@ -51,9 +51,9 @@
                     </div>
 
                     <div class="field">
-                        <label for="profile-phone">Phone number <span aria-hidden="true">*</span></label>
+                        <label for="profile-phone">{{ i18n.translate('Phone number') }} <span aria-hidden="true">*</span></label>
                         <input id="profile-phone" type="tel" formControlName="phoneNumber"
-                               placeholder="Enter your phone number" autocomplete="tel"
+                               [placeholder]="i18n.translate('Enter your phone number')" autocomplete="tel"
                                required aria-describedby="profile-phone-error"
                                [attr.aria-invalid]="profileAttempted() && profileForm.controls.phoneNumber.invalid" />
                         <div id="profile-phone-error" class="field-error" aria-live="polite">
@@ -64,11 +64,11 @@
                     </div>
 
                     @if (profileError()) {
-                        <p class="error" role="alert">{{ profileError() }}</p>
+                        <p class="error" role="alert">{{ i18n.translate(profileError()) }}</p>
                     }
                     <div class="actions">
                         <button class="primary" type="submit" [disabled]="profileSaving()">
-                            {{ profileSaving() ? 'Saving profile…' : 'Complete profile' }}
+                            {{ i18n.translate(profileSaving() ? 'Saving profile…' : 'Complete profile') }}
                         </button>
                     </div>
                 </form>
@@ -77,50 +77,54 @@
 
         <dialog #vehicleDialog class="panel vehicle-dialog" aria-labelledby="add-heading" (cancel)="cancel($event)">
             @if (formOpen() && !profileMissing()) {
-                <h2 id="add-heading">Add a vehicle</h2>
-                <p class="subtitle">Only a label and vehicle type are required.</p>
+                <header class="vehicle-dialog-header">
+                    <h2 id="add-heading">{{ i18n.translate('Add a vehicle') }}</h2>
+                    <p class="subtitle">{{ i18n.translate('Only a label and vehicle type are required.') }}</p>
+                </header>
 
                 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-                    <div class="field">
-                        <label for="vehicle-label">Vehicle label <span aria-hidden="true">*</span></label>
-                        <input id="vehicle-label" formControlName="label" placeholder="e.g. My Honda Civic"
-                               maxlength="100" required autofocus aria-describedby="label-help label-error"
-                               [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
-                        <small id="label-help">Choose a name you can easily recognize (up to 100 characters).</small>
-                        <div id="label-error" class="field-error" aria-live="polite">
-                            @if (attempted() && form.controls.label.invalid) {
-                                Enter a vehicle label between 1 and 100 characters.
-                            } @else if (fieldErrors()['label']) {
-                                {{ fieldErrors()['label'] }}
-                            }
+                    <div class="vehicle-dialog-body">
+                        <div class="field">
+                            <label for="vehicle-label">{{ i18n.translate('Vehicle label') }} <span aria-hidden="true">*</span></label>
+                            <input id="vehicle-label" formControlName="label" [placeholder]="i18n.translate('e.g. My Honda Civic')"
+                                   maxlength="100" required autofocus aria-describedby="label-help label-error"
+                                   [attr.aria-invalid]="(attempted() && form.controls.label.invalid) || !!fieldErrors()['label']" />
+                            <small id="label-help">{{ i18n.translate('Choose a name you can easily recognize (up to 100 characters).') }}</small>
+                            <div id="label-error" class="field-error" aria-live="polite">
+                                @if (attempted() && form.controls.label.invalid) {
+                                    {{ i18n.translate('Enter a vehicle label between 1 and 100 characters.') }}
+                                } @else if (fieldErrors()['label']) {
+                                    {{ i18n.translateValidation(fieldErrors()['label'], 'Check the vehicle information and try again.') }}
+                                }
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="field">
-                        <label for="vehicle-type">Vehicle type <span aria-hidden="true">*</span></label>
-                        <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
-                                [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
-                            <option value="">Select a vehicle type</option>
-                            @for (type of types; track type.value) {
-                                <option [value]="type.value">{{ type.label }}</option>
-                            }
-                        </select>
-                        <div id="type-error" class="field-error" aria-live="polite">
-                            @if (attempted() && form.controls.vehicleType.invalid) {
-                                Vehicle type is required.
-                            } @else if (fieldErrors()['vehicleType']) {
-                                {{ fieldErrors()['vehicleType'] }}
-                            }
+                        <div class="field">
+                            <label for="vehicle-type">{{ i18n.translate('Vehicle type') }} <span aria-hidden="true">*</span></label>
+                            <select id="vehicle-type" formControlName="vehicleType" required aria-describedby="type-error"
+                                    [attr.aria-invalid]="(attempted() && form.controls.vehicleType.invalid) || !!fieldErrors()['vehicleType']">
+                                <option value="">{{ i18n.translate('Select a vehicle type') }}</option>
+                                @for (type of types; track type.value) {
+                                    <option [value]="type.value">{{ i18n.translate(type.label) }}</option>
+                                }
+                            </select>
+                            <div id="type-error" class="field-error" aria-live="polite">
+                                @if (attempted() && form.controls.vehicleType.invalid) {
+                                    {{ i18n.translate('Vehicle type is required.') }}
+                                } @else if (fieldErrors()['vehicleType']) {
+                                    {{ i18n.translateValidation(fieldErrors()['vehicleType'], 'Check the vehicle information and try again.') }}
+                                }
+                            </div>
                         </div>
-                    </div>
 
-                    @if (saveError()) {
-                        <p class="error" role="alert">{{ fieldErrors()['request'] || saveError() }}</p>
-                    }
+                        @if (saveError()) {
+                            <p class="error" role="alert">{{ i18n.translateValidation(fieldErrors()['request'] || saveError(), 'Check the vehicle information and try again.') }}</p>
+                        }
+                    </div>
                     <div class="actions">
-                        <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">Cancel</button>
+                        <button type="button" class="secondary" (click)="cancel()" [disabled]="saving()">{{ i18n.translate('Cancel') }}</button>
                         <button type="submit" class="primary" [disabled]="saving() || loading()">
-                            {{ saving() ? 'Saving…' : 'Save vehicle' }}
+                            {{ i18n.translate(saving() ? 'Saving…' : 'Save vehicle') }}
                         </button>
                     </div>
                 </form>
@@ -129,27 +133,27 @@
 
         @if (!profileMissing()) {
             <section aria-labelledby="saved-heading" class="saved-section">
-                <h2 id="saved-heading">Saved vehicles</h2>
+                <h2 id="saved-heading">{{ i18n.translate('Saved vehicles') }}</h2>
 
                 @if (loading()) {
-                    <p role="status">Loading your vehicles…</p>
+                    <p role="status">{{ i18n.translate('Loading your vehicles…') }}</p>
                 }
 
                 @if (listError()) {
                     <div class="panel">
-                        <p class="error" role="alert">{{ listError() }}</p>
+                        <p class="error" role="alert">{{ i18n.translate(listError()) }}</p>
                         <button type="button" class="secondary" (click)="loadVehicles()" [disabled]="saving()">
-                            Retry
+                            {{ i18n.translate('Retry') }}
                         </button>
                     </div>
                 }
 
                 @if (!loading() && !listError() && vehicles().length === 0) {
-                    <p class="empty-message">No vehicles associated with your account.</p>
+                    <p class="empty-message">{{ i18n.translate('No vehicles associated with your account.') }}</p>
                 }
 
                 @if (vehicles().length > 0) {
-                    <ul class="vehicle-grid" aria-label="Your saved vehicles">
+                    <ul class="vehicle-grid" [attr.aria-label]="i18n.translate('Your saved vehicles')">
                         @for (vehicle of vehicles(); track vehicle.vehicleId) {
                             <li class="panel vehicle-card">
                                 <svg class="vehicle-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -159,7 +163,7 @@
                                 </svg>
                                 <div>
                                     <h3>{{ vehicle.label }}</h3>
-                                    <p>{{ typeLabel(vehicle.vehicleType) }}</p>
+                                    <p>{{ i18n.translate(typeLabel(vehicle.vehicleType)) }}</p>
                                 </div>
                             </li>
                         }

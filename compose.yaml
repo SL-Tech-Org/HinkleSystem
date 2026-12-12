@@ -1,4 +1,18 @@
 services:
+  translator:
+    image: libretranslate/libretranslate:v1.9.6
+    environment:
+      LT_LOAD_ONLY: en,fr
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - translation-models:/home/libretranslate/.local/share/argos-translate
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/languages')"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
   db:
     image: postgres:17
     environment:
@@ -16,3 +30,4 @@ services:
       retries: 10
 volumes:
   hinkle-data:
+  translation-models:

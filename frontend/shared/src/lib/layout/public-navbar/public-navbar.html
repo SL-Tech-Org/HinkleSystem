@@ -1,7 +1,7 @@
 <header class="public-navbar">
 
     <!-- Mobile navigation -->
-    <button type="button" class="menu-toggle" aria-label="Toggle navigation" aria-controls="public-navigation"
+    <button type="button" class="menu-toggle" [attr.aria-label]="text().toggleNavigation" aria-controls="public-navigation"
         [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
         ☰
     </button>
@@ -18,9 +18,9 @@
     }
 
     <!-- Public navigation -->
-    <nav id="public-navigation" class="navigation" [class.open]="menuOpen()" aria-label="Main navigation">
+    <nav id="public-navigation" class="navigation" [class.open]="menuOpen()" [attr.aria-label]="text().mainNavigation">
 
-        @for (item of navigation; track item.path) {
+        @for (item of navigation(); track item.path) {
 
         @if (publicHomeUrl && item.path === '/') {
 
@@ -42,6 +42,7 @@
     </nav>
 
     <div class="header-actions">
+        <lib-language-switch />
 
         <!-- Authentication actions -->
         @if (isAuthReady()) {
@@ -50,7 +51,7 @@
 
         <div class="account-container">
 
-            <button type="button" class="account-button" aria-label="Account options"
+            <button type="button" class="account-button" [attr.aria-label]="text().accountOptions"
                 [attr.aria-expanded]="accountOpen()" (click)="toggleAccount()">
 
                 <span class="avatar">
@@ -58,7 +59,7 @@
                 </span>
 
                 <span class="account-label">
-                    My account
+                    {{ text().account }}
                 </span>
 
             </button>
@@ -68,12 +69,12 @@
             <div class="account-dropdown">
 
                 @if (canShowVehicles()) {
-                    <a class="account-link" routerLink="/customer-portal/vehicles" (click)="closeAccount()">My vehicles</a>
+                    <a class="account-link" routerLink="/customer-portal/vehicles" (click)="closeAccount()">{{ text().vehicles }}</a>
                 }
 
                 <button type="button" class="logout-button" (click)="logout()">
 
-                    Sign out
+                    {{ text().signOut }}
 
                 </button>
 
@@ -94,13 +95,13 @@
         <div class="auth-actions">
 
             <a routerLink="/login" class="login-button">
-                Sign in
+                {{ text().signIn }}
             </a>
 
             @if (hasRoute('/register') && !publicHomeUrl) {
 
             <a routerLink="/register" class="register-button">
-                Sign up
+                {{ text().signUp }}
             </a>
 
             }

@@ -1,4 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { LanguageService } from 'shared';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
@@ -7,4 +9,10 @@ import { RouterOutlet } from '@angular/router';
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
-export class App {}
+export class App {
+  constructor() {
+    const title = inject(Title);
+    const language = inject(LanguageService);
+    effect(() => title.setTitle(language.text().staffTitle));
+  }
+}

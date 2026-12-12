@@ -14,6 +14,10 @@ import java.util.Set;
 @Getter
 @Setter
 public class ServiceUpdateRequestModel {
+    @Valid
+    private EnglishContent englishOverrides;
+    private boolean autoTranslate;
+
     @NotBlank(message = "Service summary is required")
     @Size(max = 255)
     private String summary;

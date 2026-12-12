@@ -11,13 +11,16 @@ import java.util.List;
 @Component
 public class ServiceResponseMapper {
     public ServiceSummaryResponseModel toSummary(Service service) {
-        return new ServiceSummaryResponseModel(
+        var response = new ServiceSummaryResponseModel(
                 service.getId(),
                 service.getName(),
                 service.getSummary(),
                 service.getMinDuration(),
                 service.getMaxDuration(),
                 imageUrl(service));
+        response.setEnglish(service.getEnglish());
+        response.setEnglishOverrides(service.getEnglishOverrides());
+        return response;
     }
 
     public ServiceDetailsResponseModel toDetails(Service service) {
@@ -34,9 +37,11 @@ public class ServiceResponseMapper {
                                                 p.getMethodType(),
                                                 p.getPricingType(),
                                                 p.getAmount(),
-                                                p.getCurrency()))
+                                                p.getCurrency(),
+                                                p.getEnglishPricingLabel(),
+                                                p.getEnglishPricingOverride()))
                         .toList();
-        return new ServiceDetailsResponseModel(
+        var response = new ServiceDetailsResponseModel(
                 service.getId(),
                 service.getName(),
                 service.getSummary(),
@@ -47,6 +52,9 @@ public class ServiceResponseMapper {
                 service.isActive(),
                 prices,
                 imageUrl(service));
+        response.setEnglish(service.getEnglish());
+        response.setEnglishOverrides(service.getEnglishOverrides());
+        return response;
     }
 
     private String imageUrl(Service service) {
