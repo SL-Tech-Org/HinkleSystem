@@ -48,75 +48,9 @@ interface AppointmentDetails {
     vehicle: { label: string; type: string } | null;
 }
 
-const copy = {
-    en: {
-        title: 'Work Schedule',
-        today: 'Today',
-        previous: 'Previous period',
-        next: 'Next period',
-        refresh: 'Refresh',
-        staff: 'Staff',
-        allStaff: 'All staff',
-        me: 'Me',
-        loading: 'Loading schedule…',
-        loadFailed: 'Could not load the schedule. Try refreshing.',
-        conflict: 'Scheduling conflict. One or more bookings exceed staff capacity.',
-        noShifts: 'No shifts recorded',
-        noAppointments: 'No appointments',
-        shifts: 'Working hours',
-        details: 'Appointment details',
-        loadingDetails: 'Loading appointment details…',
-        detailsFailed: 'Could not retrieve the appointment details.',
-        close: 'Close',
-        service: 'Service',
-        missingService: 'Service unavailable',
-        status: 'Status',
-        when: 'Date and time',
-        customer: 'Customer',
-        email: 'Email',
-        phone: 'Phone',
-        vehicle: 'Vehicle',
-        missing: 'Unavailable',
-        views: { DAY: 'Day', WEEK: 'Week', MONTH: 'Month' },
-        statuses: { PENDING: 'Pending', CONFIRMED: 'Confirmed', CANCELLED: 'Cancelled' }
-    },
-    fr: {
-        title: 'Horaire de travail',
-        today: 'Aujourd’hui',
-        previous: 'Période précédente',
-        next: 'Période suivante',
-        refresh: 'Actualiser',
-        staff: 'Personnel',
-        allStaff: 'Tout le personnel',
-        me: 'Moi',
-        loading: 'Chargement de l’horaire…',
-        loadFailed: 'Impossible de charger l’horaire. Essayez de l’actualiser.',
-        conflict: 'Conflit d’horaire. Des réservations dépassent la capacité du personnel.',
-        noShifts: 'Aucun quart enregistré',
-        noAppointments: 'Aucun rendez-vous',
-        shifts: 'Heures de travail',
-        details: 'Détails du rendez-vous',
-        loadingDetails: 'Chargement des détails du rendez-vous…',
-        detailsFailed: 'Impossible de récupérer les détails du rendez-vous.',
-        close: 'Fermer',
-        service: 'Service',
-        missingService: 'Service indisponible',
-        status: 'État',
-        when: 'Date et heure',
-        customer: 'Client',
-        email: 'Courriel',
-        phone: 'Téléphone',
-        vehicle: 'Véhicule',
-        missing: 'Indisponible',
-        views: { DAY: 'Jour', WEEK: 'Semaine', MONTH: 'Mois' },
-        statuses: { PENDING: 'En attente', CONFIRMED: 'Confirmé', CANCELLED: 'Annulé' }
-    }
-};
-
 const hourHeight = 80;
 
-// Use UTC for calendar arithmetic so the browser keeps the date and clock
-// fields returned by the backend, regardless of the browser's time zone.
+// Keep the date and clock fields returned by the backend during calendar arithmetic.
 function calendarDate(value: string): Date {
     return new Date(value.length === 10 ? `${value}T00:00:00Z` : `${value}Z`);
 }
@@ -176,7 +110,7 @@ export class WorkSchedule {
     private activeAppointmentId?: number;
     private openingButton?: HTMLButtonElement;
 
-    readonly text = computed(() => copy[this.i18n.language()]);
+    readonly text = computed(() => this.i18n.text().schedule);
     readonly views: View[] = ['DAY', 'WEEK', 'MONTH'];
     readonly statuses: Status[] = ['PENDING', 'CONFIRMED', 'CANCELLED'];
     readonly view = signal<View>('WEEK');
@@ -260,7 +194,9 @@ export class WorkSchedule {
                 next: schedule => {
                     this.requestedDate = schedule.selected;
                     this.schedule.set(schedule);
-                    if (this.staff() && !this.staffIds().includes(this.staff())) this.staff.set('');
+                    if (this.staff() && !this.staffIds().includes(this.staff())) {
+                        this.staff.set('');
+                    }
                     this.loading.set(false);
                 },
                 error: () => {
@@ -313,6 +249,10 @@ export class WorkSchedule {
         return this.i18n.language() === 'en'
             ? service.englishName || service.name
             : service.name;
+    }
+
+    statusLabel(appointment: Appointment): string {
+        return this.text().statuses[appointment.status];
     }
 
     dateLabel(value: string, options: Intl.DateTimeFormatOptions): string {

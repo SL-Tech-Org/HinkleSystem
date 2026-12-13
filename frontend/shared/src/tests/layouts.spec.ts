@@ -56,7 +56,11 @@ describe('public and portal layouts', () => {
         expect(Boolean(footer.nativeElement.querySelector('.footer-contact'))).toBe(!staff);
         nav.componentInstance.toggleMenu();
         nav.detectChanges();
-        expect(nav.nativeElement.textContent).toContain('Home');
+        const homeLink = Array.from(
+            (nav.nativeElement as HTMLElement).querySelectorAll('.navigation a')
+        ).find(link => link.textContent?.trim() === 'Home');
+
+        expect(Boolean(homeLink)).toBe(!staff);
         expect(nav.nativeElement.querySelector('.language-selector')).not.toBeNull();
         if (staff) {
             nav.componentInstance.closeMenu();
@@ -153,21 +157,22 @@ describe('public and portal layouts', () => {
         ] as const) {
             role.set({ role: value });
             fixture.detectChanges();
-            expect(portal.navigationItems()).toEqual(
-                value === Role.OWNER
-                    ? [
-                          { label: 'Dashboard', path },
-                          { label: 'Services', path: '/owner-portal/services' }
-                      ]
-                    : [{ label: 'Dashboard', path }]
-            );
+            expect(portal.navigationItems()).toEqual([
+                { label: 'Dashboard', path },
+                { label: 'Work Schedule', path: `${path}/schedule` },
+                ...(value === Role.OWNER
+                    ? [{ label: 'Services', path: '/owner-portal/services' }]
+                    : [])
+            ]);
             expect(fixture.nativeElement.querySelector('.portal-title')).toBeNull();
             expect(fixture.nativeElement.querySelector('.brand').getAttribute('href')).toBe(path);
             const links = Array.from(
                 (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar nav a'),
                 (link) => link.textContent?.trim()
             );
-            expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services'] : ['Dashboard']);
+            expect(links).toEqual(value === Role.OWNER
+                ? ['Dashboard', 'Work Schedule', 'Services']
+                : ['Dashboard', 'Work Schedule']);
         }
         fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();

@@ -135,7 +135,7 @@
 <ng-template #appointmentText let-appointment>
     <strong>{{ serviceName(appointment) }}</strong>
     <span>{{ timeRange(appointment) }}</span>
-    <span>{{ text().statuses[appointment.status] }} · {{ staffName(appointment.employeeId) }}</span>
+    <span>{{ statusLabel(appointment) }} · {{ staffName(appointment.employeeId) }}</span>
 </ng-template>
 
 <dialog #appointmentDialog aria-labelledby="appointment-title" (close)="closeDetails()">
@@ -153,7 +153,7 @@
             <dd>{{ serviceName(current.appointment) }}</dd>
 
             <dt>{{ text().status }}</dt>
-            <dd>{{ text().statuses[current.appointment.status] }}</dd>
+            <dd>{{ statusLabel(current.appointment) }}</dd>
 
             <dt>{{ text().staff }}</dt>
             <dd>{{ staffName(current.appointment.employeeId) }}</dd>
