@@ -157,7 +157,8 @@ describe('public and portal layouts', () => {
                 value === Role.OWNER
                     ? [
                           { label: 'Dashboard', path },
-                          { label: 'Services', path: '/owner-portal/services' }
+                          { label: 'Services', path: '/owner-portal/services' },
+                          { label: 'Employees', path: '/owner-portal/employees' },
                       ]
                     : [{ label: 'Dashboard', path }]
             );
