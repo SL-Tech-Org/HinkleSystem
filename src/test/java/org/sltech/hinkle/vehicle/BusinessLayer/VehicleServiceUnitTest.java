@@ -61,12 +61,39 @@ class VehicleServiceUnitTest {
 
     @Test
     void retrievesOnlyAuthenticatedCustomerVehicles() {
-        when(vehicles.findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(customer.getCustomerId()))
+        when(vehicles.findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(customer.getCustomerId()))
                 .thenReturn(List.of(new Vehicle(customer, "Family SUV", VehicleType.SUV)));
         var list = service.getMyVehicles();
         assertEquals(1, list.size());
         assertEquals("Family SUV", list.getFirst().label());
-        verify(vehicles).findAllByCustomer_CustomerIdOrderByLabelAscVehicleIdAsc(customer.getCustomerId());
+        verify(vehicles).findAllByCustomer_CustomerIdAndActiveTrueOrderByLabelAscVehicleIdAsc(customer.getCustomerId());
+    }
+
+    @Test
+    void editsOwnedVehicleAndRemovesItWithoutDeletingItsRecord() {
+        UUID id = UUID.randomUUID();
+        Vehicle vehicle = new Vehicle(customer, "Civic", VehicleType.CAR);
+        when(vehicles.findByVehicleIdAndCustomer_CustomerIdAndActiveTrue(id, customer.getCustomerId()))
+                .thenReturn(Optional.of(vehicle));
+        when(vehicles.saveAndFlush(vehicle)).thenReturn(vehicle);
+
+        var updated = service.updateVehicle(id, new VehicleRequestDTO("  Family SUV  ", "SUV"));
+        assertEquals("Family SUV", updated.label());
+        assertEquals(VehicleType.SUV, vehicle.getVehicleType());
+        service.removeVehicle(id);
+        assertFalse(vehicle.isActive());
+        verify(vehicles, times(2)).saveAndFlush(vehicle);
+        verify(vehicles, never()).delete(any());
+    }
+
+    @Test
+    void otherCustomersAndInactiveVehiclesCannotBeEditedOrRemoved() {
+        UUID id = UUID.randomUUID();
+        assertEquals(404, assertThrows(ResponseStatusException.class,
+                () -> service.updateVehicle(id, new VehicleRequestDTO("Changed", "CAR"))).getStatusCode().value());
+        assertEquals(404, assertThrows(ResponseStatusException.class,
+                () -> service.removeVehicle(id)).getStatusCode().value());
+        verify(vehicles, never()).saveAndFlush(any());
     }
 
     @Test

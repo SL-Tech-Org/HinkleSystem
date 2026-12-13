@@ -31,6 +31,12 @@ public class AppointmentBooking {
     @Column(name = "vehicle_id")
     private UUID vehicleId;
 
+    @Column(name = "vehicle_label", length = 100)
+    private String vehicleLabel;
+
+    @Column(name = "vehicle_type", length = 20)
+    private String vehicleType;
+
     @Column(name = "starts_at", nullable = false)
     private LocalDateTime startsAt;
 
@@ -45,10 +51,18 @@ public class AppointmentBooking {
 
     public AppointmentBooking(UUID serviceId, String employeeId, UUID customerId,
                               UUID vehicleId, LocalDateTime startsAt, LocalDateTime endsAt) {
+        this(serviceId, employeeId, customerId, vehicleId, null, null, startsAt, endsAt);
+    }
+
+    public AppointmentBooking(UUID serviceId, String employeeId, UUID customerId,
+                              UUID vehicleId, String vehicleLabel, String vehicleType,
+                              LocalDateTime startsAt, LocalDateTime endsAt) {
         this.serviceId = serviceId;
         this.employeeId = employeeId;
         this.customerId = customerId;
         this.vehicleId = vehicleId;
+        this.vehicleLabel = vehicleLabel;
+        this.vehicleType = vehicleType;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
     }
@@ -57,6 +71,8 @@ public class AppointmentBooking {
     public UUID getServiceId() { return serviceId; }
     public UUID getCustomerId() { return customerId; }
     public UUID getVehicleId() { return vehicleId; }
+    public String getVehicleLabel() { return vehicleLabel; }
+    public String getVehicleType() { return vehicleType; }
     public String getEmployeeId() { return employeeId; }
     public LocalDateTime getStartsAt() { return startsAt; }
     public LocalDateTime getEndsAt() { return endsAt; }

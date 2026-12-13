@@ -45,4 +45,17 @@ describe('VehicleService', () => {
         req.flush(saved, { status: 201, statusText: 'Created' });
         expect(actual).toEqual(saved);
     });
+
+    it('updates and removes a vehicle by its id', () => {
+        service.updateVehicle(saved.vehicleId, { label: 'SUV', vehicleType: 'SUV' }).subscribe();
+        const update = http.expectOne(`${url}/${saved.vehicleId}`);
+        expect(update.request.method).toBe('PUT');
+        expect(update.request.body).toEqual({ label: 'SUV', vehicleType: 'SUV' });
+        update.flush({ ...saved, label: 'SUV', vehicleType: 'SUV' });
+
+        service.removeVehicle(saved.vehicleId).subscribe();
+        const remove = http.expectOne(`${url}/${saved.vehicleId}`);
+        expect(remove.request.method).toBe('DELETE');
+        remove.flush(null, { status: 204, statusText: 'No Content' });
+    });
 });

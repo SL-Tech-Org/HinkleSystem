@@ -327,6 +327,11 @@ select:focus-visible {
     min-width: 0;
 }
 
+.vehicle-details { flex: 1; }
+.vehicle-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.vehicle-actions button { min-height: 40px; padding: 8px 12px; }
+.vehicle-actions .remove-button { border-color: #9b1c1c; color: #9b1c1c; }
+
 .vehicle-icon {
     width: 62px;
     height: 62px;
