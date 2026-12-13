@@ -1,6 +1,7 @@
 package org.sltech.hinkle.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -204,6 +205,69 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", anotherVehicleId);
             jdbc.update("DELETE FROM customer WHERE customer_id = ?", anotherCustomerId);
         }
+    }
+
+    @Test
+    void customersCanRetrieveOnlyTheirOwnSavedAppointments() throws Exception {
+        UUID secondCustomerId = UUID.randomUUID();
+        UUID secondVehicleId = UUID.randomUUID();
+        String secondFirebaseUid = "availability-test-second-customer";
+        String firstVehicleLabel = "customer-one-" + UUID.randomUUID();
+        String secondVehicleLabel = "customer-two-" + UUID.randomUUID();
+
+        FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.getUid()).thenReturn(secondFirebaseUid);
+        when(secondToken.getClaims()).thenReturn(Map.of("role", Role.CUSTOMER.name()));
+        when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER")).thenReturn(secondToken);
+
+        jdbc.update(
+                "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Other', 'Customer', 'CUSTOMER')",
+                secondCustomerId,
+                secondFirebaseUid);
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, ?, 'CAR', TRUE)",
+                secondVehicleId,
+                secondCustomerId,
+                secondVehicleLabel);
+
+        LocalDateTime firstStartsAt = appointmentDate.atTime(businessOpensAt);
+        LocalDateTime secondStartsAt = firstStartsAt.plusDays(1);
+        insertCustomerAppointment(customerId, vehicleId, firstVehicleLabel, firstStartsAt);
+        insertCustomerAppointment(secondCustomerId, secondVehicleId, secondVehicleLabel, secondStartsAt);
+
+        try {
+            HttpResponse<String> firstResponse = send("/api/appointments", "CUSTOMER");
+            HttpResponse<String> secondResponse = send("/api/appointments", "SECOND_CUSTOMER");
+
+            assertEquals(200, firstResponse.statusCode());
+            assertEquals(200, secondResponse.statusCode());
+            assertTrue(firstResponse.body().contains(firstVehicleLabel));
+            assertFalse(firstResponse.body().contains(secondVehicleLabel));
+            assertTrue(secondResponse.body().contains(secondVehicleLabel));
+            assertFalse(secondResponse.body().contains(firstVehicleLabel));
+        } finally {
+            jdbc.update("DELETE FROM appointment_bookings WHERE customer_id IN (?, ?)", customerId, secondCustomerId);
+            jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", secondVehicleId);
+            jdbc.update("DELETE FROM customer WHERE customer_id = ?", secondCustomerId);
+        }
+    }
+
+    private void insertCustomerAppointment(
+            UUID appointmentCustomerId, UUID appointmentVehicleId, String vehicleLabel,
+            LocalDateTime startsAt) {
+        jdbc.update(
+                """
+                INSERT INTO appointment_bookings
+                    (service_id, employee_id, customer_id, vehicle_id, vehicle_label, vehicle_type, starts_at, ends_at, status)
+                VALUES (?, ?, ?, ?, ?, 'CAR', ?, ?, 'CONFIRMED')
+                """,
+                serviceId,
+                employeeId,
+                appointmentCustomerId,
+                appointmentVehicleId,
+                vehicleLabel,
+                startsAt,
+                startsAt.plusMinutes(30));
     }
 
     private HttpResponse<String> send(String path, String roleToken) throws Exception {

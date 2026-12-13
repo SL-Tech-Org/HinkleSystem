@@ -174,6 +174,20 @@ jobs:
           cat backend.log
           exit 1
 
+      - name: Seed appointment capacity for E2E
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$POSTGRES_CONTAINER_ID" psql -v ON_ERROR_STOP=1 -U hinkle -d hinkle_test -c "
+            INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
+            SELECT 'e2e-technician', service_id, 1, TRUE
+            FROM offered_services
+            WHERE service_id = 'a1000000-0000-4000-8000-000000000001'
+              AND active = TRUE
+            ON CONFLICT (employee_id, service_id) DO UPDATE
+              SET capacity = EXCLUDED.capacity, active = EXCLUDED.active;
+          "
+
       - name: Install frontend dependencies
         run: npm ci
         working-directory: frontend
