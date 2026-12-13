@@ -41,7 +41,7 @@ test('Owner RBAC journey', async ({ page, isMobile }) => {
         await page.locator('.portal-header .menu-toggle').click();
     }
     const sidebar = page.getByRole('navigation', { name: 'Portal navigation' });
-    await expect(sidebar.getByRole('link')).toHaveCount(2);
+   await expect(sidebar.getByRole('link')).toHaveCount(3);
     await expect(sidebar.getByRole('link', { name: 'Services', exact: true })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'Employees', exact: true })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
