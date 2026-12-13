@@ -137,4 +137,27 @@ export const fr = {
     notApplicable: "Sans objet",
     startingAt: "À partir de",
     perUnit: "par unité",
+
+    // Add inside `fr` in fr.ts
+    employees: 'Employés',
+    employeeTitle: 'Gestion des employés',
+    employeeSubtitle: 'Consultez les coordonnées et les comptes de vos employés.',
+    addEmployee: 'Ajouter un employé',
+    employeeDialogTitle: 'Ajouter un employé',
+    employeeDialogDescription: 'Entrez les renseignements de connexion et les coordonnées de l’employé.',
+    employeePasswordHint: 'Ce mot de passe initial permettra à l’employé de se connecter.',
+    employeePasswordInvalid: 'Le mot de passe doit contenir au moins 8 caractères.',
+    employeeSaving: 'Enregistrement…',
+    saveEmployee: 'Enregistrer l’employé',
+    cancel: 'Annuler',
+    closeDialog: 'Fermer la fenêtre',
+    employeesLoading: 'Chargement des employés…',
+    employeesEmptyTitle: 'Aucun employé pour le moment',
+    employeesEmptyDescription: 'Ajoutez un employé pour créer son compte et l’afficher ici.',
+    employeeActive: 'Actif',
+    employeeLoadError: 'Impossible de charger les employés. Veuillez réessayer.',
+    employeeCreated: 'Le compte employé a été créé.',
+    employeeEmailExists: 'Un compte existe déjà avec cette adresse courriel.',
+    employeeCreateError: 'Impossible de créer le compte employé. Vérifiez les renseignements et réessayez.',
+
 };
