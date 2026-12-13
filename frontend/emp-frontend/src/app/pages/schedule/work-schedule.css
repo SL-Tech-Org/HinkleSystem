@@ -1,0 +1,253 @@
+:host {
+    display: block;
+    color: #002147;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.9rem, 4vw, 2.5rem);
+}
+
+h2 {
+    margin: 1.1rem 0 .5rem;
+}
+
+.toolbar,
+.view-buttons,
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.toolbar label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.toolbar button,
+select {
+    min-height: 2.75rem;
+    padding: .5rem .75rem;
+    border: 1px solid #c9d5e5;
+    border-radius: .5rem;
+    background: white;
+    color: inherit;
+    font: inherit;
+}
+
+select {
+    max-width: min(14rem, 58vw);
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: default;
+    opacity: .55;
+}
+
+button[aria-pressed="true"] {
+    border-color: #002147;
+    background: #002147;
+    color: white;
+}
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid #2458d0;
+    outline-offset: 2px;
+}
+
+.legend {
+    gap: .5rem 1rem;
+    padding: 0;
+    list-style: none;
+    font-size: .875rem;
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.legend span {
+    width: .85rem;
+    height: .85rem;
+    border: 1px solid #c9d5e5;
+    border-radius: .2rem;
+    background: var(--status-bg);
+}
+
+[data-status="PENDING"] { --status-bg: #fff2ce; }
+[data-status="CONFIRMED"] { --status-bg: #e2eefc; }
+[data-status="CANCELLED"] { --status-bg: #eceef2; }
+
+.alert {
+    padding: .75rem;
+    border: 1px solid #edb2aa;
+    border-radius: .5rem;
+    background: #fff0ee;
+    color: #85271e;
+}
+
+.calendar-scroll {
+    overflow-x: auto;
+    border: 1px solid #dbe3ee;
+    border-radius: .75rem;
+}
+
+.calendar {
+    display: grid;
+    grid-template-columns: 4.25rem repeat(var(--days), minmax(0, 1fr));
+    background: white;
+}
+
+.calendar.week {
+    min-width: 64rem;
+}
+
+.calendar.month {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-width: 56rem;
+}
+
+.calendar-day {
+    min-width: 0;
+    border-inline-start: 1px solid #dbe3ee;
+}
+
+.day-heading {
+    box-sizing: border-box;
+    height: 2.75rem;
+    margin: 0;
+    padding: .7rem;
+    border-bottom: 1px solid #dbe3ee;
+    background: #f1f5fb;
+    font-size: .9rem;
+}
+
+.day-heading[aria-current="date"] {
+    background: #dceaff;
+}
+
+.hours,
+.timeline {
+    position: relative;
+}
+
+.hours span {
+    position: absolute;
+    inset-inline: .35rem;
+    font-size: .75rem;
+    color: #52627a;
+}
+
+.timeline {
+    background: repeating-linear-gradient(
+            to bottom, #dbe3ee 0 1px, #f7f9fc 1px 80px
+    );
+}
+
+.shift {
+    position: absolute;
+    inset-inline: 0;
+    background: rgb(181 216 224 / 32%);
+    pointer-events: none;
+}
+
+.timeline .event-slot {
+    position: absolute;
+    box-sizing: border-box;
+    padding: 1px;
+}
+
+.appointment {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    overflow: hidden;
+    padding: .18rem .35rem;
+    border: 1px solid #c9d5e5;
+    border-radius: .4rem;
+    background: var(--status-bg);
+    color: inherit;
+    text-align: start;
+    font: inherit;
+    font-size: .75rem;
+}
+
+.timeline .appointment {
+    height: 100%;
+}
+
+.appointment strong,
+.appointment span {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.appointment:focus-visible {
+    outline-offset: -2px;
+}
+
+.appointment.conflict {
+    border-color: #b5362c;
+    box-shadow: inset 3px 0 #b5362c;
+}
+
+.month .calendar-day {
+    min-height: 7rem;
+    border-bottom: 1px solid #dbe3ee;
+}
+
+.month .day-events {
+    display: grid;
+    gap: .25rem;
+    padding: .35rem;
+}
+
+.day-note,
+.shift-list {
+    position: relative;
+    margin: 0;
+    padding: .45rem;
+    overflow-wrap: anywhere;
+    color: #52627a;
+    font-size: .8rem;
+}
+
+dialog {
+    box-sizing: border-box;
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem;
+    border: 1px solid #c9d5e5;
+    border-radius: .75rem;
+    color: #002147;
+}
+
+dialog::backdrop {
+    background: rgb(0 20 45 / 55%);
+}
+
+dialog h2 {
+    margin-top: 0;
+}
+
+dialog dt {
+    margin-top: .65rem;
+    font-weight: 700;
+}
+
+dialog dd {
+    margin: .15rem 0 0;
+    overflow-wrap: anywhere;
+}

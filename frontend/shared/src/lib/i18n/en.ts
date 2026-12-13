@@ -8,7 +8,7 @@ export const en: typeof fr = {
     about: "About",
     contact: "Contact",
     welcomeBack: "Welcome back!",
-    dashboard: "Dashboard",
+    dashboard: "Work Schedule",
     toggleNavigation: "Toggle navigation",
     mainNavigation: "Main navigation",
     portalNavigation: "Portal navigation",

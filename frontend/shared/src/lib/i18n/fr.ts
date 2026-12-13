@@ -6,7 +6,7 @@ export const fr = {
     about: "À propos",
     contact: "Contact",
     welcomeBack: "Bon retour!",
-    dashboard: "Tableau de bord",
+    dashboard: "Horaire de travail",
     toggleNavigation: "Afficher ou masquer le menu",
     mainNavigation: "Navigation principale",
     portalNavigation: "Navigation du portail",

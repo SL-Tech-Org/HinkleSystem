@@ -201,3 +201,19 @@ a:focus-visible {
         padding: 24px 16px;
     }
 }
+
+.portal-header {
+    position: sticky;
+    top: 0;
+    z-index: 101;
+}
+
+@media (min-width: 769px) {
+    .sidebar {
+        position: sticky;
+        top: 104px;
+        align-self: flex-start;
+        height: calc(100dvh - 104px);
+        overflow-y: auto;
+    }
+}

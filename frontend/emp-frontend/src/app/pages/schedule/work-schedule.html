@@ -1,0 +1,196 @@
+<section aria-labelledby="schedule-title">
+    <h1 id="schedule-title">{{ text().title }}</h1>
+
+    <div class="toolbar">
+        <button type="button" (click)="goToToday()">{{ text().today }}</button>
+        <button type="button" [attr.aria-label]="text().previous"
+                [disabled]="!schedule()" (click)="move(-1)">‹</button>
+        <button type="button" [attr.aria-label]="text().next"
+                [disabled]="!schedule()" (click)="move(1)">›</button>
+
+        <div class="view-buttons">
+            @for (option of views; track option) {
+                <button type="button" [attr.aria-pressed]="view() === option"
+                        (click)="changeView(option)">
+                    {{ text().views[option] }}
+                </button>
+            }
+        </div>
+
+        <label>
+            {{ text().staff }}
+            <select #staffFilter [disabled]="!schedule()" (change)="staff.set(staffFilter.value)">
+                <option value="" [selected]="staff() === ''">{{ text().allStaff }}</option>
+                @for (id of staffIds(); track id) {
+                    <option [value]="id" [selected]="staff() === id">{{ staffName(id) }}</option>
+                }
+            </select>
+        </label>
+
+        <button type="button" (click)="load()">{{ text().refresh }}</button>
+    </div>
+
+    @if (loading()) {
+        <p role="status">{{ text().loading }}</p>
+    }
+
+    @if (loadFailed()) {
+        <p class="alert" role="alert">{{ text().loadFailed }}</p>
+    }
+
+    @if (schedule(); as currentSchedule) {
+        <h2>{{ periodLabel(currentSchedule) }}</h2>
+
+        <ul class="legend">
+            @for (status of statuses; track status) {
+                <li><span [attr.data-status]="status"></span>{{ text().statuses[status] }}</li>
+            }
+        </ul>
+
+        @if (hasConflict()) {
+            <p class="alert" role="alert">{{ text().conflict }}</p>
+        }
+
+        <div class="calendar-scroll">
+            <div class="calendar" [class.week]="view() === 'WEEK'"
+                 [class.month]="view() === 'MONTH'" [style.--days]="days().length">
+                @if (view() !== 'MONTH') {
+                    <div class="time-axis" aria-hidden="true">
+                        <div class="day-heading"></div>
+                        <div class="hours" [style.height.px]="timeline().height">
+                            @for (hour of timeline().hours; track hour) {
+                                <span [style.top.px]="minuteHeight(hour - timeline().start)">
+                                    {{ hourLabel(hour) }}
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @for (day of days(); track day.date; let first = $first) {
+                    <section class="calendar-day"
+                             [style.grid-column-start]="view() === 'MONTH' && first ? monthStartColumn() : null">
+                        <h3 class="day-heading"
+                            [attr.aria-current]="day.date === currentSchedule.today ? 'date' : null">
+                            {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
+                        </h3>
+
+                        <div class="day-events" [class.timeline]="view() !== 'MONTH'"
+                             [style.height.px]="view() === 'MONTH' ? null : timeline().height">
+                            @if (view() !== 'MONTH') {
+                                @for (shift of day.shifts; track shift.item.id) {
+                                    <span class="shift" aria-hidden="true"
+                                          [style.top.px]="minuteHeight(shift.start - timeline().start)"
+                                          [style.height.px]="minuteHeight(shift.end - shift.start)">
+                                    </span>
+                                }
+                            }
+
+                            @for (block of day.blocks; track block.item.id) {
+                                <div class="event-slot"
+                                     [style.top.px]="view() === 'MONTH' ? null : minuteHeight(block.start - timeline().start)"
+                                     [style.height.px]="view() === 'MONTH' ? null : minuteHeight(block.end - block.start)"
+                                     [style.left.%]="view() === 'MONTH' ? null : block.lane * 100 / day.laneCount"
+                                     [style.width.%]="view() === 'MONTH' ? null : 100 / day.laneCount">
+                                    @if (canOpenDetails(block.item)) {
+                                        <button #card type="button" class="appointment"
+                                                [class.conflict]="block.item.conflict"
+                                                [attr.data-status]="block.item.status"
+                                                [attr.title]="serviceName(block.item) + ' · ' + timeRange(block.item)"
+                                                (click)="openDetails(block.item, card)">
+                                            <ng-container [ngTemplateOutlet]="appointmentText"
+                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                        </button>
+                                    } @else {
+                                        <div class="appointment" [class.conflict]="block.item.conflict"
+                                             [attr.data-status]="block.item.status"
+                                             [attr.title]="serviceName(block.item) + ' · ' + timeRange(block.item)">
+                                            <ng-container [ngTemplateOutlet]="appointmentText"
+                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                        </div>
+                                    }
+                                </div>
+                            } @empty {
+                                <p class="day-note">{{ text().noAppointments }}</p>
+                            }
+                        </div>
+
+                        <div class="shift-list">
+                            @if (day.shifts.length) {
+                                <strong>{{ text().shifts }}</strong>
+                                @for (shift of day.shifts; track shift.item.id) {
+                                    <div>{{ staffName(shift.item.employeeId) }} · {{ timeRange(shift.item) }}</div>
+                                }
+                            } @else {
+                                {{ text().noShifts }}
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+<ng-template #appointmentText let-appointment>
+    <strong>{{ serviceName(appointment) }}</strong>
+    <span>{{ timeRange(appointment) }}</span>
+    <span>{{ text().statuses[appointment.status] }} · {{ staffName(appointment.employeeId) }}</span>
+</ng-template>
+
+<dialog #appointmentDialog aria-labelledby="appointment-title" (close)="closeDetails()">
+    <h2 id="appointment-title">{{ text().details }}</h2>
+
+    @if (loadingDetails()) {
+        <p role="status">{{ text().loadingDetails }}</p>
+    }
+    @if (detailsFailed()) {
+        <p class="alert" role="alert">{{ text().detailsFailed }}</p>
+    }
+    @if (details(); as current) {
+        <dl>
+            <dt>{{ text().service }}</dt>
+            <dd>{{ serviceName(current.appointment) }}</dd>
+
+            <dt>{{ text().status }}</dt>
+            <dd>{{ text().statuses[current.appointment.status] }}</dd>
+
+            <dt>{{ text().staff }}</dt>
+            <dd>{{ staffName(current.appointment.employeeId) }}</dd>
+
+            <dt>{{ text().when }}</dt>
+            <dd>
+                {{ dateLabel(current.appointment.startsAt, { dateStyle: 'long' }) }} ·
+                {{ timeRange(current.appointment) }}
+            </dd>
+
+            <dt>{{ text().customer }}</dt>
+            <dd>
+                {{ ((current.customer?.firstName ?? '') + ' ' + (current.customer?.lastName ?? '')).trim()
+            || text().missing }}
+            </dd>
+
+            <dt>{{ text().email }}</dt>
+            <dd>{{ current.customer?.email || text().missing }}</dd>
+
+            <dt>{{ text().phone }}</dt>
+            <dd>{{ current.customer?.phoneNumber || text().missing }}</dd>
+
+            <dt>{{ text().vehicle }}</dt>
+            <dd>
+                @if (current.vehicle; as vehicle) {
+                    {{ vehicle.label }} · {{ vehicle.type }}
+                } @else {
+                    {{ text().missing }}
+                }
+            </dd>
+        </dl>
+    }
+
+    <div class="toolbar">
+        <button type="button" [disabled]="loadingDetails()" (click)="refreshDetails()">
+            {{ text().refresh }}
+        </button>
+        <button type="button" autofocus (click)="appointmentDialog.close()">{{ text().close }}</button>
+    </div>
+</dialog>
