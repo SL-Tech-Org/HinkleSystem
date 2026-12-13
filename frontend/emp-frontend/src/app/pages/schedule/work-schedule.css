@@ -375,15 +375,18 @@ select:focus-visible {
         display: none;
     }
 }
+/* Appointment details dialog */
 
 dialog {
     box-sizing: border-box;
-    width: min(32rem, calc(100vw - 2rem));
+    width: min(40rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
-    padding: 1.25rem;
+    padding: 2rem;
     border: 1px solid #c9d5e5;
     border-radius: .75rem;
+    background: #ffffff;
     color: #002147;
+    overflow-y: auto;
 }
 
 dialog::backdrop {
@@ -391,15 +394,94 @@ dialog::backdrop {
 }
 
 dialog h2 {
-    margin-top: 0;
+    margin: 0;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #e0e5ec;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+dialog dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1.25rem 1.5rem;
+    align-items: start;
+    margin: 1.5rem 0;
 }
 
 dialog dt {
-    margin-top: .65rem;
+    margin: 0;
+    color: #002147;
+    font-size: .95rem;
     font-weight: 700;
 }
 
 dialog dd {
-    margin: .15rem 0 0;
+    margin: 0;
+    color: #002147;
+    font-size: .95rem;
+    font-weight: 400;
     overflow-wrap: anywhere;
+}
+
+/* Dialog actions */
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e0e5ec;
+}
+
+.dialog-actions button {
+    min-width: 7rem;
+    padding: .75rem 1.5rem;
+    border: 1px solid #082865;
+    border-radius: 3px;
+    background: #082865;
+    color: #ffffff;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    transition: background .2s ease;
+}
+
+.dialog-actions button:hover {
+    background: #082d71;
+}
+
+.dialog-actions button:focus-visible {
+    outline: 3px solid #527dcd;
+    outline-offset: 4px;
+}
+
+/* Responsive dialog */
+
+@media (max-width: 480px) {
+    dialog {
+        padding: 1.25rem;
+    }
+
+    dialog h2 {
+        font-size: 1.25rem;
+    }
+
+    dialog dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .35rem;
+    }
+
+    dialog dd {
+        margin-bottom: .85rem;
+    }
+
+    .dialog-actions button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dialog-actions button {
+        transition: none;
+    }
 }

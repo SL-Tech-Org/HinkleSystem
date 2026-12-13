@@ -1,8 +1,8 @@
 package org.sltech.hinkle.schedule.PresentationLayer;
 
 import org.springframework.web.bind.annotation.RestController;
-import org.sltech.hinkle.schedule.ScheduleService;
-import org.sltech.hinkle.schedule.View;
+import org.sltech.hinkle.schedule.BusinessLayer.ScheduleService;
+import org.sltech.hinkle.schedule.BusinessLayer.View;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,10 +40,14 @@ public class ScheduleController {
     }
 
     @GetMapping("/appointments/{id}")
-    public AppointmentDetailsResponseModel details(Authentication user, @PathVariable("id") long id) {
-        boolean owner = user.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_OWNER".equals(authority.getAuthority()));
+    public AppointmentDetailsResponseModel details(
+            Authentication user, @PathVariable("id") long id) {
 
-        return scheduleService.details(user.getName(), owner, id);
+        boolean isStaff = user.getAuthorities().stream()
+                .anyMatch(authority ->
+                        "ROLE_OWNER".equals(authority.getAuthority()) ||
+                                "ROLE_EMPLOYEE".equals(authority.getAuthority()));
+
+        return scheduleService.details(user.getName(), isStaff, id);
     }
 }

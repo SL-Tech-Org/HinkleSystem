@@ -15,7 +15,6 @@ export const en: typeof fr = {
         today: "Today",
         previous: "Previous period",
         next: "Next period",
-        refresh: "Refresh",
         staff: "Staff",
         allStaff: "All staff",
         me: "Me",

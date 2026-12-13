@@ -72,7 +72,7 @@
                             @for (block of day.blocks.slice(0, 3); track block.item.id) {
                                 @let appointment = block.item;
                                 @let label = appointmentLabel(appointment);
-                                @if (canOpenDetails(appointment)) {
+                                @if (canOpenDetails()) {
                                     <button #preview type="button" class="month-appointment"
                                             [class.conflict]="appointment.conflict"
                                             [attr.data-status]="appointment.status"
@@ -151,7 +151,7 @@
                                      [style.height.%]="timelinePercent(block.end - block.start)"
                                      [style.left.%]="block.lane * 100 / day.laneCount"
                                      [style.width.%]="100 / day.laneCount">
-                                    @if (canOpenDetails(block.item)) {
+                                    @if (canOpenDetails()) {
                                         <button #card type="button" class="appointment"
                                                 [class.conflict]="block.item.conflict"
                                                 [attr.data-status]="block.item.status"
@@ -191,7 +191,8 @@
     <span class="month-service">{{ serviceName(appointment) }}</span>
 </ng-template>
 
-<dialog #appointmentDialog aria-labelledby="appointment-title" (close)="closeDetails()">
+<dialog #appointmentDialog aria-labelledby="appointment-title"
+        (click)="dismissDetailsOnBackdrop($event)" (close)="closeDetails()">
     <h2 id="appointment-title">{{ text().details }}</h2>
 
     @if (loadingDetails()) {
@@ -240,10 +241,9 @@
         </dl>
     }
 
-    <div class="toolbar">
-        <button type="button" [disabled]="loadingDetails()" (click)="refreshDetails()">
-            {{ text().refresh }}
+    <div class="dialog-actions">
+        <button type="button" autofocus (click)="appointmentDialog.close()">
+            {{ text().close }}
         </button>
-        <button type="button" autofocus (click)="appointmentDialog.close()">{{ text().close }}</button>
     </div>
 </dialog>

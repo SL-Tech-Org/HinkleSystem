@@ -1,0 +1,249 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthorizationService, LanguageService, Role } from 'shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { WorkSchedule } from '../../app/pages/schedule/work-schedule';
+
+const date = '2026-12-18';
+const path = '/api/schedules/employees';
+
+function appointment(id: number, employeeId: string, name: string, start: string, end: string) {
+    return {
+        id, employeeId, service: { name, englishName: null },
+        startsAt: `${date}T${start}:00`, endsAt: `${date}T${end}:00`,
+        status: 'CONFIRMED', conflict: false
+    };
+}
+
+const appointments = [
+    appointment(1, 'employee-uid', 'Exterior Wash', '09:00', '09:20'),
+    appointment(2, 'demo-hicham', 'Wax', '09:00', '09:45'),
+    appointment(3, 'demo-hicham', 'Shampoo', '10:00', '11:30'),
+    appointment(4, 'demo-hicham', 'Window Cleaning', '14:00', '14:30')
+];
+
+describe('Work Schedule', () => {
+    const user = signal({ firebaseUid: 'employee-uid', role: Role.EMPLOYEE });
+    let http: HttpTestingController;
+
+    beforeEach(() => {
+        user.set({ firebaseUid: 'employee-uid', role: Role.EMPLOYEE });
+        TestBed.configureTestingModule({
+            imports: [WorkSchedule],
+            providers: [
+                provideHttpClient(),
+                provideHttpClientTesting(),
+                { provide: AuthorizationService, useValue: { user } }
+            ]
+        });
+        TestBed.inject(LanguageService).setLanguage('en');
+        http = TestBed.inject(HttpTestingController);
+    });
+
+    afterEach(() => http.verify());
+
+    function load(
+        fixture: ComponentFixture<WorkSchedule>, view = 'WEEK',
+        from = '2026-12-14', to = '2026-12-21'
+    ): HTMLElement {
+        http.expectOne(request => request.url === path && request.params.get('view') === view)
+            .flush({ today: date, selected: date, from, to, appointments, shifts: [] });
+        fixture.detectChanges();
+        return fixture.nativeElement as HTMLElement;
+    }
+
+    it('starts on the signed-in employee and preserves an explicit All staff choice', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const staff = page.querySelector<HTMLSelectElement>('select[aria-label="Staff"]')!;
+
+        expect(staff.value).toBe('employee-uid');
+        expect(page.querySelectorAll('.appointment')).toHaveLength(1);
+
+        staff.value = '';
+        staff.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        expect(page.querySelectorAll('.appointment')).toHaveLength(4);
+        expect(page.querySelectorAll('button.appointment')).toHaveLength(1);
+
+        fixture.componentInstance.changeView('DAY');
+        load(fixture, 'DAY', date, '2026-12-19');
+        expect(staff.value).toBe('');
+        expect(page.querySelectorAll('.appointment')).toHaveLength(4);
+    });
+
+    it('falls back to All staff and uses a Friday-only break with a 17:00 closing label', () => {
+        user.set({ firebaseUid: 'unassigned-owner', role: Role.OWNER });
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+
+        expect(page.querySelector('select')?.value).toBe('');
+        const days = page.querySelectorAll('.calendar-day');
+        expect(days[3].querySelectorAll('.closed-hours')).toHaveLength(0);
+        expect(days[4].querySelectorAll('.closed-hours')).toHaveLength(1);
+        expect(page.querySelector('.closing-hour')?.textContent?.trim()).toBe('17:00');
+    });
+
+    it('limits month previews and opens the full date from the overflow button', () => {
+        user.set({ firebaseUid: 'unassigned-owner', role: Role.OWNER });
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+
+        fixture.componentInstance.changeView('MONTH');
+        load(fixture, 'MONTH', '2026-12-01', '2027-01-01');
+        expect(page.querySelectorAll('.month-appointment')).toHaveLength(3);
+        const more = page.querySelector<HTMLButtonElement>('.month-more')!;
+        expect(more.textContent?.trim()).toBe('+1');
+        more.click();
+        load(fixture, 'DAY', date, '2026-12-19');
+        expect(page.querySelectorAll('button.appointment')).toHaveLength(4);
+    });
+
+    function openFirstAppointment(page: HTMLElement): HTMLDialogElement {
+        const dialog = page.querySelector<HTMLDialogElement>('dialog')!;
+
+        // Simulate opening the native dialog in the unit test environment.
+        Object.defineProperty(dialog, 'showModal', {
+            configurable: true,
+            value: () => dialog.setAttribute('open', '')
+        });
+
+        page.querySelector<HTMLButtonElement>('button.appointment')!.click();
+        return dialog;
+    }
+
+    it('closes on a backdrop click and loads fresh details when reopened', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        const detailsRequest = {
+            method: 'GET',
+            url: '/api/schedules/appointments/1'
+        };
+
+        const response = {
+            appointment: appointments[0],
+            customer: {
+                firstName: 'Alex',
+                lastName: 'Demo',
+                email: 'alex@example.invalid',
+                phoneNumber: '514-555-0100'
+            },
+            vehicle: { label: 'Demo sedan', type: 'CAR' }
+        };
+
+        http.expectOne(detailsRequest).flush(response);
+        fixture.detectChanges();
+
+        expect(dialog.open).toBe(true);
+        expect(dialog.textContent).toContain('Alex Demo');
+        expect(dialog.textContent).toContain('Demo sedan');
+        expect(dialog.textContent).toContain('514-555-0100');
+
+        Object.defineProperty(dialog, 'getBoundingClientRect', {
+            configurable: true,
+            value: () => new DOMRect(20, 20, 300, 300)
+        });
+        Object.defineProperty(dialog, 'close', {
+            configurable: true,
+            value: () => {
+                dialog.removeAttribute('open');
+                dialog.dispatchEvent(new Event('close'));
+            }
+        });
+
+        expect(Array.from(dialog.querySelectorAll('button'), button => button.textContent?.trim()))
+            .toEqual(['Close']);
+        dialog.dispatchEvent(new MouseEvent('click', { clientX: 40, clientY: 40 }));
+        expect(dialog.open).toBe(true);
+        dialog.dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }));
+        fixture.detectChanges();
+        expect(dialog.open).toBe(false);
+        expect(dialog.querySelector('dl')).toBeNull();
+        openFirstAppointment(page);
+
+        http.expectOne(detailsRequest).flush({
+            ...response,
+            customer: { ...response.customer, phoneNumber: '514-555-0101' }
+        });
+        fixture.detectChanges();
+
+        expect(dialog.textContent).toContain('514-555-0101');
+        expect(dialog.textContent).not.toContain('514-555-0100');
+    });
+
+    it('shows an error inside the dialog when appointment details cannot be retrieved', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('[role="status"]')?.textContent)
+            .toContain('Loading appointment details');
+
+        http.expectOne({ method: 'GET', url: '/api/schedules/appointments/1' })
+            .flush(null, { status: 404, statusText: 'Not Found' });
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('[role="alert"]')?.textContent)
+            .toContain('Could not retrieve the appointment details.');
+        expect(dialog.querySelector('[role="status"]')).toBeNull();
+        expect(dialog.querySelector('dl')).toBeNull();
+    });
+
+    it('shows an error when the team calendar cannot be loaded', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+
+        http.expectOne(request => request.method === 'GET' && request.url === path)
+            .flush(null, { status: 503, statusText: 'Service Unavailable' });
+        fixture.detectChanges();
+
+        const page = fixture.nativeElement as HTMLElement;
+        expect(page.querySelector('[role="alert"]')?.textContent)
+            .toContain('Could not load the schedule');
+        expect(page.querySelector('.calendar')).toBeNull();
+    });
+
+    it('advances one week and resets the date when Today is clicked', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+
+        page.querySelector<HTMLButtonElement>('button[aria-label="Next period"]')!.click();
+
+        http.expectOne(request =>
+            request.url === path &&
+            request.params.get('view') === 'WEEK' &&
+            request.params.get('date') === '2026-12-25'
+        ).flush({
+            today: date,
+            selected: '2026-12-25',
+            from: '2026-12-21',
+            to: '2026-12-28',
+            appointments: [],
+            shifts: []
+        });
+        fixture.detectChanges();
+
+        const todayButton = Array.from(page.querySelectorAll('button'))
+            .find(button => button.textContent?.trim() === 'Today')!;
+        todayButton.click();
+
+        http.expectOne(request =>
+            request.url === path &&
+            request.params.get('view') === 'WEEK' &&
+            !request.params.has('date')
+        ).flush({
+            today: date,
+            selected: date,
+            from: '2026-12-14',
+            to: '2026-12-21',
+            appointments,
+            shifts: []
+        });
+        fixture.detectChanges();
+
+        expect(page.querySelectorAll('.appointment')).toHaveLength(1);
+    });
+});

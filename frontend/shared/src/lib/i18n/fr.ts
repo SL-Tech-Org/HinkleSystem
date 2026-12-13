@@ -13,7 +13,6 @@ export const fr = {
         today: "Aujourd’hui",
         previous: "Période précédente",
         next: "Période suivante",
-        refresh: "Actualiser",
         staff: "Personnel",
         allStaff: "Tout le personnel",
         me: "Moi",

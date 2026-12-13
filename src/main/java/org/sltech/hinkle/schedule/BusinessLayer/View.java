@@ -1,4 +1,4 @@
-package org.sltech.hinkle.schedule;
+package org.sltech.hinkle.schedule.BusinessLayer;
 
 public enum View {
     DAY,

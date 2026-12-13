@@ -10,14 +10,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.sltech.hinkle.services.BusinessLayer.ServiceServiceImpl;
-import org.sltech.hinkle.services.DataAccessLayer.Service;
-import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
+import org.sltech.hinkle.services.DataAccessLayer.*;
 import org.sltech.hinkle.services.DataMapper.ServiceResponseMapper;
-import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
-import org.sltech.hinkle.services.PresentationLayer.ServiceSummaryResponseModel;
+import org.sltech.hinkle.services.PresentationLayer.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -184,5 +184,59 @@ public class ServiceServiceImplTest {
                                 ResponseStatusException.class,
                                 () -> serviceService.getServiceImage(serviceId))
                         .getStatusCode());
+    }
+
+    @Test
+    void updateServiceReusesMatchingPriceAndReplacesStalePricingTranslation() {
+        // updateService clears and repopulates the existing inclusion list.
+        service.setInclusions(new ArrayList<>(service.getInclusions()));
+
+        var existingPrice = new ServicePrice();
+        existingPrice.setVehicleType(VehicleType.CAR);
+        existingPrice.setMethodType(MethodType.BY_HAND);
+        existingPrice.setPricingType("Par jante");
+        existingPrice.setEnglishPricingLabel("Per rim");
+        existingPrice.setEnglishPricingOverride("Per rim");
+        service.addServicePrice(existingPrice);
+
+        var request = new ServiceUpdateRequestModel();
+        request.setSummary("  Exterior wash  ");
+        request.setDescription("  Complete exterior cleaning  ");
+        request.setInclusions(List.of("  Clean the windows  "));
+        request.setAutoTranslate(true);
+        request.setPrices(List.of(
+                new ServicePriceRequestModel(
+                        VehicleType.CAR, MethodType.BY_HAND,
+                        "   ", null, new BigDecimal("25.00"), "CAD"),
+                new ServicePriceRequestModel(
+                        VehicleType.CAR, MethodType.BY_MACHINE,
+                        "  Par véhicule  ", "Per vehicle", new BigDecimal("35.00"), "CAD")
+        ));
+
+        var generated = new EnglishContent();
+        when(repository.findForUpdate(serviceId)).thenReturn(Optional.of(service));
+        when(translation.generate(service, null)).thenReturn(generated);
+        when(mapper.toDetails(service)).thenReturn(details);
+
+        assertSame(details, serviceService.updateService(serviceId, request));
+
+        assertEquals("Exterior wash", service.getSummary());
+        assertEquals("Complete exterior cleaning", service.getDescription());
+        assertEquals(List.of("Clean the windows"), service.getInclusions());
+        assertEquals(2, service.getServicePrices().size());
+
+        assertSame(existingPrice, service.getServicePrices().get(0));
+        assertNull(existingPrice.getPricingType());
+        assertNull(existingPrice.getEnglishPricingLabel());
+        assertNull(existingPrice.getEnglishPricingOverride());
+        assertEquals(new BigDecimal("25.00"), existingPrice.getAmount());
+
+        var addedPrice = service.getServicePrices().get(1);
+        assertEquals(MethodType.BY_MACHINE, addedPrice.getMethodType());
+        assertEquals("Par véhicule", addedPrice.getPricingType());
+        assertEquals("Per vehicle", addedPrice.getEnglishPricingOverride());
+        assertSame(generated, service.getEnglish());
+
+        verify(repository).flush();
     }
 }

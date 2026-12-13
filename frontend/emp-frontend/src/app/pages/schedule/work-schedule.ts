@@ -137,7 +137,6 @@ export class WorkSchedule {
     private scheduleRequest?: Subscription;
     private detailsRequest?: Subscription;
     private requestedDate?: string;
-    private activeAppointmentId?: number;
     private openingButton?: HTMLButtonElement;
     private readonly knownStaff = signal<string[]>([]);
 
@@ -307,9 +306,11 @@ export class WorkSchedule {
         return demoStaffNames.get(uid) ?? uid;
     }
 
-    canOpenDetails(appointment: Appointment): boolean {
+    canOpenDetails(): boolean {
         const user = this.authorization.user();
-        return user?.role === Role.OWNER || user?.firebaseUid === appointment.employeeId;
+
+        return user?.role === Role.OWNER ||
+            user?.role === Role.EMPLOYEE;
     }
 
     serviceName(appointment: Appointment): string {
@@ -374,24 +375,21 @@ export class WorkSchedule {
     }
 
     openDetails(appointment: Appointment, button: HTMLButtonElement): void {
-        if (!this.canOpenDetails(appointment)) return;
+        if (!this.canOpenDetails()) return;
 
-        this.activeAppointmentId = appointment.id;
         this.openingButton = button;
-        this.refreshDetails();
+        this.loadDetails(appointment.id);
         this.dialog().nativeElement.showModal();
     }
 
-    refreshDetails(): void {
-        if (this.activeAppointmentId === undefined) return;
-
+    private loadDetails(appointmentId: number): void {
         this.detailsRequest?.unsubscribe();
         this.details.set(null);
         this.detailsFailed.set(false);
         this.loadingDetails.set(true);
 
         this.detailsRequest = this.http.get<AppointmentDetails>(
-            `/api/schedules/appointments/${this.activeAppointmentId}`)
+            `/api/schedules/appointments/${appointmentId}`)
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
                 next: details => {
@@ -407,10 +405,22 @@ export class WorkSchedule {
 
     closeDetails(): void {
         this.detailsRequest?.unsubscribe();
-        this.activeAppointmentId = undefined;
         this.details.set(null);
         this.openingButton?.focus();
         this.openingButton = undefined;
+    }
+
+    dismissDetailsOnBackdrop(event: MouseEvent): void {
+        const dialog = this.dialog().nativeElement;
+        if (event.target !== dialog) return;
+
+        const bounds = dialog.getBoundingClientRect();
+        if (
+            event.clientX < bounds.left || event.clientX >= bounds.right ||
+            event.clientY < bounds.top || event.clientY >= bounds.bottom
+        ) {
+            dialog.close();
+        }
     }
 
     readonly timedColumns = computed(() => {

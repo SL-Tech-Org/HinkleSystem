@@ -1,6 +1,40 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { loginAs } from '../helpers/rbac';
 
+const seededServiceNames = [
+    'Calcium Removal (Per Unit)',
+    'Carpet & Mat Shampoo',
+    'Decontamination',
+    'Engine Cleaning',
+    'Exterior Wash',
+    'Headlight Buffing & Polishing',
+    'Interior & Exterior Hand Wash',
+    'Interior & Exterior Restoration',
+    'Leather Cleaning & Treatment',
+    'Paint Compound',
+    'Rim Cleaning (Per Rim)',
+    'Seat Shampoo',
+    'Wax Application'
+];
+
+async function catalogCards(page: Page) {
+    const response = await page.request.get('/api/services');
+    await expect(response).toBeOK();
+    const services: { serviceId: string }[] = await response.json();
+    expect(services.length).toBeGreaterThanOrEqual(seededServiceNames.length);
+
+    const cards = page.locator('.service-card');
+    await expect(cards).toHaveCount(services.length);
+    return cards;
+}
+
+async function expectSeededServices(page: Page) {
+    const cards = await catalogCards(page);
+    for (const name of seededServiceNames) {
+        await expect(cards.getByRole('heading', { name, exact: true })).toBeVisible();
+    }
+}
 
 test.describe('Browse active services', () => {
     test.beforeEach(async ({ page }) => {
@@ -25,33 +59,23 @@ test.describe('Browse active services', () => {
         ).toBeVisible();
     });
 
-    test('a guest can view at least the 6 seeded active services', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(6);
-
-        for (const card of await cards.all()) {
-            await expect(card).toBeVisible();
-        }
+    test('a guest can view all seeded active services', async ({ page }) => {
+        await expectSeededServices(page);
     });
 
     test('inactive services should not be displayed', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
+        const cards = await catalogCards(page);
 
         await expect(
             cards.getByRole('heading', {
-                name: 'Leather Cleaning & Treatment',
+                name: 'Interior Cleaning',
                 exact: true
             })
         ).toHaveCount(0);
     });
 
     test('each service should display a name, summary and image', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
+        const cards = await catalogCards(page);
 
         for (const card of await cards.all()) {
             const name = card.locator('h3');
@@ -71,9 +95,9 @@ test.describe('Browse active services', () => {
     });
 
     test('all service images should load successfully', async ({ page }) => {
-        const images = page.locator('.service-card .service-image');
-
-        await expect.poll(() => images.count()).toBe(7);
+        const cards = await catalogCards(page);
+        const images = cards.locator('.service-image');
+        await expect(images).toHaveCount(await cards.count());
 
         for (const image of await images.all()) {
             await image.scrollIntoViewIfNeeded();
@@ -89,9 +113,7 @@ test.describe('Browse active services', () => {
     });
 
     test('service cards expose a link to each service detail page', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
+        const cards = await catalogCards(page);
 
         for (const card of await cards.all()) {
             const link = card.getByRole('link');
@@ -101,9 +123,7 @@ test.describe('Browse active services', () => {
     });
 
     test('clicking a service image opens that service details page', async ({ page }) => {
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
+        const cards = await catalogCards(page);
 
         const firstCard = cards.first();
         const link = firstCard.getByRole('link');
@@ -124,9 +144,7 @@ test.describe('Browse active services', () => {
             height: 844
         });
 
-        const cards = page.locator('.service-card');
-
-        await expect.poll(() => cards.count()).toBe(7);
+        const cards = await catalogCards(page);
 
         for (const card of await cards.all()) {
             await card.scrollIntoViewIfNeeded();
@@ -141,28 +159,20 @@ test.describe('Browse active services', () => {
             await page.goto('/services');
         });
 
-        test('a signed-in customer can view all seven seeded active services', async ({
+        test('a signed-in customer can view all seeded active services', async ({
             page
         }) => {
-            const cards = page.locator('.service-card');
-
-            await expect.poll(() => cards.count()).toBe(7);
-
-            for (const card of await cards.all()) {
-                await expect(card).toBeVisible();
-            }
+            await expectSeededServices(page);
         });
 
         test('inactive services should not be displayed to signed-in customers', async ({
             page
         }) => {
-            const cards = page.locator('.service-card');
-
-            await expect.poll(() => cards.count()).toBe(7);
+            const cards = await catalogCards(page);
 
             await expect(
                 cards.getByRole('heading', {
-                    name: 'Leather Cleaning & Treatment',
+                    name: 'Interior Cleaning',
                     exact: true
                 })
             ).toHaveCount(0);
@@ -171,9 +181,7 @@ test.describe('Browse active services', () => {
         test('a signed-in customer can view service names, summaries and images', async ({
             page
         }) => {
-            const cards = page.locator('.service-card');
-
-            await expect.poll(() => cards.count()).toBe(7);
+            const cards = await catalogCards(page);
 
             for (const card of await cards.all()) {
                 await expect(card.locator('h3')).toBeVisible();
@@ -189,9 +197,7 @@ test.describe('Browse active services', () => {
         test('a signed-in customer can open a service details page', async ({
             page
         }) => {
-            const cards = page.locator('.service-card');
-
-            await expect.poll(() => cards.count()).toBe(7);
+            const cards = await catalogCards(page);
 
             const firstCard = cards.first();
             const link = firstCard.getByRole('link');

@@ -1,4 +1,4 @@
-package org.sltech.hinkle.schedule;
+package org.sltech.hinkle.schedule.BusinessLayer;
 
 import org.sltech.hinkle.schedule.PresentationLayer.AppointmentDetailsResponseModel;
 import org.sltech.hinkle.schedule.PresentationLayer.ScheduleResponseModel;
