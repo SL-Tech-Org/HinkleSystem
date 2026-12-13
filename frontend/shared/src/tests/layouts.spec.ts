@@ -168,7 +168,7 @@ describe('public and portal layouts', () => {
                 (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar nav a'),
                 (link) => link.textContent?.trim()
             );
-            expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services'] : ['Dashboard']);
+            expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services','Employees'] : ['Dashboard']);
         }
         fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();
