@@ -74,6 +74,7 @@ export default defineConfig({
                 '**/mobile.spec.ts',
                 '**/language.spec.ts',
                 '**/service-details-mobile.spec.ts',
+                '**/appointments-history.spec.ts',
             ],
             use: {
                 ...devices['iPhone 13'],

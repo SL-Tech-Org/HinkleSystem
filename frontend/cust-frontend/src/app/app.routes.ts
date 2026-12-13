@@ -12,6 +12,7 @@ import { ServicesPage } from './pages/services/services-page';
 import { AppointmentAvailabilityPage } from './pages/appointment-availability/appointment-availability';
 import { Registration } from './pages/registration/registration';
 import { MyVehicles } from './pages/my-vehicles/my-vehicles';
+import { MyAppointments } from './pages/my-appointments/my-appointments';
 import { ServiceDetailsPage } from './pages/services/serviceDetails/service-details';
 
 export const routes: Routes = [
@@ -60,6 +61,11 @@ export const routes: Routes = [
             {
                 path: 'vehicles',
                 component: MyVehicles,
+                data: { roles: [Role.CUSTOMER] },
+            },
+            {
+                path: 'appointments',
+                component: MyAppointments,
                 data: { roles: [Role.CUSTOMER] },
             },
         ],

@@ -72,6 +72,10 @@
                     <a class="account-link" routerLink="/customer-portal/vehicles" (click)="closeAccount()">{{ text().vehicles }}</a>
                 }
 
+                @if (canShowAppointments()) {
+                    <a class="account-link" routerLink="/customer-portal/appointments" (click)="closeAccount()">{{ text().appointments }}</a>
+                }
+
                 <button type="button" class="logout-button" (click)="logout()">
 
                     {{ text().signOut }}

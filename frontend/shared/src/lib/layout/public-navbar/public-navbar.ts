@@ -64,6 +64,14 @@ export class PublicNavbar {
         return this.hasVehicleRoute() && this.authorizationService.user()?.role === Role.CUSTOMER;
     }
 
+    canShowAppointments(): boolean {
+        return !this.publicHomeUrl
+            && this.authorizationService.user()?.role === Role.CUSTOMER
+            && this.router.config.some(route =>
+                route.path === 'customer-portal'
+                && route.children?.some(child => child.path === 'appointments'));
+    }
+
     toggleAccount(): void {
         this.accountOpen.update(open => !open);
         // A restored Firebase session may not have loaded its verified role yet.

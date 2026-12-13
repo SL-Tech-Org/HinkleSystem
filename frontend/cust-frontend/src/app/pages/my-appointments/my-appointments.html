@@ -1,0 +1,94 @@
+<lib-public-navbar />
+
+<main class="appointments-page">
+    <div class="content">
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">{{ i18n.translate('MY ACCOUNT') }}</p>
+                <h1>{{ i18n.translate('My appointments') }}</h1>
+                <p class="subtitle">{{ i18n.translate('Review your appointments and booking details.') }}</p>
+            </div>
+        </header>
+
+        @if (loading()) {
+            <p class="message" role="status">{{ i18n.translate('Loading your appointments…') }}</p>
+        }
+
+        @if (error()) {
+            <section class="message error-panel">
+                <p role="alert">{{ i18n.translate(error()) }}</p>
+                <button type="button" class="secondary" (click)="loadAppointments()">
+                    {{ i18n.translate('Retry') }}
+                </button>
+            </section>
+        }
+
+        @if (!loading() && !error()) {
+            <section class="appointment-section" aria-labelledby="today-heading">
+                <h2 id="today-heading">{{ i18n.translate('Today') }}</h2>
+                <ng-container
+                    [ngTemplateOutlet]="appointmentList"
+                    [ngTemplateOutletContext]="{ $implicit: todaysAppointments() }" />
+            </section>
+
+            <section class="appointment-section" aria-labelledby="upcoming-heading">
+                <h2 id="upcoming-heading">{{ i18n.translate('Upcoming') }}</h2>
+                <ng-container
+                    [ngTemplateOutlet]="appointmentList"
+                    [ngTemplateOutletContext]="{ $implicit: upcomingAppointments() }" />
+            </section>
+
+            <section class="appointment-section" aria-labelledby="past-heading">
+                <h2 id="past-heading">{{ i18n.translate('Past') }}</h2>
+                <ng-container
+                    [ngTemplateOutlet]="appointmentList"
+                    [ngTemplateOutletContext]="{ $implicit: pastAppointments() }" />
+            </section>
+        }
+    </div>
+</main>
+
+<lib-public-footer />
+
+<ng-template #appointmentList let-items>
+    @if (items.length === 0) {
+        <p class="empty-message">{{ i18n.translate('No appointments in this section.') }}</p>
+    } @else {
+        <ul class="appointment-list">
+            @for (appointment of items; track appointment.id) {
+                <li class="appointment-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>{{ serviceName(appointment) }}</h3>
+                            <p class="date-line">{{ dateLabel(appointment.startsAt) }}</p>
+                        </div>
+                        <span class="status" [class.cancelled]="appointment.status === 'CANCELLED'">
+                            {{ statusLabel(appointment.status) }}
+                        </span>
+                    </div>
+
+                    <dl class="details">
+                        <div>
+                            <dt>{{ i18n.translate('Time') }}</dt>
+                            <dd>{{ timeLabel(appointment.startsAt) }} – {{ timeLabel(appointment.endsAt) }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ i18n.translate('Vehicle') }}</dt>
+                            <dd>{{ appointment.vehicleLabel }}</dd>
+                        </div>
+                        @if (appointment.vehicleType) {
+                            <div>
+                                <dt>{{ i18n.translate('Vehicle type') }}</dt>
+                                <dd>{{ vehicleTypeLabel(appointment.vehicleType) }}</dd>
+                            </div>
+                        }
+                        <div>
+                            <dt>{{ i18n.translate('Appointment details') }}</dt>
+                            <dd>{{ i18n.translate('Booking number') }} {{ appointment.id }}</dd>
+                        </div>
+                    </dl>
+                </li>
+            }
+        </ul>
+    }
+</ng-template>

@@ -15,6 +15,7 @@ export const fr = {
     accountOptions: "Options du compte",
     account: "Mon compte",
     vehicles: "Mes véhicules",
+    appointments: "Mes rendez-vous",
     signIn: "Connexion",
     signUp: "Inscription",
     signOut: "Se déconnecter",
