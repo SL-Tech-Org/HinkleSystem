@@ -1,6 +1,6 @@
 import { LanguageService, MessageKey } from '../../i18n/language.service';
 import { LanguageSwitch } from '../../i18n/language-switch';
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, effect } from '@angular/core';
 import {
     ActivatedRoute,
     Router,
@@ -38,6 +38,20 @@ export class PublicNavbar {
     readonly publicHomeUrl =
         this.route.snapshot.data['publicHomeUrl'] as string | undefined;
 
+    private readonly loadCustomerRole = effect(() => {
+        const authenticated = this.isAuthReady() && !!this.user();
+
+        if (!authenticated || !this.hasCustomerNavigationRoute()) {
+            return;
+        }
+
+        if (!this.authorizationService.user()) {
+            void this.authorizationService.loadCurrentUser().catch(() => {
+                // Keep the customer-only navigation hidden until the role is verified.
+            });
+        }
+    });
+
     readonly navigation = computed(() => [
         { label: this.text().home, path: '/' },
         { label: this.text().services, path: '/services' },
@@ -65,21 +79,22 @@ export class PublicNavbar {
     }
 
     canShowAppointments(): boolean {
-        return !this.publicHomeUrl
-            && this.authorizationService.user()?.role === Role.CUSTOMER
-            && this.router.config.some(route =>
-                route.path === 'customer-portal'
-                && route.children?.some(child => child.path === 'appointments'));
+        return this.hasAppointmentsRoute()
+            && this.authorizationService.user()?.role === Role.CUSTOMER;
+    }
+
+    private hasAppointmentsRoute(): boolean {
+        return !this.publicHomeUrl && this.router.config.some(route =>
+            route.path === 'customer-portal'
+            && route.children?.some(child => child.path === 'appointments'));
+    }
+
+    private hasCustomerNavigationRoute(): boolean {
+        return this.hasAppointmentsRoute() || this.hasVehicleRoute();
     }
 
     toggleAccount(): void {
         this.accountOpen.update(open => !open);
-        // A restored Firebase session may not have loaded its verified role yet.
-        if (this.accountOpen() && this.user() && this.hasVehicleRoute() && !this.authorizationService.user()) {
-            void this.authorizationService.loadCurrentUser().catch(() => {
-                // Keep the customer-only link hidden until the role can be verified.
-            });
-        }
     }
 
     closeAccount(): void {

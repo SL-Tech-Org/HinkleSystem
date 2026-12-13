@@ -39,6 +39,13 @@
         }
         }
 
+        @if (canShowAppointments()) {
+        <a routerLink="/customer-portal/appointments" routerLinkActive="active"
+            ariaCurrentWhenActive="page" (click)="closeMenu()">
+            {{ text().appointments }}
+        </a>
+        }
+
     </nav>
 
     <div class="header-actions">

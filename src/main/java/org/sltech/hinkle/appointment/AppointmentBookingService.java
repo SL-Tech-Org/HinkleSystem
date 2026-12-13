@@ -114,20 +114,14 @@ public class AppointmentBookingService {
         Map<UUID, org.sltech.hinkle.services.DataAccessLayer.Service> serviceById = new HashMap<>();
         services.findAllById(bookings.stream().map(AppointmentBooking::getServiceId).distinct().toList())
                 .forEach(service -> serviceById.put(service.getId(), service));
-        Map<UUID, Vehicle> vehicleById = new HashMap<>();
-        vehicles.findAllById(bookings.stream().map(AppointmentBooking::getVehicleId)
-                        .filter(Objects::nonNull).distinct().toList())
-                .forEach(vehicle -> vehicleById.put(vehicle.getVehicleId(), vehicle));
-
         return bookings.stream().map(booking -> {
             var service = serviceById.get(booking.getServiceId());
-            Vehicle vehicle = vehicleById.get(booking.getVehicleId());
             return new CustomerAppointmentResponse(
                     booking.getId(), booking.getStartsAt(), booking.getEndsAt(), booking.getStatus(),
                     service == null ? "Service" : service.getName(),
                     service == null ? null : service.getEnglish() == null ? null : service.getEnglish().getName(),
-                    vehicle == null ? "Vehicle details unavailable" : vehicle.getLabel(),
-                    vehicle == null ? null : vehicle.getVehicleType().name());
+                    booking.getVehicleLabel() == null ? "Vehicle details unavailable" : booking.getVehicleLabel(),
+                    booking.getVehicleType());
         }).toList();
     }
 

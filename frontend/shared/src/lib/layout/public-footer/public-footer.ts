@@ -1,6 +1,9 @@
 import { LanguageService } from '../../i18n/language.service';
 import { Component, inject, computed } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../auth/auth';
+import { AuthorizationService } from '../../auth/authorization.service';
+import { Role } from '../../auth/role';
 
 @Component({
     selector: 'lib-public-footer',
@@ -13,11 +16,23 @@ export class PublicFooter {
 
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
+    private readonly authService = inject(AuthService);
+    private readonly authorizationService = inject(AuthorizationService);
 
     readonly publicHomeUrl =
         this.route.snapshot.data['publicHomeUrl'] as string | undefined;
 
     readonly currentYear = new Date().getFullYear();
+
+    canShowAppointments(): boolean {
+        return this.authService.isAuthReady()
+            && !!this.authService.user()
+            && !this.publicHomeUrl
+            && this.authorizationService.user()?.role === Role.CUSTOMER
+            && this.router.config.some(route =>
+                route.path === 'customer-portal'
+                && route.children?.some(child => child.path === 'appointments'));
+    }
 
     readonly navigation = computed(() => [
         { label: this.text().home, path: '/' },

@@ -150,6 +150,12 @@ dd {
     font-weight: 600;
 }
 
+.profile-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
 .secondary:hover {
     background: #f1f5fe;
 }

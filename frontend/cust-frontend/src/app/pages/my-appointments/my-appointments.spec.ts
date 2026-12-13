@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyAppointments } from './my-appointments';
 import { CustomerAppointmentService } from './appointment.service';
@@ -72,5 +73,16 @@ describe('MyAppointments', () => {
 
         expect(fixture.nativeElement.querySelectorAll('.empty-message').length).toBe(3);
         expect(fixture.nativeElement.querySelectorAll('.appointment-card').length).toBe(0);
+    });
+
+    it('guides a customer with no profile to complete it instead of offering a retry', () => {
+        api.getMyAppointments.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 404 })));
+        fixture.componentInstance.loadAppointments();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.textContent).toContain('Customer profile required');
+        expect(fixture.nativeElement.textContent).toContain('Complete it in My vehicles');
+        expect(fixture.nativeElement.querySelector('a[routerLink="/customer-portal/vehicles"]')).not.toBeNull();
+        expect(fixture.nativeElement.querySelector('.error-panel button')).toBeNull();
     });
 });

@@ -76,12 +76,11 @@ class CustomerAppointmentsTest {
     @Test
     void returnsOnlyAppointmentsScopedToTheAuthenticatedCustomerWithServiceAndVehicleDetails() {
         AppointmentBooking booking = new AppointmentBooking(
-                SERVICE_ID, "employee-1", CUSTOMER_ID, VEHICLE_ID,
+                SERVICE_ID, "employee-1", CUSTOMER_ID, VEHICLE_ID, "Vehicle at booking", "SUV",
                 LocalDateTime.of(2030, 5, 1, 9, 0), LocalDateTime.of(2030, 5, 1, 9, 30));
         ReflectionTestUtils.setField(booking, "id", 42L);
         when(appointments.findAllByCustomerIdOrderByStartsAtDesc(CUSTOMER_ID)).thenReturn(List.of(booking));
         when(services.findAllById(List.of(SERVICE_ID))).thenReturn(List.of(offeredService));
-        when(vehicles.findAllById(List.of(VEHICLE_ID))).thenReturn(List.of(vehicle));
 
         var result = service.getMyAppointments(null, null, null);
 
@@ -90,8 +89,8 @@ class CustomerAppointmentsTest {
         assertEquals(42L, result.get(0).id());
         assertEquals("Lavage extérieur", result.get(0).serviceName());
         assertEquals("Exterior wash", result.get(0).serviceNameEnglish());
-        assertEquals("Customer Civic", result.get(0).vehicleLabel());
-        assertEquals("CAR", result.get(0).vehicleType());
+        assertEquals("Vehicle at booking", result.get(0).vehicleLabel());
+        assertEquals("SUV", result.get(0).vehicleType());
     }
 
     @Test

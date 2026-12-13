@@ -2,13 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { PublicFooter, PublicNavbar, LanguageService } from 'shared';
 import { CustomerAppointment } from './appointment.model';
 import { CustomerAppointmentService } from './appointment.service';
 
 @Component({
     selector: 'app-my-appointments',
-    imports: [PublicNavbar, PublicFooter, NgTemplateOutlet],
+    imports: [PublicNavbar, PublicFooter, NgTemplateOutlet, RouterLink],
     templateUrl: './my-appointments.html',
     styleUrl: './my-appointments.css',
 })
@@ -20,6 +21,7 @@ export class MyAppointments {
     readonly appointments = signal<CustomerAppointment[]>([]);
     readonly loading = signal(true);
     readonly error = signal('');
+    readonly profileMissing = signal(false);
     private readonly today = this.localDateKey(new Date());
 
     readonly todaysAppointments = computed(() =>
@@ -42,11 +44,18 @@ export class MyAppointments {
         this.api.getMyAppointments().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: items => {
                 this.appointments.set(items);
+                this.profileMissing.set(false);
                 this.loading.set(false);
             },
             error: (failure: unknown) => {
                 this.loading.set(false);
-                this.error.set(this.errorMessage(failure));
+                if (failure instanceof HttpErrorResponse && failure.status === 404) {
+                    this.appointments.set([]);
+                    this.profileMissing.set(true);
+                    this.error.set('Your customer profile is incomplete. Complete it in My vehicles, then return to My appointments.');
+                } else {
+                    this.error.set(this.errorMessage(failure));
+                }
             },
         });
     }

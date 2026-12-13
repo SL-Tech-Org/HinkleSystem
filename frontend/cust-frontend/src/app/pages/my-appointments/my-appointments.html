@@ -14,7 +14,15 @@
             <p class="message" role="status">{{ i18n.translate('Loading your appointments…') }}</p>
         }
 
-        @if (error()) {
+        @if (profileMissing()) {
+            <section class="message error-panel" aria-labelledby="profile-required-heading">
+                <h2 id="profile-required-heading">{{ i18n.translate('Customer profile required') }}</h2>
+                <p role="status">{{ i18n.translate(error()) }}</p>
+                <a class="secondary profile-link" routerLink="/customer-portal/vehicles">
+                    {{ i18n.translate('Complete your profile') }}
+                </a>
+            </section>
+        } @else if (error()) {
             <section class="message error-panel">
                 <p role="alert">{{ i18n.translate(error()) }}</p>
                 <button type="button" class="secondary" (click)="loadAppointments()">
