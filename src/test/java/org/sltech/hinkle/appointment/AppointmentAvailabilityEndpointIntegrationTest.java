@@ -69,7 +69,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 customerId,
                 "availability-test-CUSTOMER");
         jdbc.update(
-                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Test vehicle', 'CAR')",
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Test vehicle', 'CAR', TRUE)",
                 vehicleId,
                 customerId);
 
@@ -185,7 +185,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 anotherCustomerId,
                 "other-availability-test-customer");
         jdbc.update(
-                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Other vehicle', 'CAR')",
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Other vehicle', 'CAR', TRUE)",
                 anotherVehicleId,
                 anotherCustomerId);
 

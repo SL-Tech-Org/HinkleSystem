@@ -22,6 +22,14 @@ export class VehicleService {
         return this.http.post<SavedVehicle>(this.url, vehicle);
     }
 
+    updateVehicle(id: string, vehicle: VehicleRequest): Observable<SavedVehicle> {
+        return this.http.put<SavedVehicle>(`${this.url}/${encodeURIComponent(id)}`, vehicle);
+    }
+
+    removeVehicle(id: string): Observable<void> {
+        return this.http.delete<void>(`${this.url}/${encodeURIComponent(id)}`);
+    }
+
     completeProfile(profile: CustomerProfileRequest): Observable<unknown> {
         return this.http.post('/api/customers/register', profile);
     }

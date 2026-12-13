@@ -24,10 +24,13 @@ export class MyVehicles {
     readonly vehicles = signal<SavedVehicle[]>([]);
     readonly loading = signal(false);
     readonly saving = signal(false);
+    readonly removing = signal<string | null>(null);
+    readonly editing = signal<string | null>(null);
     readonly formOpen = signal(false);
     readonly attempted = signal(false);
     readonly listError = signal('');
     readonly saveError = signal('');
+    readonly removeError = signal('');
     readonly success = signal('');
     readonly fieldErrors = signal<Record<string, string>>({});
 
@@ -75,7 +78,7 @@ export class MyVehicles {
     }
 
     loadVehicles(): void {
-        if (this.loading() || this.saving() || this.profileSaving()) return;
+        if (this.loading() || this.saving() || this.removing() || this.profileSaving()) return;
         this.loading.set(true);
         this.listError.set('');
         this.api.getMyVehicles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -129,9 +132,40 @@ export class MyVehicles {
     }
 
     openForm(): void {
-        if (this.profileMissing()) return;
+        if (this.profileMissing() || this.removing()) return;
+        this.editing.set(null);
         this.success.set('');
         this.formOpen.set(true);
+    }
+
+    edit(vehicle: SavedVehicle): void {
+        if (this.profileMissing() || this.saving() || this.removing()) return;
+        this.editing.set(vehicle.vehicleId);
+        this.form.setValue({ label: vehicle.label, vehicleType: vehicle.vehicleType });
+        this.success.set('');
+        this.removeError.set('');
+        this.formOpen.set(true);
+    }
+
+    remove(vehicle: SavedVehicle): void {
+        if (this.profileMissing() || this.saving() || this.removing() || this.loading()) return;
+        if (!window.confirm(this.i18n.translate('Remove this vehicle? Past appointments will keep their vehicle details.'))) return;
+        this.removeError.set('');
+        this.success.set('');
+        this.removing.set(vehicle.vehicleId);
+        this.api.removeVehicle(vehicle.vehicleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: () => {
+                this.removing.set(null);
+                this.vehicles.update(items => items.filter(item => item.vehicleId !== vehicle.vehicleId));
+                this.success.set('Vehicle removed successfully.');
+                this.loadVehicles();
+            },
+            error: error => {
+                this.removing.set(null);
+                if (this.handleMissingProfile(error)) return;
+                this.removeError.set(this.errorMessage(error, 'Your vehicle could not be removed. Please try again.'));
+            },
+        });
     }
 
     cancel(event?: Event): void {
@@ -146,6 +180,7 @@ export class MyVehicles {
         this.fieldErrors.set({});
         this.saveError.set('');
         this.formOpen.set(false);
+        this.editing.set(null);
     }
 
     save(): void {
@@ -164,13 +199,18 @@ export class MyVehicles {
         }
         this.saving.set(true);
         this.form.disable();
-        this.api.addVehicle({ label: label.trim(), vehicleType }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        const editingId = this.editing();
+        const request = { label: label.trim(), vehicleType };
+        const operation = editingId ? this.api.updateVehicle(editingId, request) : this.api.addVehicle(request);
+        operation.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: vehicle => {
-                this.vehicles.update(items => [...items, vehicle]);
+                this.vehicles.update(items => editingId
+                    ? items.map(item => item.vehicleId === editingId ? vehicle : item)
+                    : [...items, vehicle]);
                 this.saving.set(false);
                 this.form.enable();
                 this.resetForm();
-                this.success.set('Vehicle added successfully.');
+                this.success.set(editingId ? 'Vehicle updated successfully.' : 'Vehicle added successfully.');
                 // Re-read the authoritative, owner-scoped list, including concurrent additions.
                 this.loadVehicles();
             },
