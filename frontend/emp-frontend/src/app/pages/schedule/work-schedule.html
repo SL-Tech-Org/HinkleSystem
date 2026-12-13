@@ -1,5 +1,5 @@
 <section aria-labelledby="schedule-title">
-    <h1 id="schedule-title">{{ text().title }}</h1>
+    <h1 id="schedule-title" class="visually-hidden">{{ text().title }}</h1>
 
     <div class="toolbar">
         <button type="button" (click)="goToToday()">{{ text().today }}</button>
@@ -7,6 +7,10 @@
                 [disabled]="!schedule()" (click)="move(-1)">‹</button>
         <button type="button" [attr.aria-label]="text().next"
                 [disabled]="!schedule()" (click)="move(1)">›</button>
+
+        @if (schedule(); as currentSchedule) {
+            <h2 class="period-title">{{ periodLabel(currentSchedule) }}</h2>
+        }
 
         <div class="view-buttons">
             @for (option of views; track option) {
@@ -17,17 +21,13 @@
             }
         </div>
 
-        <label>
-            {{ text().staff }}
-            <select #staffFilter [disabled]="!schedule()" (change)="staff.set(staffFilter.value)">
-                <option value="" [selected]="staff() === ''">{{ text().allStaff }}</option>
-                @for (id of staffIds(); track id) {
-                    <option [value]="id" [selected]="staff() === id">{{ staffName(id) }}</option>
-                }
-            </select>
-        </label>
-
-        <button type="button" (click)="load()">{{ text().refresh }}</button>
+        <select #staffSelect [attr.aria-label]="text().staff"
+                (change)="selectedStaff.set(staffSelect.value)">
+            <option value="" [selected]="!selectedStaff()">{{ text().allStaff }}</option>
+            @for (staff of staffOptions(); track staff.id) {
+                <option [value]="staff.id" [selected]="selectedStaff() === staff.id">{{ staff.name }}</option>
+            }
+        </select>
     </div>
 
     @if (loading()) {
@@ -39,64 +39,123 @@
     }
 
     @if (schedule(); as currentSchedule) {
-        <h2>{{ periodLabel(currentSchedule) }}</h2>
-
-        <ul class="legend">
+        <ul class="calendar-legend">
             @for (status of statuses; track status) {
-                <li><span [attr.data-status]="status"></span>{{ text().statuses[status] }}</li>
+                <li>
+                    <span class="legend-swatch" [attr.data-status]="status" aria-hidden="true"></span>
+                    {{ text().statuses[status] }}
+                </li>
             }
+            <li>
+                <span class="legend-swatch conflict-swatch" aria-hidden="true"></span>
+                {{ text().conflictLegend }}
+            </li>
         </ul>
-
         @if (hasConflict()) {
             <p class="alert" role="alert">{{ text().conflict }}</p>
         }
 
-        <div class="calendar-scroll">
-            <div class="calendar" [class.week]="view() === 'WEEK'"
-                 [class.month]="view() === 'MONTH'" [style.--days]="days().length">
-                @if (view() !== 'MONTH') {
-                    <div class="time-axis" aria-hidden="true">
-                        <div class="day-heading"></div>
-                        <div class="hours" [style.height.px]="timeline().height">
-                            @for (hour of timeline().hours; track hour) {
-                                <span [style.top.px]="minuteHeight(hour - timeline().start)">
-                                    {{ hourLabel(hour) }}
-                                </span>
+        @if (view() === 'MONTH') {
+            <div class="calendar month">
+                @for (weekday of weekdays; track weekday) {
+                    <span class="month-weekday">{{ dateLabel(weekday, { weekday: 'short' }) }}</span>
+                }
+                @for (cell of monthCells(); track cell.date) {
+                    <div class="month-cell" [class.outside-month]="!cell.day">
+                        <button type="button" class="month-date"
+                                [attr.aria-current]="cell.date === currentSchedule.today ? 'date' : null"
+                                [attr.aria-label]="cell.day ? dayLabel(cell.day) : dateLabel(cell.date, { dateStyle: 'full' })"
+                                (click)="openDay(cell.date)">
+                            {{ dateLabel(cell.date, { day: 'numeric' }) }}
+                        </button>
+                        @if (cell.day; as day) {
+                            @for (block of day.blocks.slice(0, 3); track block.item.id) {
+                                @let appointment = block.item;
+                                @let label = appointmentLabel(appointment);
+                                @if (canOpenDetails(appointment)) {
+                                    <button #preview type="button" class="month-appointment"
+                                            [class.conflict]="appointment.conflict"
+                                            [attr.data-status]="appointment.status"
+                                            [attr.title]="label" [attr.aria-label]="label"
+                                            (click)="openDetails(appointment, preview)">
+                                        <ng-container [ngTemplateOutlet]="monthAppointment"
+                                                      [ngTemplateOutletContext]="{ $implicit: appointment }" />
+                                    </button>
+                                } @else {
+                                    <div class="month-appointment" [class.conflict]="appointment.conflict"
+                                         [attr.data-status]="appointment.status" [attr.title]="label">
+                                        <ng-container [ngTemplateOutlet]="monthAppointment"
+                                                      [ngTemplateOutletContext]="{ $implicit: appointment }" />
+                                    </div>
+                                }
                             }
-                        </div>
+                            @if (day.blocks.length > 3) {
+                                <button type="button" class="month-more" [attr.aria-label]="dayLabel(day)"
+                                        (click)="openDay(day.date)">+{{ day.blocks.length - 3 }}</button>
+                            }
+                        }
                     </div>
                 }
+            </div>
+        } @else {
+            <div class="calendar timed" [class.week]="view() === 'WEEK'"
+                 [style.grid-template-columns]="timedColumns()">
+                <div class="time-axis" aria-hidden="true">
+                    <div class="day-heading"></div>
+                    <div class="hours">
+                        @for (hour of timeline().hours; track hour) {
+                            <span class="hour-line" [style.top.%]="timelinePercent(hour - timeline().start)">
+                                <span class="hour-label" [class.closing-hour]="hour === closingMinutes">
+                                    {{ hourLabel(hour) }}
+                                </span>
+                            </span>
+                        }
+                    </div>
+                </div>
 
-                @for (day of days(); track day.date; let first = $first) {
-                    <section class="calendar-day"
-                             [style.grid-column-start]="view() === 'MONTH' && first ? monthStartColumn() : null">
+                @for (day of days(); track day.date) {
+                    <section class="calendar-day">
                         <h3 class="day-heading"
                             [attr.aria-current]="day.date === currentSchedule.today ? 'date' : null">
-                            {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
+                            @if (view() === 'WEEK') {
+                                <button type="button" [attr.aria-label]="dayLabel(day)"
+                                        (click)="openDay(day.date)">
+                                    {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
+                                </button>
+                            } @else {
+                                {{ dateLabel(day.date, { weekday: 'long', day: 'numeric' }) }}
+                            }
                         </h3>
-
-                        <div class="day-events" [class.timeline]="view() !== 'MONTH'"
-                             [style.height.px]="view() === 'MONTH' ? null : timeline().height">
-                            @if (view() !== 'MONTH') {
-                                @for (shift of day.shifts; track shift.item.id) {
-                                    <span class="shift" aria-hidden="true"
-                                          [style.top.px]="minuteHeight(shift.start - timeline().start)"
-                                          [style.height.px]="minuteHeight(shift.end - shift.start)">
-                                    </span>
-                                }
+                        <div class="timeline">
+                            @for (hour of timeline().hours; track hour) {
+                                <span class="hour-line" aria-hidden="true"
+                                      [style.top.%]="timelinePercent(hour - timeline().start)"></span>
+                            }
+                            @if (opensAt(day.date) > timeline().start) {
+                                <span class="closed-hours" aria-hidden="true"
+                                      [style.height.%]="timelinePercent(opensAt(day.date) - timeline().start)">
+                                </span>
+                            }
+                            @if (isFriday(day.date)) {
+                                <span class="closed-hours" aria-hidden="true"
+                                      [style.top.%]="timelinePercent(breakStartMinutes - timeline().start)"
+                                      [style.height.%]="timelinePercent(breakEndMinutes - breakStartMinutes)">
+                                </span>
                             }
 
                             @for (block of day.blocks; track block.item.id) {
+                                @let label = appointmentLabel(block.item);
                                 <div class="event-slot"
-                                     [style.top.px]="view() === 'MONTH' ? null : minuteHeight(block.start - timeline().start)"
-                                     [style.height.px]="view() === 'MONTH' ? null : minuteHeight(block.end - block.start)"
-                                     [style.left.%]="view() === 'MONTH' ? null : block.lane * 100 / day.laneCount"
-                                     [style.width.%]="view() === 'MONTH' ? null : 100 / day.laneCount">
+                                     [class.compact]="block.end - block.start < 40"
+                                     [style.top.%]="timelinePercent(block.start - timeline().start)"
+                                     [style.height.%]="timelinePercent(block.end - block.start)"
+                                     [style.left.%]="block.lane * 100 / day.laneCount"
+                                     [style.width.%]="100 / day.laneCount">
                                     @if (canOpenDetails(block.item)) {
                                         <button #card type="button" class="appointment"
                                                 [class.conflict]="block.item.conflict"
                                                 [attr.data-status]="block.item.status"
-                                                [attr.title]="serviceName(block.item) + ' · ' + timeRange(block.item)"
+                                                [attr.title]="label" [attr.aria-label]="label"
                                                 (click)="openDetails(block.item, card)">
                                             <ng-container [ngTemplateOutlet]="appointmentText"
                                                           [ngTemplateOutletContext]="{ $implicit: block.item }" />
@@ -104,7 +163,7 @@
                                     } @else {
                                         <div class="appointment" [class.conflict]="block.item.conflict"
                                              [attr.data-status]="block.item.status"
-                                             [attr.title]="serviceName(block.item) + ' · ' + timeRange(block.item)">
+                                             [attr.title]="label" [attr.aria-label]="label" role="group">
                                             <ng-container [ngTemplateOutlet]="appointmentText"
                                                           [ngTemplateOutletContext]="{ $implicit: block.item }" />
                                         </div>
@@ -114,28 +173,22 @@
                                 <p class="day-note">{{ text().noAppointments }}</p>
                             }
                         </div>
-
-                        <div class="shift-list">
-                            @if (day.shifts.length) {
-                                <strong>{{ text().shifts }}</strong>
-                                @for (shift of day.shifts; track shift.item.id) {
-                                    <div>{{ staffName(shift.item.employeeId) }} · {{ timeRange(shift.item) }}</div>
-                                }
-                            } @else {
-                                {{ text().noShifts }}
-                            }
-                        </div>
                     </section>
                 }
             </div>
-        </div>
+        }
     }
 </section>
 
 <ng-template #appointmentText let-appointment>
-    <strong>{{ serviceName(appointment) }}</strong>
-    <span>{{ timeRange(appointment) }}</span>
-    <span>{{ statusLabel(appointment) }} · {{ staffName(appointment.employeeId) }}</span>
+    <span class="appointment-time">{{ dateLabel(appointment.startsAt, { hour: 'numeric', minute: '2-digit' }) }}</span>
+    <strong class="appointment-service">{{ serviceName(appointment) }}</strong>
+    <span class="appointment-staff">{{ staffName(appointment.employeeId) }}</span>
+</ng-template>
+
+<ng-template #monthAppointment let-appointment>
+    <span class="month-time">{{ appointmentStartLabel(appointment) }}</span>
+    <span class="month-service">{{ serviceName(appointment) }}</span>
 </ng-template>
 
 <dialog #appointmentDialog aria-labelledby="appointment-title" (close)="closeDetails()">

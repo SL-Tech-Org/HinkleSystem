@@ -1,10 +1,8 @@
 package org.sltech.hinkle.schedule.PresentationLayer;
 
 import org.springframework.web.bind.annotation.RestController;
-import org.sltech.hinkle.schedule.BusinessLayer.ScheduleService;
-import org.sltech.hinkle.schedule.BusinessLayer.View;
-import org.sltech.hinkle.schedule.DataMapper.Details;
-import org.sltech.hinkle.schedule.DataMapper.ScheduleView;
+import org.sltech.hinkle.schedule.ScheduleService;
+import org.sltech.hinkle.schedule.View;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,7 +22,7 @@ public class ScheduleController {
     }
 
     @GetMapping("/me")
-    public ScheduleView mine(
+    public ScheduleResponseModel mine(
             Authentication user,
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -33,7 +31,7 @@ public class ScheduleController {
     }
 
     @GetMapping("/employees")
-    public ScheduleView employees(
+    public ScheduleResponseModel employees(
             Authentication user,
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
@@ -42,7 +40,7 @@ public class ScheduleController {
     }
 
     @GetMapping("/appointments/{id}")
-    public Details details(Authentication user, @PathVariable("id") long id) {
+    public AppointmentDetailsResponseModel details(Authentication user, @PathVariable("id") long id) {
         boolean owner = user.getAuthorities().stream()
                 .anyMatch(authority -> "ROLE_OWNER".equals(authority.getAuthority()));
 

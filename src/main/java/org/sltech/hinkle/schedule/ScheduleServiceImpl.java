@@ -1,4 +1,4 @@
-package org.sltech.hinkle.schedule.BusinessLayer;
+package org.sltech.hinkle.schedule;
 
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
 import org.sltech.hinkle.appointment.AppointmentBooking;
@@ -7,13 +7,11 @@ import org.sltech.hinkle.appointment.AppointmentStatus;
 import org.sltech.hinkle.appointment.EmployeeServiceCapacityRepository;
 import org.sltech.hinkle.schedule.DataAccessLayer.Schedule;
 import org.sltech.hinkle.schedule.DataAccessLayer.ScheduleRepository;
-import org.sltech.hinkle.schedule.DataMapper.CustomerDetails;
-import org.sltech.hinkle.schedule.DataMapper.Details;
-import org.sltech.hinkle.schedule.DataMapper.Entry;
-import org.sltech.hinkle.schedule.DataMapper.ScheduleView;
-import org.sltech.hinkle.schedule.DataMapper.ServiceName;
-import org.sltech.hinkle.schedule.DataMapper.Shift;
-import org.sltech.hinkle.schedule.DataMapper.VehicleDetails;
+import org.sltech.hinkle.schedule.DataMapper.ScheduleResponseMapper;
+import org.sltech.hinkle.schedule.PresentationLayer.AppointmentDetailsResponseModel;
+import org.sltech.hinkle.schedule.PresentationLayer.ScheduleAppointmentResponseModel;
+import org.sltech.hinkle.schedule.PresentationLayer.ScheduleResponseModel;
+import org.sltech.hinkle.schedule.PresentationLayer.ScheduleShiftResponseModel;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.springframework.http.HttpStatus;
@@ -45,6 +43,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     private final ServiceRepository services;
     private final CustomerRepository customers;
     private final VehicleRepository vehicles;
+    private final ScheduleResponseMapper mapper;
 
     public ScheduleServiceImpl(
             ScheduleRepository schedules,
@@ -52,17 +51,19 @@ public class ScheduleServiceImpl implements ScheduleService {
             EmployeeServiceCapacityRepository capacities,
             ServiceRepository services,
             CustomerRepository customers,
-            VehicleRepository vehicles) {
+            VehicleRepository vehicles,
+            ScheduleResponseMapper mapper) {
         this.schedules = schedules;
         this.appointments = appointments;
         this.capacities = capacities;
         this.services = services;
         this.customers = customers;
         this.vehicles = vehicles;
+        this.mapper = mapper;
     }
 
     @Override
-    public ScheduleView view(String uid, boolean allStaff, LocalDate date, View view) {
+    public ScheduleResponseModel view(String uid, boolean allStaff, LocalDate date, View view) {
         LocalDate today = LocalDate.now();
         LocalDate selected = date == null ? today : date;
 
@@ -83,13 +84,12 @@ public class ScheduleServiceImpl implements ScheduleService {
         List<Schedule> staffShifts = allStaff
                 ? schedules.findAll()
                 : schedules.findByEmployeeId(uid);
-        List<Shift> visibleShifts = staffShifts.stream()
+        List<ScheduleShiftResponseModel> visibleShifts = staffShifts.stream()
                 .filter(shift -> shift.getStartsAt().isBefore(rangeEnd)
                         && shift.getEndsAt().isAfter(rangeStart))
                 .sorted(Comparator.comparing(Schedule::getStartsAt)
                         .thenComparing(Schedule::getId))
-                .map(shift -> new Shift(shift.getId(), shift.getEmployeeId(),
-                        shift.getStartsAt(), shift.getEndsAt()))
+                .map(mapper::toShift)
                 .toList();
 
         List<AppointmentBooking> bookings = allStaff
@@ -103,51 +103,35 @@ public class ScheduleServiceImpl implements ScheduleService {
                 .distinct()
                 .toList();
 
-        Map<UUID, ServiceName> names = new HashMap<>();
-        services.findAllById(serviceIds).forEach(service -> names.put(
-                service.getId(),
-                new ServiceName(service.getName(),
-                        service.getEnglish() == null ? null : service.getEnglish().getName())));
+        var servicesById = services.findAllById(serviceIds).stream()
+                .collect(Collectors.toMap(service -> service.getId(), service -> service));
 
         Set<Long> conflicts = conflictingBookings(bookings, rangeStart, rangeEnd);
-        List<Entry> entries = bookings.stream()
-                .map(booking -> entry(booking, names.get(booking.getServiceId()),
+        List<ScheduleAppointmentResponseModel> entries = bookings.stream()
+                .map(booking -> mapper.toAppointment(booking, servicesById.get(booking.getServiceId()),
                         conflicts.contains(booking.getId())))
                 .toList();
 
-        return new ScheduleView(
+        return new ScheduleResponseModel(
                 today, selected, from, to, ZoneId.systemDefault().getId(),
                 visibleShifts, entries);
     }
 
     @Override
-    public Details details(String uid, boolean owner, long id) {
+    public AppointmentDetailsResponseModel details(String uid, boolean owner, long id) {
         AppointmentBooking booking = appointments.findById(id)
                 .filter(appointment -> owner || uid.equals(appointment.getEmployeeId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        ServiceName service = services.findById(booking.getServiceId())
-                .map(item -> new ServiceName(item.getName(),
-                        item.getEnglish() == null ? null : item.getEnglish().getName()))
-                .orElse(null);
+        var service = services.findById(booking.getServiceId()).orElse(null);
 
-        CustomerDetails customer = booking.getCustomerId() == null ? null
-                : customers.findById(booking.getCustomerId())
-                .map(item -> new CustomerDetails(item.getFirstName(), item.getLastName(),
-                        item.getEmail(), item.getPhoneNumber()))
-                .orElse(null);
+        var customer = booking.getCustomerId() == null ? null
+                : customers.findById(booking.getCustomerId()).orElse(null);
 
-        VehicleDetails vehicle = booking.getVehicleId() == null ? null
-                : vehicles.findById(booking.getVehicleId())
-                .map(item -> new VehicleDetails(item.getLabel(), item.getVehicleType().name()))
-                .orElse(null);
+        var vehicle = booking.getVehicleId() == null ? null
+                : vehicles.findById(booking.getVehicleId()).orElse(null);
 
-        return new Details(entry(booking, service, false), customer, vehicle);
-    }
-
-    private static Entry entry(AppointmentBooking booking, ServiceName service, boolean conflict) {
-        return new Entry(booking.getId(), booking.getEmployeeId(),
-                booking.getStartsAt(), booking.getEndsAt(), booking.getStatus(), service, conflict);
+        return mapper.toDetails(booking, service, customer, vehicle);
     }
 
     private Set<Long> conflictingBookings(

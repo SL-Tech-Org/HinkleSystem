@@ -8,6 +8,7 @@ export const en: typeof fr = {
     about: "About",
     contact: "Contact",
     welcomeBack: "Welcome back!",
+    welcomeOwner: "Welcome, Kader!",
     dashboard: "Dashboard",
     schedule: {
         title: "Work Schedule",
@@ -23,6 +24,8 @@ export const en: typeof fr = {
         conflict: "Scheduling conflict. One or more bookings exceed staff capacity.",
         noShifts: "No shifts recorded",
         noAppointments: "No appointments",
+        oneAppointment: "appointment",
+        appointments: "appointments",
         shifts: "Working hours",
         details: "Appointment details",
         loadingDetails: "Loading appointment details…",
@@ -38,7 +41,8 @@ export const en: typeof fr = {
         vehicle: "Vehicle",
         missing: "Unavailable",
         views: { DAY: "Day", WEEK: "Week", MONTH: "Month" },
-        statuses: { PENDING: "Pending", CONFIRMED: "Confirmed", CANCELLED: "Cancelled" }
+        statuses: { PENDING: "Pending", CONFIRMED: "Confirmed", CANCELLED: "Cancelled" },
+        conflictLegend: "Scheduling conflict",
     },
     toggleNavigation: "Toggle navigation",
     mainNavigation: "Main navigation",

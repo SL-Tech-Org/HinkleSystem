@@ -145,6 +145,14 @@ class SecurityConfigTest {
                 Arguments.of("GET", "/api/schedules/me", "CUSTOMER", 403),
                 Arguments.of("GET", "/api/schedules/me", "EMPLOYEE", 200),
                 Arguments.of("GET", "/api/schedules/me", "OWNER", 200),
+                Arguments.of("GET", "/api/schedules/employees", null, 401),
+                Arguments.of("GET", "/api/schedules/employees", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/schedules/employees", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/schedules/employees", "OWNER", 200),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", null, 401),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "EMPLOYEE", 404),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "OWNER", 404),
 
                 // Owner schedule management
                 Arguments.of("GET", "/api/schedules/employees/1", "EMPLOYEE", 403),
@@ -275,7 +283,6 @@ class SecurityConfigTest {
             "/api/reports/popularity",
             "/api/expenses",
             "/api/employees",
-            "/api/schedules/me",
             "/api/schedules/employees/{id}",
             "/api/appointments/{id}",
             "/api/appointments/{id}/status",

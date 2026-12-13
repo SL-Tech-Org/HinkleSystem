@@ -27,6 +27,19 @@ interface Appointment extends Interval {
     conflict: boolean;
 }
 
+interface AppointmentBlock {
+    item: Appointment;
+    start: number;
+    end: number;
+    lane: number;
+}
+
+interface CalendarDay {
+    date: string;
+    blocks: AppointmentBlock[];
+    laneCount: number;
+}
+
 interface ScheduleResponse {
     today: string;
     selected: string;
@@ -48,7 +61,19 @@ interface AppointmentDetails {
     vehicle: { label: string; type: string } | null;
 }
 
-const hourHeight = 80;
+const demoStaffNames = new Map<string, string>([
+    ['demo-hicham', 'Hicham'],
+    ['demo-abdellatif', 'Abdellatif'],
+    ['demo-samir', 'Samir'],
+    ['demo-mahran', 'Mahran'],
+    ['demo-kader', 'Kader']
+]);
+
+const openingMinutes = 8 * 60;
+const sundayOpeningMinutes = 8 * 60 + 30;
+const closingMinutes = 17 * 60;
+const breakStartMinutes = 12 * 60;
+const breakEndMinutes = 14 * 60;
 
 // Keep the date and clock fields returned by the backend during calendar arithmetic.
 function calendarDate(value: string): Date {
@@ -78,15 +103,20 @@ function blocksForDay<T extends Interval>(items: T[], day: string) {
         .sort((first, second) => first.start - second.start);
 }
 
-function positionAppointments(items: Appointment[], day: string) {
+function positionAppointments(
+    items: Appointment[], day: string, start: number, end: number
+): Pick<CalendarDay, 'blocks' | 'laneCount'> {
     const laneEnds: number[] = [];
 
-    const blocks = blocksForDay(items, day).map(block => {
-        const freeLane = laneEnds.findIndex(end => end <= block.start);
-        const lane = freeLane === -1 ? laneEnds.length : freeLane;
-        laneEnds[lane] = block.end;
-        return { ...block, lane };
-    });
+    const blocks = blocksForDay(items, day)
+        .map(block => ({ ...block, start: Math.max(start, block.start), end: Math.min(end, block.end) }))
+        .filter(block => block.start < block.end)
+        .map(block => {
+            const freeLane = laneEnds.findIndex(laneEnd => laneEnd <= block.start);
+            const lane = freeLane === -1 ? laneEnds.length : freeLane;
+            laneEnds[lane] = block.end;
+            return { ...block, lane };
+        });
 
     return { blocks, laneCount: Math.max(1, laneEnds.length) };
 }
@@ -109,12 +139,14 @@ export class WorkSchedule {
     private requestedDate?: string;
     private activeAppointmentId?: number;
     private openingButton?: HTMLButtonElement;
+    private readonly knownStaff = signal<string[]>([]);
 
     readonly text = computed(() => this.i18n.text().schedule);
     readonly views: View[] = ['DAY', 'WEEK', 'MONTH'];
-    readonly statuses: Status[] = ['PENDING', 'CONFIRMED', 'CANCELLED'];
+    readonly statuses: Status[] = ['CONFIRMED', 'PENDING', 'CANCELLED'];
     readonly view = signal<View>('WEEK');
-    readonly staff = signal('');
+    // Null means the initial staff selection has not been made yet.
+    readonly selectedStaff = signal<string | null>(null);
     readonly schedule = signal<ScheduleResponse | null>(null);
     readonly loading = signal(false);
     readonly loadFailed = signal(false);
@@ -122,25 +154,26 @@ export class WorkSchedule {
     readonly loadingDetails = signal(false);
     readonly detailsFailed = signal(false);
 
-    readonly staffIds = computed(() => {
-        const schedule = this.schedule();
-        if (!schedule) return [];
+    readonly staffOptions = computed(() =>
+        this.knownStaff()
+            .map(id => ({ id, name: this.staffName(id) }))
+            .sort((first, second) => first.name.localeCompare(second.name, this.i18n.locale())));
 
-        return [...new Set(
-            [...schedule.shifts, ...schedule.appointments].map(item => item.employeeId)
-        )].sort((first, second) =>
-            this.staffName(first).localeCompare(this.staffName(second), this.i18n.locale()));
+    private readonly visibleAppointments = computed(() => {
+        const appointments = this.schedule()?.appointments ?? [];
+        const selectedStaff = this.selectedStaff();
+        return selectedStaff
+            ? appointments.filter(appointment => appointment.employeeId === selectedStaff)
+            : appointments;
     });
 
-    readonly days = computed(() => {
+    readonly days = computed<CalendarDay[]>(() => {
         const schedule = this.schedule();
         if (!schedule) return [];
 
-        const staff = this.staff();
-        const shifts = schedule.shifts.filter(shift => !staff || shift.employeeId === staff);
-        const appointments = schedule.appointments.filter(
-            appointment => !staff || appointment.employeeId === staff
-        );
+        const month = this.view() === 'MONTH';
+        const start = month ? 0 : this.timeline().start;
+        const end = month ? 1440 : closingMinutes;
         const dates: string[] = [];
 
         for (let date = schedule.from; date < schedule.to; date = addDays(date, 1)) {
@@ -149,29 +182,49 @@ export class WorkSchedule {
 
         return dates.map(date => ({
             date,
-            shifts: blocksForDay(shifts, date),
-            ...positionAppointments(appointments, date)
+            ...positionAppointments(this.visibleAppointments(), date, start, end)
         }));
     });
 
     readonly timeline = computed(() => {
-        const blocks = this.days().flatMap(day => [...day.shifts, ...day.blocks]);
-        const start = Math.floor(Math.min(480, ...blocks.map(block => block.start)) / 60) * 60;
-        const end = Math.ceil(Math.max(1020, ...blocks.map(block => block.end)) / 60) * 60;
+        const selected = this.schedule()?.selected;
+        const start = this.view() === 'DAY' && selected ? this.opensAt(selected) : openingMinutes;
+        const end = closingMinutes;
+        const firstHour = Math.ceil(start / 60) * 60;
+        const hours = Array.from(
+            { length: (end - firstHour) / 60 + 1 }, (_, index) => firstHour + index * 60);
 
-        return {
-            start,
-            height: this.minuteHeight(end - start),
-            hours: Array.from({ length: (end - start) / 60 }, (_, index) => start + index * 60)
-        };
+        return { start, end, hours: firstHour === start ? hours : [start, ...hours] };
     });
 
-    readonly hasConflict = computed(() =>
-        this.days().some(day => day.blocks.some(block => block.item.conflict)));
+    readonly closingMinutes = closingMinutes;
+    readonly breakStartMinutes = breakStartMinutes;
+    readonly breakEndMinutes = breakEndMinutes;
 
-    readonly monthStartColumn = computed(() => {
-        const from = this.schedule()?.from;
-        return from ? (calendarDate(from).getUTCDay() + 6) % 7 + 1 : 1;
+    opensAt(date: string): number {
+        return calendarDate(date).getUTCDay() === 0 ? sundayOpeningMinutes : openingMinutes;
+    }
+
+    isFriday(date: string): boolean {
+        return calendarDate(date).getUTCDay() === 5;
+    }
+
+    readonly weekdays = Array.from({ length: 7 }, (_, day) => addDays('2024-01-01', day));
+
+    readonly hasConflict = computed(() =>
+        this.visibleAppointments().some(appointment => appointment.conflict));
+
+    readonly monthCells = computed(() => {
+        const days = this.days();
+        if (!days.length) return [];
+
+        const first = days[0].date;
+        const offset = (calendarDate(first).getUTCDay() + 6) % 7;
+        const count = Math.ceil((offset + days.length) / 7) * 7;
+        return Array.from({ length: count }, (_, index) => {
+            const day = days[index - offset];
+            return { day, date: addDays(first, index - offset) };
+        });
     });
 
     constructor() {
@@ -193,10 +246,18 @@ export class WorkSchedule {
             .subscribe({
                 next: schedule => {
                     this.requestedDate = schedule.selected;
-                    this.schedule.set(schedule);
-                    if (this.staff() && !this.staffIds().includes(this.staff())) {
-                        this.staff.set('');
+                    const staffIds = [
+                        ...schedule.shifts.map(shift => shift.employeeId),
+                        ...schedule.appointments.map(appointment => appointment.employeeId)
+                    ];
+                    this.knownStaff.update(known => [...new Set([...known, ...staffIds])]);
+
+                    if (this.selectedStaff() === null) {
+                        const uid = this.authorization.user()?.firebaseUid;
+                        this.selectedStaff.set(uid && staffIds.includes(uid) ? uid : '');
                     }
+
+                    this.schedule.set(schedule);
                     this.loading.set(false);
                 },
                 error: () => {
@@ -218,6 +279,11 @@ export class WorkSchedule {
         this.load();
     }
 
+    openDay(date: string): void {
+        this.view.set('DAY');
+        this.load(date);
+    }
+
     move(direction: -1 | 1): void {
         const schedule = this.schedule();
         if (!schedule) return;
@@ -234,7 +300,11 @@ export class WorkSchedule {
     }
 
     staffName(uid: string): string {
-        return uid === this.authorization.user()?.firebaseUid ? this.text().me : uid;
+        if (uid === this.authorization.user()?.firebaseUid) {
+            return this.text().me;
+        }
+
+        return demoStaffNames.get(uid) ?? uid;
     }
 
     canOpenDetails(appointment: Appointment): boolean {
@@ -273,8 +343,20 @@ export class WorkSchedule {
     }
 
     hourLabel(minutes: number): string {
-        const hour = String(minutes / 60).padStart(2, '0');
-        return this.dateLabel(`2000-01-01T${hour}:00:00`, { hour: 'numeric', minute: '2-digit' });
+        const hour = String(Math.floor(minutes / 60)).padStart(2, '0');
+        const minute = String(minutes % 60).padStart(2, '0');
+        return `${hour}:${minute}`;
+    }
+
+    appointmentStartLabel(appointment: Appointment): string {
+        return appointment.startsAt.slice(11, 16);
+    }
+
+    dayLabel(day: CalendarDay): string {
+        const date = this.dateLabel(day.date, { dateStyle: 'full' });
+        const count = day.blocks.length;
+        const label = count === 1 ? this.text().oneAppointment : this.text().appointments;
+        return `${date} · ${count ? `${count} ${label}` : this.text().noAppointments}`;
     }
 
     timeRange(interval: Interval): string {
@@ -286,8 +368,9 @@ export class WorkSchedule {
         return `${this.dateLabel(interval.startsAt, options)} – ${this.dateLabel(interval.endsAt, options)}`;
     }
 
-    minuteHeight(minutes: number): number {
-        return minutes * hourHeight / 60;
+    timelinePercent(minutes: number): number {
+        const { start, end } = this.timeline();
+        return 100 * minutes / (end - start);
     }
 
     openDetails(appointment: Appointment, button: HTMLButtonElement): void {
@@ -328,5 +411,18 @@ export class WorkSchedule {
         this.details.set(null);
         this.openingButton?.focus();
         this.openingButton = undefined;
+    }
+
+    readonly timedColumns = computed(() => {
+        return `2.8rem repeat(${this.days().length}, minmax(0, 1fr))`;
+    });
+
+    appointmentLabel(appointment: Appointment): string {
+        return [
+            this.timeRange(appointment),
+            this.serviceName(appointment),
+            this.staffName(appointment.employeeId),
+            this.statusLabel(appointment)
+        ].join(' · ');
     }
 }

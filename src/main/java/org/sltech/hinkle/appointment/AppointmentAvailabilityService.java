@@ -12,14 +12,18 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import java.time.LocalTime;
 
 @org.springframework.stereotype.Service // @Service confuses the IDE
 public class AppointmentAvailabilityService {
-    private static final int SLOT_INTERVAL_MINUTES = 30;
+    private static final int SLOT_INTERVAL_MINUTES = 5;
+    private static final LocalTime APPOINTMENT_BREAK_START = LocalTime.of(12, 0);
+    private static final LocalTime APPOINTMENT_BREAK_END = LocalTime.of(14, 0);
 
     private final ServiceRepository services;
     private final BusinessHoursRepository businessHours;
@@ -113,31 +117,39 @@ public class AppointmentAvailabilityService {
 
         Map<LocalDateTime, AvailabilitySlot> slots = new LinkedHashMap<>();
         LocalDateTime now = LocalDateTime.now(clock.withZone(businessTimeZone));
+        boolean friday = date.getDayOfWeek() == DayOfWeek.FRIDAY;
+        LocalDateTime breakStart = date.atTime(APPOINTMENT_BREAK_START);
+        LocalDateTime breakEnd = date.atTime(APPOINTMENT_BREAK_END);
+
         for (BusinessHours window : hours) {
-            LocalDateTime candidate = date.atTime(window.getOpensAt());
+            LocalDateTime startsAt = date.atTime(window.getOpensAt());
             LocalDateTime closesAt = date.atTime(window.getClosesAt());
-            while (!candidate.plusMinutes(service.getMaxDuration()).isAfter(closesAt)) {
-                if (!candidate.isAfter(now)) {
-                    candidate = candidate.plusMinutes(SLOT_INTERVAL_MINUTES);
-                    continue;
-                }
-                LocalDateTime startsAt = candidate;
+
+            while (true) {
                 LocalDateTime endsAt = startsAt.plusMinutes(service.getMaxDuration());
-                int freeCapacity =
-                        qualifiedEmployees.stream()
-                                .mapToInt(
-                                        employee ->
-                                                freeCapacity(
-                                                        employee,
-                                                        bookingsByEmployee.get(
-                                                                employee.getEmployeeId()),
-                                                        startsAt,
-                                                        endsAt))
-                                .sum();
-                slots.put(
-                        startsAt,
-                        new AvailabilitySlot(startsAt, endsAt, freeCapacity > 0, freeCapacity));
-                candidate = candidate.plusMinutes(SLOT_INTERVAL_MINUTES);
+                if (endsAt.isAfter(closesAt)) {
+                    break;
+                }
+
+                boolean overlapsBreak = friday
+                        && startsAt.isBefore(breakEnd)
+                        && endsAt.isAfter(breakStart);
+
+                if (startsAt.isAfter(now) && !overlapsBreak) {
+                    LocalDateTime slotStart = startsAt;
+                    int freeCapacity = qualifiedEmployees.stream()
+                            .mapToInt(employee -> freeCapacity(
+                                    employee,
+                                    bookingsByEmployee.get(employee.getEmployeeId()),
+                                    slotStart,
+                                    endsAt))
+                            .sum();
+
+                    slots.put(slotStart,
+                            new AvailabilitySlot(slotStart, endsAt, freeCapacity > 0, freeCapacity));
+                }
+
+                startsAt = startsAt.plusMinutes(SLOT_INTERVAL_MINUTES);
             }
         }
 

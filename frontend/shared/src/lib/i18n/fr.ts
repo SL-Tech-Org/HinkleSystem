@@ -6,6 +6,7 @@ export const fr = {
     about: "À propos",
     contact: "Contact",
     welcomeBack: "Bon retour!",
+    welcomeOwner: "Bienvenue, Kader!",
     dashboard: "Tableau de bord",
     schedule: {
         title: "Horaire de travail",
@@ -21,6 +22,8 @@ export const fr = {
         conflict: "Conflit d’horaire. Des réservations dépassent la capacité du personnel.",
         noShifts: "Aucun quart enregistré",
         noAppointments: "Aucun rendez-vous",
+        oneAppointment: "rendez-vous",
+        appointments: "rendez-vous",
         shifts: "Heures de travail",
         details: "Détails du rendez-vous",
         loadingDetails: "Chargement des détails du rendez-vous…",
@@ -36,7 +39,8 @@ export const fr = {
         vehicle: "Véhicule",
         missing: "Indisponible",
         views: { DAY: "Jour", WEEK: "Semaine", MONTH: "Mois" },
-        statuses: { PENDING: "En attente", CONFIRMED: "Confirmé", CANCELLED: "Annulé" }
+        statuses: { PENDING: "En attente", CONFIRMED: "Confirmé", CANCELLED: "Annulé" },
+        conflictLegend: "Conflit d’horaire"
     },
     toggleNavigation: "Afficher ou masquer le menu",
     mainNavigation: "Navigation principale",
