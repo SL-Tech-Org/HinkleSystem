@@ -144,7 +144,10 @@ describe('public and portal layouts', () => {
             ...router.config.filter(route => route.path !== 'customer-portal'),
             {
                 path: 'customer-portal',
-                children: [{ path: 'appointments', component: AccessDenied }],
+                children: [
+                    { path: 'vehicles', component: AccessDenied },
+                    { path: 'appointments', component: AccessDenied },
+                ],
             },
         ]);
         account.set({ email: 'customer@example.invalid' });
@@ -159,6 +162,13 @@ describe('public and portal layouts', () => {
             .toContain('My appointments');
         expect(footer.nativeElement.querySelector('.footer-navigation a[href="/customer-portal/appointments"]')?.textContent)
             .toContain('My appointments');
+
+        navbar.componentInstance.toggleAccount();
+        navbar.detectChanges();
+        expect(navbar.nativeElement.querySelectorAll('.account-dropdown .account-link'))
+            .toHaveLength(1);
+        expect(navbar.nativeElement.querySelector('.account-dropdown .account-link')?.getAttribute('href'))
+            .toBe('/customer-portal/vehicles');
 
         role.set({ role: Role.EMPLOYEE });
         navbar.detectChanges();
