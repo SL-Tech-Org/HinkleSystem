@@ -88,7 +88,8 @@ export default defineConfig({
             testMatch: [
                 '**/rbac.spec.ts',
                 '**/service-edit.spec.ts',
-                '**/service-edit-errors.spec.ts'
+                '**/service-edit-errors.spec.ts',
+                '**/vehicle-management.spec.ts',
             ],
             use: {
                 ...devices['iPhone 13'],
