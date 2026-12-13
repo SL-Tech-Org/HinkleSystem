@@ -14,7 +14,7 @@ public class EmployeeResponseMapper {
         empl.setFirstName(employee.getFirstName());
         empl.setLastName(employee.getLastName());
         empl.setPhoneNumber(employee.getPhoneNumber());
-        empl.setEmail(empl.getEmail());
+        empl.setEmail(employee.getEmail());
         return empl;
     }
 }

@@ -89,6 +89,7 @@ export default defineConfig({
                 '**/service-edit.spec.ts',
                 '**/service-edit-errors.spec.ts',
                 '**/vehicle-management.spec.ts',
+                '**/employee-management.spec.ts'
             ],
             use: {
                 ...devices['iPhone 13'],

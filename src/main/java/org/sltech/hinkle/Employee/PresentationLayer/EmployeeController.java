@@ -1,7 +1,5 @@
 package org.sltech.hinkle.Employee.PresentationLayer;
 
-import lombok.Getter;
-
 import org.sltech.hinkle.Employee.BusinessLayer.EmployeeService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
