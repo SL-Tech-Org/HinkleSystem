@@ -196,25 +196,19 @@ describe('public and portal layouts', () => {
         ] as const) {
             role.set({ role: value });
             fixture.detectChanges();
-// <<<<<<< HEAD
-//             expect(portal.navigationItems()).toEqual(
-//                 value === Role.OWNER
-//                     ? [
-//                           { label: 'Dashboard', path },
-//                           { label: 'Services', path: '/owner-portal/services' },
-//                           { label: 'Employees', path: '/owner-portal/employees' },
-//                       ]
-//                     : [{ label: 'Dashboard', path }]
-//             );
-// =======
-            expect(portal.navigationItems()).toEqual([
-                { label: 'Dashboard', path },
-                { label: 'Work Schedule', path: `${path}/schedule` },
-                { label: 'Employees', path: '/owner-portal/employees' },
-                ...(value === Role.OWNER
-                    ? [{ label: 'Services', path: '/owner-portal/services' }]
-                    : [])
-            ]);
+
+      expect(portal.navigationItems()).toEqual(
+           value === Role.OWNER
+               ? [
+  { label: 'Dashboard', path: '/owner-portal' },
+  { label: 'Work Schedule', path: '/owner-portal/schedule' },
+  { label: 'Services', path: '/owner-portal/services' },
+  { label: 'Employees', path: '/owner-portal/employees' }
+                    ]
+                    : [{ label: 'Dashboard', path },  { label: 'Work Schedule', path: '/employee-portal/schedule' } ]
+            );
+
+
 
             expect(fixture.nativeElement.querySelector('.portal-title')).toBeNull();
             expect(fixture.nativeElement.querySelector('.brand').getAttribute('href')).toBe(path);
