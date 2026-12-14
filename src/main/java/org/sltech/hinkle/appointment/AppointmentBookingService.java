@@ -22,6 +22,7 @@ import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,6 +60,11 @@ public class AppointmentBookingService {
 
     @Transactional
     public AppointmentResponse createAppointment(CreateAppointmentRequest request) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException("Authentication required to create an appointment.");
+        }
+
         Vehicle vehicle;
         Customer customer;
         if (authorization.isCustomer()) {
@@ -93,7 +99,6 @@ public class AppointmentBookingService {
                 request.serviceId(), employeeId, customer.getCustomerId(), vehicle.getVehicleId(),
                 vehicle.getLabel(), vehicle.getVehicleType().name(),
                 slot.startsAt(), slot.endsAt()));
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
         history.save(new AppointmentStatusHistory(
                 appointment.getId(), null, appointment.getStatus(), appointment.getVersion(),
                 "Appointment created", authentication.getName(), Instant.now()));
