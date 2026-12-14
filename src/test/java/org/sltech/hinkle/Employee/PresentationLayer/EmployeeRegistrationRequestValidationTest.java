@@ -66,11 +66,11 @@ class EmployeeRegistrationRequestValidationTest {
     }
 
     @Test
-    void rejectsNamesShorterThanThreeCharacters() {
+    void rejectsNamesShorterThanTwoCharacters() {
         // Arrange: both names are shorter than the minimum length.
         EmployeeRegistrationRequest request = new EmployeeRegistrationRequest(
-                "Al",
-                "Li",
+                "A",
+                "L",
                 "514-555-0100"
         );
 
@@ -83,15 +83,15 @@ class EmployeeRegistrationRequestValidationTest {
     }
 
     @Test
-    void rejectsNamesLongerThanFifteenCharacters() {
+    void rejectsNamesLongerThanTwentyFiveCharacters() {
         // Arrange: both names exceed the maximum length.
         EmployeeRegistrationRequest request = new EmployeeRegistrationRequest(
-                "AlexandertheGreat",
-                "Longlastnamehere",
+                "AlexandertheGreatDontThinkSoPookieBear",
+                "LonglastnamehereYeahhIminSpagnaaLolBibibou",
                 "514-555-0100"
         );
 
-        // Act + assert: both name fields violate @Size(max = 15).
+        // Act + assert: both name fields violate @Size(max = 25).
         Set<ConstraintViolation<EmployeeRegistrationRequest>> violations =
                 validator.validate(request);
 

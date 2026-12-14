@@ -8,6 +8,6 @@ public record EmployeeRegistrationRequest(
         @NotBlank @Size(min = 2, max = 25)String firstName,
         @NotBlank @Size(min = 2, max = 25)String lastName,
         @NotBlank @Pattern(
-                regexp = "[0-9 ().+-]{10,}$") String phoneNumber
+                regexp = "^(?=(?:\\D*\\d){10,11}\\D*$)[0-9 ().+-]+$") String phoneNumber
 ) {
 }
