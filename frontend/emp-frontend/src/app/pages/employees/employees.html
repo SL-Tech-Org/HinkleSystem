@@ -97,7 +97,7 @@
         <div class="form-field">
           <label for="employee-first-name">{{ text().firstName }}</label>
           <input id="employee-first-name" name="firstName" type="text" autocomplete="given-name" required minlength="2"
-            maxlength="25" [(ngModel)]="draft.firstName" #firstNameCtrl="ngModel"
+            maxlength="15" [(ngModel)]="draft.firstName" #firstNameCtrl="ngModel"
             [attr.aria-invalid]="firstNameCtrl.invalid && firstNameCtrl.touched"
             [attr.aria-describedby]="firstNameCtrl.invalid && firstNameCtrl.touched ? 'first-name-error' : null"
             autofocus />
@@ -115,7 +115,7 @@
         <div class="form-field">
           <label for="employee-last-name">{{ text().lastName }}</label>
           <input id="employee-last-name" name="lastName" type="text" autocomplete="family-name" required minlength="2"
-            maxlength="25" [(ngModel)]="draft.lastName" #lastNameCtrl="ngModel"
+            maxlength="15" [(ngModel)]="draft.lastName" #lastNameCtrl="ngModel"
             [attr.aria-invalid]="lastNameCtrl.invalid && lastNameCtrl.touched"
             [attr.aria-describedby]="lastNameCtrl.invalid && lastNameCtrl.touched ? 'last-name-error' : null" />
           @if (lastNameCtrl.invalid && lastNameCtrl.touched) {
@@ -145,7 +145,7 @@
         <div class="form-field">
           <label for="employee-phone">{{ text().phone }}</label>
           <input id="employee-phone" name="phoneNumber" type="tel" autocomplete="tel" required
-            pattern="^[0-9 ().+-]{10,}$" [(ngModel)]="draft.phoneNumber" #phoneCtrl="ngModel"
+            pattern="^(?:\+?1 ?)?[0-9]{3}-?[0-9]{3}-?[0-9]{4}$" [(ngModel)]="draft.phoneNumber" #phoneCtrl="ngModel"
             [attr.aria-invalid]="phoneCtrl.invalid && phoneCtrl.touched"
             [attr.aria-describedby]="phoneCtrl.invalid && phoneCtrl.touched ? 'phone-error' : null" />
           @if (phoneCtrl.invalid && phoneCtrl.touched) {

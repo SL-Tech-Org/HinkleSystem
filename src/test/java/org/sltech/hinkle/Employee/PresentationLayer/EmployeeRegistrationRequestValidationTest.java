@@ -83,7 +83,7 @@ class EmployeeRegistrationRequestValidationTest {
     }
 
     @Test
-    void rejectsNamesLongerThanTwentyFiveCharacters() {
+    void rejectsNamesLongerThanFifteenCharacters() {
         // Arrange: both names exceed the maximum length.
         EmployeeRegistrationRequest request = new EmployeeRegistrationRequest(
                 "AlexandertheGreatDontThinkSoPookieBear",
@@ -91,7 +91,7 @@ class EmployeeRegistrationRequestValidationTest {
                 "514-555-0100"
         );
 
-        // Act + assert: both name fields violate @Size(max = 25).
+        // Act + assert: both name fields violate @Size(max = 15).
         Set<ConstraintViolation<EmployeeRegistrationRequest>> violations =
                 validator.validate(request);
 
