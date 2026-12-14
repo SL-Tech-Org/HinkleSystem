@@ -96,9 +96,6 @@ export class PortalLayout {
             this.logoutErrorKey.set('logoutFailed');
         }
     }
-<<<<<<< HEAD
 
 }
-=======
-}
->>>>>>> 2be0fe7ba5f3deba74aca47d964ac16dd56199b5
+
