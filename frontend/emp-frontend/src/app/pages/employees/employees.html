@@ -119,6 +119,8 @@
                         type="text"
                         autocomplete="given-name"
                         required
+                        minlength="3"
+                        maxlength="25"
                         [(ngModel)]="draft.firstName"
                         #firstNameCtrl="ngModel"
                         [attr.aria-invalid]="firstNameCtrl.invalid && firstNameCtrl.touched"
@@ -139,6 +141,8 @@
                         type="text"
                         autocomplete="family-name"
                         required
+                        minlength="3"
+                        maxlength="25"
                         [(ngModel)]="draft.lastName"
                         #lastNameCtrl="ngModel"
                         [attr.aria-invalid]="lastNameCtrl.invalid && lastNameCtrl.touched"

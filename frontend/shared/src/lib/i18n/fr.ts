@@ -137,7 +137,6 @@ export const fr = {
     notApplicable: "Sans objet",
     startingAt: "À partir de",
     perUnit: "par unité",
-
     // Add inside `fr` in fr.ts
     employees: 'Employés',
     employeeTitle: 'Gestion des employés',

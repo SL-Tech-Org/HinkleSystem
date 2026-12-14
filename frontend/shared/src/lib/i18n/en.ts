@@ -68,8 +68,8 @@ export const en: typeof fr = {
     emailPrompt: "Enter your email",
     phonePrompt: "Enter your phone number",
     confirmPrompt: "Confirm your password",
-    firstRequired: "First name is required.",
-    lastRequired: "Last name is required.",
+    firstRequired: "First name is required. Must be at least 3 characters",
+    lastRequired: "Last name is required. Must be no more than 15 characters.",
     emailRequired: "Email is required.",
     emailInvalid: "Please enter a valid email address.",
     phoneRequired: "Phone number is required.",
@@ -139,6 +139,70 @@ export const en: typeof fr = {
     notApplicable: "Not applicable",
     startingAt: "Starting at",
     perUnit: "per unit",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
     // Add the matching keys inside `en` in en.ts
     employees: 'Employees',
     employeeTitle: 'Employee management',
