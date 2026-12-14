@@ -196,38 +196,36 @@ describe('public and portal layouts', () => {
         ] as const) {
             role.set({ role: value });
             fixture.detectChanges();
-<<<<<<< HEAD
-            expect(portal.navigationItems()).toEqual(
-                value === Role.OWNER
-                    ? [
-                          { label: 'Dashboard', path },
-                          { label: 'Services', path: '/owner-portal/services' },
-                          { label: 'Employees', path: '/owner-portal/employees' },
-                      ]
-                    : [{ label: 'Dashboard', path }]
-            );
-=======
+// <<<<<<< HEAD
+//             expect(portal.navigationItems()).toEqual(
+//                 value === Role.OWNER
+//                     ? [
+//                           { label: 'Dashboard', path },
+//                           { label: 'Services', path: '/owner-portal/services' },
+//                           { label: 'Employees', path: '/owner-portal/employees' },
+//                       ]
+//                     : [{ label: 'Dashboard', path }]
+//             );
+// =======
             expect(portal.navigationItems()).toEqual([
                 { label: 'Dashboard', path },
                 { label: 'Work Schedule', path: `${path}/schedule` },
+                { label: 'Employees', path: '/owner-portal/employees' },
                 ...(value === Role.OWNER
                     ? [{ label: 'Services', path: '/owner-portal/services' }]
                     : [])
             ]);
->>>>>>> 2be0fe7ba5f3deba74aca47d964ac16dd56199b5
+
             expect(fixture.nativeElement.querySelector('.portal-title')).toBeNull();
             expect(fixture.nativeElement.querySelector('.brand').getAttribute('href')).toBe(path);
             const links = Array.from(
                 (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar nav a'),
                 (link) => link.textContent?.trim()
             );
-<<<<<<< HEAD
-            expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services','Employees'] : ['Dashboard']);
-=======
             expect(links).toEqual(value === Role.OWNER
-                ? ['Dashboard', 'Work Schedule', 'Services']
+                ? ['Dashboard', 'Work Schedule', 'Services','Employees']
                 : ['Dashboard', 'Work Schedule']);
->>>>>>> 2be0fe7ba5f3deba74aca47d964ac16dd56199b5
+
         }
         fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();
