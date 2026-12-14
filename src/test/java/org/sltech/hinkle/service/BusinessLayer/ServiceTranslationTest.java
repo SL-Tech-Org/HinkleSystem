@@ -14,6 +14,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpStatus;
+
 class ServiceTranslationTest {
     @Test
     void translatesOnlyMissingEnglishFieldsAndKeepsManualDescription() throws Exception {
@@ -80,5 +85,46 @@ class ServiceTranslationTest {
         service.setDescription("Description française");
         service.setInclusions(List.of("Nettoyer les jantes"));
         return service;
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {
+            "{}",
+            "{\"translatedText\":[\"Wash\"]}",
+            "{\"translatedText\":[\"Wash\",\"Summary\",\"Description\",null]}",
+            "{\"translatedText\":[\"Wash\",\"Summary\",\"Description\",\"   \"]}"
+    })
+    void rejectsIncompleteTranslationResponses(String json) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/translate", exchange -> {
+            try {
+                exchange.getRequestBody().readAllBytes();
+
+                if (json == null) {
+                    exchange.sendResponseHeaders(204, -1);
+                } else {
+                    byte[] body = json.getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    exchange.sendResponseHeaders(200, body.length);
+                    exchange.getResponseBody().write(body);
+                }
+            } finally {
+                exchange.close();
+            }
+        });
+        server.start();
+
+        try {
+            var translator = new ServiceTranslation(
+                    "http://127.0.0.1:" + server.getAddress().getPort());
+
+            var error = assertThrows(ResponseStatusException.class,
+                    () -> translator.generate(source(), null));
+
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        } finally {
+            server.stop(0);
+        }
     }
 }

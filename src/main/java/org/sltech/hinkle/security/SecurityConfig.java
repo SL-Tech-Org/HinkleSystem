@@ -85,6 +85,14 @@ public class SecurityConfig {
                                         .requestMatchers("/api/reviews/**")
                                         .hasRole("CUSTOMER")
 
+                                        // Staff schedule reads must precede the owner-only schedules wildcard.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/schedules/employees",
+                                                "/api/schedules/me",
+                                                "/api/schedules/appointments/*")
+                                        .hasRole("EMPLOYEE")
+
                                         // Owner-only endpoints
                                         .requestMatchers(
                                                 "/api/reports/**",
@@ -106,7 +114,6 @@ public class SecurityConfig {
                                         // Employee and Owner endpoints
                                         .requestMatchers(
                                                 HttpMethod.GET,
-                                                "/api/schedules/me",
                                                 "/api/customers/*/vehicles")
                                         .hasRole("EMPLOYEE")
                                         .requestMatchers(

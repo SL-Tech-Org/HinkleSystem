@@ -8,7 +8,9 @@ export function requireTestCredentials(role: TestRole) {
     const password = process.env[`E2E_${role}_PASSWORD`] || process.env[`${role}_TEST_PASSWORD`];
 
     if (!email || !password) {
-        test.skip(true, `Set E2E_${role}_EMAIL and E2E_${role}_PASSWORD to run this authenticated journey`);
+        const message = `Set E2E_${role}_EMAIL and E2E_${role}_PASSWORD to run this authenticated journey`;
+        test.skip(true, message);
+        throw new Error(message);
     }
 
     return { email, password };

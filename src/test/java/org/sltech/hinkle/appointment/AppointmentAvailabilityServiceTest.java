@@ -28,6 +28,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 class AppointmentAvailabilityServiceTest {
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
@@ -89,9 +90,9 @@ class AppointmentAvailabilityServiceTest {
 
         assertEquals(60, result.durationMinutes());
         assertEquals(
-                List.of(OPENS_AT, OPENS_AT.plusMinutes(30), OPENS_AT.plusMinutes(60)),
+                IntStream.rangeClosed(0, 12).mapToObj(index -> OPENS_AT.plusMinutes(index * 5)).toList(),
                 result.slots().stream().map(slot -> slot.startsAt().toLocalTime()).toList());
-        assertEquals(LocalTime.of(11, 0), result.slots().get(2).endsAt().toLocalTime());
+        assertEquals(LocalTime.of(11, 0), result.slots().getLast().endsAt().toLocalTime());
     }
 
     @Test
@@ -119,9 +120,9 @@ class AppointmentAvailabilityServiceTest {
 
         assertTrue(result.slots().get(0).available());
         assertEquals(1, result.slots().get(0).availableCapacity());
-        assertTrue(result.slots().get(1).available());
-        assertEquals(1, result.slots().get(1).availableCapacity());
-        assertEquals(2, result.slots().get(2).availableCapacity());
+        assertTrue(result.slots().get(6).available());
+        assertEquals(1, result.slots().get(6).availableCapacity());
+        assertEquals(2, result.slots().get(12).availableCapacity());
     }
 
     @Test
@@ -148,8 +149,8 @@ class AppointmentAvailabilityServiceTest {
 
         assertFalse(result.slots().get(0).available());
         assertEquals(0, result.slots().get(0).availableCapacity());
-        assertTrue(result.slots().get(2).available());
-        assertEquals(2, result.slots().get(2).availableCapacity());
+        assertTrue(result.slots().get(12).available());
+        assertEquals(2, result.slots().get(12).availableCapacity());
     }
 
     @Test
@@ -180,7 +181,7 @@ class AppointmentAvailabilityServiceTest {
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
         assertFalse(result.slots().get(0).available());
-        assertTrue(result.slots().get(1).available());
+        assertTrue(result.slots().get(6).available());
         verify(appointments)
                 .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
                         List.of("employee-1"),
@@ -233,8 +234,31 @@ class AppointmentAvailabilityServiceTest {
         var result = availability.getAvailability(SERVICE_ID, FIXED_TODAY);
 
         assertEquals(
-                List.of(LocalTime.of(11, 0), LocalTime.of(11, 30)),
+                IntStream.rangeClosed(0, 8)
+                        .mapToObj(index -> LocalTime.of(10, 50).plusMinutes(index * 5))
+                        .toList(),
                 result.slots().stream().map(slot -> slot.startsAt().toLocalTime()).toList());
+    }
+
+    @Test
+    void blocksAppointmentsThatOverlapTheBreakOnlyOnFriday() {
+        LocalDate friday = LocalDate.of(2030, 6, 7);
+        LocalDate thursday = friday.minusDays(1);
+        for (LocalDate date : List.of(thursday, friday)) {
+            when(businessHours.findAllByDayOfWeekOrderByOpensAt(date.getDayOfWeek()))
+                    .thenReturn(List.of(hours(date.getDayOfWeek(), OPENS_AT, LocalTime.of(17, 0))));
+        }
+
+        var fridaySlots = availability.getAvailability(SERVICE_ID, friday).slots();
+        assertTrue(fridaySlots.stream().anyMatch(slot -> slot.startsAt().equals(friday.atTime(11, 30))));
+        assertTrue(fridaySlots.stream().anyMatch(slot -> slot.startsAt().equals(friday.atTime(14, 0))));
+        assertFalse(fridaySlots.stream().anyMatch(slot ->
+                slot.startsAt().isBefore(friday.atTime(14, 0))
+                        && slot.endsAt().isAfter(friday.atTime(LocalTime.NOON))));
+
+        var thursdaySlots = availability.getAvailability(SERVICE_ID, thursday).slots();
+        assertTrue(thursdaySlots.stream().anyMatch(slot ->
+                slot.startsAt().equals(thursday.atTime(12, 5)) && slot.available()));
     }
 
     @Test

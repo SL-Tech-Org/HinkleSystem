@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface EmployeeServiceCapacityRepository extends JpaRepository<EmployeeServiceCapacity, Long> {
     List<EmployeeServiceCapacity> findAllByServiceIdAndActiveTrue(UUID serviceId);
+    List<EmployeeServiceCapacity> findAllByEmployeeIdInAndActiveTrue(List<String> employeeIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
