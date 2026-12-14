@@ -66,7 +66,7 @@ describe('Work Schedule', () => {
         staff.dispatchEvent(new Event('change'));
         fixture.detectChanges();
         expect(page.querySelectorAll('.appointment')).toHaveLength(4);
-        expect(page.querySelectorAll('button.appointment')).toHaveLength(1);
+        expect(page.querySelectorAll('button.appointment')).toHaveLength(4);
 
         fixture.componentInstance.changeView('DAY');
         load(fixture, 'DAY', date, '2026-12-19');

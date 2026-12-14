@@ -61,12 +61,7 @@
      [attr.aria-label]="text().mainNavigation">
 
     @for (item of navigation(); track item.path) {
-        @if (publicHomeUrl && item.path === '/') {
-            <a [href]="publicHomeUrl"
-               (click)="closeMenu()">
-                {{ item.label }}
-            </a>
-        } @else if (hasRoute(item.path) && !publicHomeUrl) {
+        @if (!publicHomeUrl && hasRoute(item.path)) {
             <a [routerLink]="item.path"
                routerLinkActive="active"
                ariaCurrentWhenActive="page"
