@@ -17,3 +17,14 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
+// export const employeeRegistrationAuth = getAuth(
+//     initializeApp(firebaseConfig, 'employee-registration')
+// );
+
+const employeeRegistrationApp = initializeApp(
+    firebaseConfig,
+    'employee-registration'
+);
+
+export const employeeRegistrationAuth = getAuth(employeeRegistrationApp);

@@ -111,6 +111,10 @@ public class SecurityConfig {
                                                 HttpMethod.PUT, "/api/appointments/*/employees")
                                         .hasRole("OWNER")
 
+                                        //Only the owner can create a new employee or see all employees info
+                                        .requestMatchers(HttpMethod.POST, "/api/employees/register-employee")
+                                        .hasRole("OWNER")
+
                                         // Employee and Owner endpoints
                                         .requestMatchers(
                                                 HttpMethod.GET,

@@ -1,0 +1,187 @@
+<section class="employees-page" aria-labelledby="employee-page-title">
+  <header class="page-header">
+    <div>
+      <h1 id="employee-page-title">{{ text().employeeTitle }}</h1>
+      <p>{{ text().employeeSubtitle }}</p>
+    </div>
+
+    <button #addEmployeeButton type="button" class="primary-button" (click)="openAddEmployee()">
+      <span aria-hidden="true">+</span>
+      {{ text().addEmployee }}
+    </button>
+  </header>
+
+  @if (noticeMessage()) {
+  <p class="notice" role="status" aria-live="polite">
+    {{ noticeMessage() }}
+  </p>
+  }
+
+  @if (isLoading()) {
+  <p class="page-message" role="status" aria-live="polite">
+    {{ text().employeesLoading }}
+  </p>
+  } @else if (loadErrorMessage()) {
+  <p class="page-error" role="alert">{{ loadErrorMessage() }}</p>
+  <button type="button" class="secondary-button" (click)="loadEmployees()">
+    {{ text().retry }}
+  </button>
+  } @else if (employees().length === 0) {
+  <div class="empty-state">
+    <h2>{{ text().employeesEmptyTitle }}</h2>
+    <p>{{ text().employeesEmptyDescription }}</p>
+    <button type="button" class="primary-button" (click)="openAddEmployee()">
+      <span aria-hidden="true">+</span>
+      {{ text().addEmployee }}
+    </button>
+  </div>
+  } @else {
+  <div class="employee-grid" role="list" [attr.aria-label]="text().employees">
+    @for (employee of employees(); track employee.email) {
+    <article class="employee-card" role="listitem">
+      <div class="employee-card-heading">
+        <div class="avatar" aria-hidden="true">
+          {{ employee.firstName.slice(0, 1).toUpperCase() }}
+        </div>
+
+        <div class="employee-identity">
+          <h2>{{ employee.firstName }} {{ employee.lastName }}</h2>
+          <span class="status">{{ text().employeeActive }}</span>
+        </div>
+      </div>
+
+      <dl class="employee-details">
+        <div>
+          <dt>{{ text().email }}</dt>
+          <dd>
+            <a [href]="'mailto:' + employee.email">
+              {{ employee.email }}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>{{ text().phone }}</dt>
+          <dd>
+            <a [href]="'tel:' + employee.phoneNumber">
+              {{ employee.phoneNumber }}
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </article>
+    }
+  </div>
+  }
+</section>
+
+<dialog #employeeDialog class="employee-dialog" aria-labelledby="employee-dialog-title"
+  aria-describedby="employee-dialog-description" (click)="closeOnBackdrop($event)">
+
+  <div class="dialog-content">
+    <header class="dialog-header">
+      <div>
+        <h2 id="employee-dialog-title">{{ text().employeeDialogTitle }}</h2>
+        <p id="employee-dialog-description">
+          {{ text().employeeDialogDescription }}
+        </p>
+      </div>
+
+      <button type="button" class="icon-button" [attr.aria-label]="text().closeDialog" (click)="closeDialog()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+
+    <form #employeeForm="ngForm" (ngSubmit)="submitEmployee(employeeForm)" [attr.aria-busy]="isSaving()" novalidate>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="employee-first-name">{{ text().firstName }}</label>
+          <input id="employee-first-name" name="firstName" type="text" autocomplete="given-name" required minlength="2"
+            maxlength="15" [(ngModel)]="draft.firstName" #firstNameCtrl="ngModel"
+            [attr.aria-invalid]="firstNameCtrl.invalid && firstNameCtrl.touched"
+            [attr.aria-describedby]="firstNameCtrl.invalid && firstNameCtrl.touched ? 'first-name-error' : null"
+            autofocus />
+          @if (firstNameCtrl.invalid && firstNameCtrl.touched) {
+          <small id="first-name-error" class="field-error" role="alert">
+            @if (firstNameCtrl.errors?.['required']) {
+            {{ text().firstRequired }}
+            } @else {
+            {{ text().firstInvalid }}
+            }
+          </small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="employee-last-name">{{ text().lastName }}</label>
+          <input id="employee-last-name" name="lastName" type="text" autocomplete="family-name" required minlength="2"
+            maxlength="15" [(ngModel)]="draft.lastName" #lastNameCtrl="ngModel"
+            [attr.aria-invalid]="lastNameCtrl.invalid && lastNameCtrl.touched"
+            [attr.aria-describedby]="lastNameCtrl.invalid && lastNameCtrl.touched ? 'last-name-error' : null" />
+          @if (lastNameCtrl.invalid && lastNameCtrl.touched) {
+          <small id="last-name-error" class="field-error" role="alert">
+            @if (lastNameCtrl.errors?.['required']) {
+            {{ text().lastRequired }}
+            } @else {
+            {{ text().lastInvalid }}
+            }
+          </small>
+          }
+
+        </div>
+
+        <div class="form-field">
+          <label for="employee-email">{{ text().email }}</label>
+          <input id="employee-email" name="email" type="email" autocomplete="email" required email
+            [(ngModel)]="draft.email" #emailCtrl="ngModel" [attr.aria-invalid]="emailCtrl.invalid && emailCtrl.touched"
+            [attr.aria-describedby]="emailCtrl.invalid && emailCtrl.touched ? 'email-error' : null" />
+          @if (emailCtrl.invalid && emailCtrl.touched) {
+          <small id="email-error" class="field-error" role="alert">
+            {{ emailCtrl.errors?.['required'] ? text().emailRequired : text().emailInvalid }}
+          </small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="employee-phone">{{ text().phone }}</label>
+          <input id="employee-phone" name="phoneNumber" type="tel" autocomplete="tel" required
+            pattern="^(?:\+?1 ?)?[0-9]{3}-?[0-9]{3}-?[0-9]{4}$" [(ngModel)]="draft.phoneNumber" #phoneCtrl="ngModel"
+            [attr.aria-invalid]="phoneCtrl.invalid && phoneCtrl.touched"
+            [attr.aria-describedby]="phoneCtrl.invalid && phoneCtrl.touched ? 'phone-error' : null" />
+          @if (phoneCtrl.invalid && phoneCtrl.touched) {
+          <small id="phone-error" class="field-error" role="alert">
+            {{ phoneCtrl.errors?.['required'] ? text().phoneRequired : text().phoneInvalid }}
+          </small>
+          }
+        </div>
+
+        <div class="form-field full-width">
+          <label for="employee-password">{{ text().password }}</label>
+          <input id="employee-password" name="password" type="password" autocomplete="new-password" required
+            minlength="8" [(ngModel)]="draft.password" #passwordCtrl="ngModel"
+            [attr.aria-invalid]="passwordCtrl.invalid && passwordCtrl.touched"
+            [attr.aria-describedby]="passwordCtrl.invalid && passwordCtrl.touched ? 'password-error' : null" />
+          <small class="field-hint">{{ text().employeePasswordHint }}</small>
+          @if (passwordCtrl.invalid && passwordCtrl.touched) {
+          <small id="password-error" class="field-error" role="alert">
+            {{ passwordCtrl.errors?.['required'] ? text().passwordRequired : text().employeePasswordInvalid }}
+          </small>
+          }
+        </div>
+      </div>
+
+      @if (formErrorMessage()) {
+      <p class="form-error" role="alert">{{ formErrorMessage() }}</p>
+      }
+
+      <footer class="dialog-actions">
+        <button type="button" class="secondary-button" (click)="closeDialog()">
+          {{ text().cancel }}
+        </button>
+        <button type="submit" class="primary-button" [disabled]="isSaving()">
+          {{ isSaving() ? text().employeeSaving : text().saveEmployee }}
+        </button>
+      </footer>
+    </form>
+  </div>
+</dialog>

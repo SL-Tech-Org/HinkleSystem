@@ -19,3 +19,4 @@ export * from './lib/layout/public-footer/public-footer';
 export * from './lib/calendar/availability-calendar';
 export * from './lib/i18n/language.service';
 export * from './lib/i18n/language-switch';
+export { employeeRegistrationAuth } from './lib/config/firebase.config';
