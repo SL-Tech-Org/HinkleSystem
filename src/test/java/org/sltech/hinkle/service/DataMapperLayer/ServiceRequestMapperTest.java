@@ -60,7 +60,10 @@ class ServiceRequestMapperTest {
         assertEquals("Per rim", details.getPrices().getFirst().getPricingType());
         assertEquals(30, details.getMinDuration());
         assertEquals(60, summary.getMaxDuration());
-        assertEquals("/api/services/" + service.getId() + "/image", summary.getImageUrl());
+        assertEquals("/api/services/" + service.getId() + "/image?v="
+                + Integer.toHexString(service.getImageDataUrl().hashCode()), summary.getImageUrl());
+        service.setImageDataUrl("data:image/png;base64,replacement");
+        assertNotEquals(summary.getImageUrl(), mapper.toSummary(service).getImageUrl());
         service.setActive(false);
         assertNull(mapper.toDetails(service).getImageUrl());
     }

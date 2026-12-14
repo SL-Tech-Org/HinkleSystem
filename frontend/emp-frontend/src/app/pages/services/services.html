@@ -105,13 +105,12 @@
                 </div>
 
                 <fieldset class="form-fields" [disabled]="saving()">
-                    @if (!editing()) {
-                        <div class="upload-area">
+                    <div class="upload-area">
                             <label for="service-image">
                                 {{ i18n.translate('Service image (optional)') }}
                             </label>
 
-                            @if (imageDataUrl(); as image) {
+                            @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
                                 <img
                                         [src]="image"
                                         [alt]="i18n.translate('Preview of the uploaded service image')"
@@ -145,13 +144,14 @@
                                 <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
                             }
 
-                            @if (imageDataUrl() || imageError() || imageLoading()) {
+                            @if (imageDataUrl() || imageError() || imageLoading() || (!imageRemoved() && editing()?.imageUrl)) {
                                 <button type="button" class="secondary-button" (click)="removeImage()" data-action="remove-service-image">
                                     {{ i18n.translate('Remove image') }}
                                 </button>
                             }
-                        </div>
+                    </div>
 
+                    @if (!editing()) {
                         <h3>{{ i18n.translate('French service content') }}</h3>
                         <label for="service-name">{{ i18n.translate('Service name *') }}</label>
                         <input

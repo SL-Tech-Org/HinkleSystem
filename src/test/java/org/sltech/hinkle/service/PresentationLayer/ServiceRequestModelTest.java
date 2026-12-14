@@ -166,6 +166,28 @@ class ServiceRequestModelTest {
     }
 
     @Test
+    void updateRejectsInvalidReplacementAndConflictingRemoval() {
+        var update = new ServiceUpdateRequestModel();
+        update.setSummary("Summary");
+        update.setDescription("Description");
+        update.setInclusions(List.of());
+        update.setPrices(List.of());
+        assertTrue(factory.getValidator().validate(update).isEmpty());
+
+        update.setImageDataUrl("data:image/svg+xml;base64,YWJj");
+        assertTrue(factory.getValidator().validate(update).stream()
+                .anyMatch(v -> v.getPropertyPath().toString().equals("imageValid")));
+
+        update.setImageDataUrl(null);
+        update.setRemoveImage(true);
+        assertTrue(factory.getValidator().validate(update).isEmpty());
+
+        update.setImageDataUrl("anything");
+        assertTrue(factory.getValidator().validate(update).stream()
+                .anyMatch(v -> v.getPropertyPath().toString().equals("imageChangeValid")));
+    }
+
+    @Test
     void oversizedImageIsRejected() {
         request.setImageDataUrl("data:image/png;base64," + "A".repeat(1_400_000));
         assertFalse(valid());

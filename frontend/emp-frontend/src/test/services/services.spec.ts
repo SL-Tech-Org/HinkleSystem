@@ -748,6 +748,47 @@ describe('Owner service management', () => {
 
         afterEach(() => vi.unstubAllGlobals());
 
+        it('keeps the saved image on a text edit and discards a canceled removal', () => {
+            const existing = { ...saved, imageUrl: '/api/services/new-id/image?v=old' };
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(existing.imageUrl);
+            click('[data-action="remove-service-image"]');
+            fixture.detectChanges();
+            expect(element('.image-preview')).toBeNull();
+
+            component.closeCreateDialog();
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(existing.imageUrl);
+            api.updateService.mockReturnValue(of(existing));
+            component.submit();
+            expect(api.updateService.mock.calls[0][1]).not.toHaveProperty('removeImage');
+            expect(api.updateService.mock.calls[0][1]).not.toHaveProperty('imageDataUrl');
+        });
+
+        it('replaces or removes an existing image only when saved', () => {
+            const existing = { ...saved, imageUrl: '/api/services/new-id/image?v=old' };
+            api.updateService.mockReturnValue(of(existing));
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            selectFile(png);
+            readers[0].succeed();
+            images[0].succeed();
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(dataUrl);
+            component.submit();
+            expect(api.updateService).toHaveBeenCalledWith(existing.serviceId,
+                expect.objectContaining({ imageDataUrl: dataUrl }));
+
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            click('[data-action="remove-service-image"]');
+            component.submit();
+            expect(api.updateService).toHaveBeenLastCalledWith(existing.serviceId,
+                expect.objectContaining({ removeImage: true }));
+        });
+
         it('ignores a canceled selection, waits for validation and submits the preview data', () => {
             selectFile();
             expect(readers).toHaveLength(0);
