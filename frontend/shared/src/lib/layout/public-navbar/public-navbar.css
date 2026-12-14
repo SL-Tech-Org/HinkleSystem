@@ -301,10 +301,6 @@ button:focus-visible {
     margin-inline-start: 0;
 }
 
-.header-actions:not(:has(> .account-container)) > lib-language-switch {
-    order: 1;
-}
-
 .auth-actions .login-button,
 .auth-actions .register-button {
     min-inline-size: 8rem;

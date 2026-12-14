@@ -2,6 +2,7 @@ package org.sltech.hinkle.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -16,7 +17,10 @@ import org.sltech.hinkle.security.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -43,6 +47,9 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @MockitoBean private FirebaseAuth firebaseAuth;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private BusinessHoursRepository businessHours;
+    @Autowired private AppointmentCancellationService cancellationService;
+    @Autowired private AppointmentBookingRepository appointments;
+    @Autowired private AppointmentStatusHistoryRepository history;
 
     private final HttpClient client = HttpClient.newHttpClient();
     private UUID serviceId;
@@ -254,11 +261,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @Test
     void staffCancellationUpdatesSchedulesAndHistoryAndReleasesCapacityOnlyAfterSuccess() throws Exception {
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
-        for (int booking = 0; booking < 3; booking++) {
-            assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
-        }
-        List<Long> bookingIds = jdbc.queryForList(
-                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
+        List<Long> bookingIds = fillSlot(startsAt);
         long bookingId = bookingIds.getFirst();
         String appointmentPath = "/api/appointments/" + bookingId;
         String availabilityPath = "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate;
@@ -292,6 +295,31 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertTrue(history.body().contains("\"reason\":\"" + reason + "\""));
         assertEquals(409, sendCancellation(bookingId, "OWNER", reason).statusCode());
         assertEquals(200, sendCancellation(bookingIds.get(1), "OWNER", reason).statusCode());
+    }
+
+    @Test
+    void failedHistoryInsertRollsBackStatusSoSlotRemainsOccupied() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        long bookingId = fillSlot(startsAt).getFirst();
+
+        // An oversized actor fails the history insert after the appointment update has been flushed.
+        var owner = new UsernamePasswordAuthenticationToken("x".repeat(161), null,
+                List.of(new SimpleGrantedAuthority("ROLE_OWNER")));
+        assertThrows(DataIntegrityViolationException.class,
+                () -> cancellationService.cancel(bookingId, "Customer requested cancellation", owner));
+
+        assertEquals(AppointmentStatus.CONFIRMED, appointments.findById(bookingId).orElseThrow().getStatus());
+        assertEquals(List.of(0L), history.findAllByAppointmentIdOrderByAppointmentVersionAsc(bookingId).stream()
+                .map(AppointmentStatusHistory::getAppointmentVersion).toList());
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+    }
+
+    private List<Long> fillSlot(LocalDateTime startsAt) throws Exception {
+        for (int booking = 0; booking < 3; booking++) {
+            assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+        }
+        return jdbc.queryForList(
+                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
     }
 
     private void deleteBookings(UUID appointmentCustomerId) {

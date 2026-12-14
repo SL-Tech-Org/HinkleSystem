@@ -57,7 +57,7 @@ export default defineConfig({
         {
             name: 'employee',
             testDir: './e2e/employee',
-            testIgnore: '**/work-schedule-mobile.spec.ts',
+            grepInvert: /@schedule-mobile/,
             use: {
                 ...devices['Desktop Chrome'],
                 viewport: {
@@ -86,13 +86,14 @@ export default defineConfig({
         {
             name: 'employee-mobile',
             testDir: './e2e/employee',
+            grepInvert: /@schedule-desktop/,
             testMatch: [
                 '**/rbac.spec.ts',
                 '**/service-edit.spec.ts',
                 '**/service-edit-errors.spec.ts',
                 '**/vehicle-management.spec.ts',
                 '**/employee-management.spec.ts',
-                '**/work-schedule-mobile.spec.ts'
+                '**/work-schedule.spec.ts'
             ],
             use: {
                 ...devices['iPhone 13'],

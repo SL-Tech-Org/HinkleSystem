@@ -1,10 +1,83 @@
-import { expect, test } from '@playwright/test';
-import {
-    appointmentDetails, booking, cancellationPath, confirmationDialog,
-    friday, mockSingleBooking, openWorkSchedule, staffUid
-} from '../helpers/work-schedule';
+import { expect, test, type Page } from '@playwright/test';
 
-test('employee cancels a booking and sees the new status and version history on desktop', async ({ page }) => {
+const friday = '2026-12-18';
+const staffUid = 'schedule-test-employee';
+const email = 'employee@example.invalid';
+const schedulePath = '/employee-portal/schedule';
+const cancellationPath = '**/api/appointments/1/cancellation';
+type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+
+async function openWorkSchedule(page: Page) {
+    const today = new Date('2026-12-14T15:00:00Z');
+    const issuedAt = Math.floor(today.getTime() / 1000);
+    const claims = Buffer.from(JSON.stringify({
+        sub: staffUid, iat: issuedAt, exp: issuedAt + 3600, auth_time: issuedAt
+    })).toString('base64url');
+    await page.clock.setFixedTime(today);
+    await page.addInitScript(() => localStorage.setItem('hinkle.language', 'en'));
+
+    // Keep browser coverage independent of external accounts and live appointments.
+    await page.route('https://identitytoolkit.googleapis.com/**/accounts:signInWithPassword?*', route =>
+        route.fulfill({ json: {
+            localId: staffUid, email, registered: true, expiresIn: '3600',
+            idToken: 'eyJhbGciOiJub25lIn0.' + claims + '.test', refreshToken: 'test-refresh-token'
+        } })
+    );
+    await page.route('https://identitytoolkit.googleapis.com/**/accounts:lookup?*', route =>
+        route.fulfill({ json: { users: [{ localId: staffUid, email, emailVerified: true }] } })
+    );
+    await page.route('**/api/auth/current-user', route =>
+        route.fulfill({ json: { firebaseUid: staffUid, role: 'EMPLOYEE' } })
+    );
+
+    await page.goto('/login?returnUrl=' + encodeURIComponent(schedulePath));
+    await page.getByLabel('Email address').fill(email);
+    await page.locator('#password').fill('schedule-test-password');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(page).toHaveURL(url => url.pathname === schedulePath);
+}
+
+function appointmentDetails(page: Page) {
+    return page.getByRole('dialog', { name: 'Appointment details' });
+}
+
+function confirmationDialog(page: Page) {
+    return page.getByRole('dialog', { name: 'Cancel this appointment?' });
+}
+
+async function mockSingleBooking(page: Page) {
+    const appointment = booking(1, staffUid, 'Exterior Wash', '09:00', '10:00');
+    await page.route('**/api/schedules/employees?*', route => route.fulfill({ json: {
+        today: friday, selected: friday, from: '2026-12-14', to: '2026-12-21',
+        timeZone: 'America/Toronto', appointments: [appointment], shifts: []
+    } }));
+    await page.route('**/api/schedules/appointments/1', route => route.fulfill({ json: {
+        appointment,
+        customer: { firstName: 'Alex', lastName: 'Demo' },
+        vehicle: null
+    } }));
+    return page.locator('button.appointment');
+}
+
+function booking(
+    id: number,
+    employeeId: string,
+    serviceName: string,
+    start: string,
+    end: string
+) {
+    return {
+        id,
+        employeeId,
+        startsAt: `${friday}T${start}:00`,
+        endsAt: `${friday}T${end}:00`,
+        status: 'CONFIRMED' as BookingStatus,
+        service: { name: serviceName, englishName: serviceName },
+        conflict: false
+    };
+}
+
+test('employee cancels a booking and sees the new status and version history on desktop', { tag: '@schedule-desktop' }, async ({ page }) => {
     const firebaseUid = staffUid;
     const ownBooking = booking(
         1, firebaseUid, 'Exterior Wash', '09:00', '09:20'
@@ -283,7 +356,7 @@ test('employee cancels a booking and sees the new status and version history on 
     await expect(details.getByText('Cancellation reason: ' + reason, { exact: true })).toBeVisible();
 });
 
-test('failed cancellation leaves the booking in its occupied slot on desktop', async ({ page }) => {
+test('failed cancellation leaves the booking in its occupied slot on desktop', { tag: '@schedule-desktop' }, async ({ page }) => {
     const appointment = await mockSingleBooking(page);
     await openWorkSchedule(page);
     await expect(appointment).toHaveAttribute('data-status', 'CONFIRMED');
@@ -309,4 +382,35 @@ test('failed cancellation leaves the booking in its occupied slot on desktop', a
 
     await expect(appointment).toHaveAttribute('data-status', 'CONFIRMED');
     expect(await appointment.boundingBox()).toEqual(originalSlot);
+});
+
+test('mobile confirmation fits the screen and keeping the appointment sends no request', { tag: '@schedule-mobile' }, async ({ page }) => {
+    const appointment = await mockSingleBooking(page);
+    let cancellationRequests = 0;
+    await page.route(cancellationPath, route => {
+        cancellationRequests += 1;
+        return route.fulfill({ status: 503 });
+    });
+
+    await openWorkSchedule(page);
+    await appointment.tap();
+    const details = appointmentDetails(page);
+    await details.getByRole('button', { name: 'Cancel appointment', exact: true }).tap();
+    const confirmation = confirmationDialog(page);
+    await expect(confirmation).toBeVisible();
+    const box = await confirmation.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    const confirm = confirmation.getByRole('button', { name: 'Confirm cancellation' });
+    await expect(confirm).toBeDisabled();
+    await confirmation.getByLabel('Reason for cancellation').fill('Customer called to cancel');
+    await expect(confirm).toBeEnabled();
+    await confirmation.getByRole('button', { name: 'Keep appointment' }).tap();
+
+    await expect(confirmation).toBeHidden();
+    await expect(details.getByText('Confirmed', { exact: true })).toBeVisible();
+    expect(cancellationRequests).toBe(0);
 });
