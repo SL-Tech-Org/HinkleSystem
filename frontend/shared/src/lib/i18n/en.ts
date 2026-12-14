@@ -161,4 +161,6 @@ export const en: typeof fr = {
     employeeCreated: 'The employee account was created.',
     employeeEmailExists: 'An account with this email address already exists.',
     employeeCreateError: 'Unable to create the employee account. Check the details and try again.',
+    firstInvalid: 'First name must be between 1 and 15 characters.',
+    lastInvalid: 'Last name must be between 1 and 15 characters.',
 };
