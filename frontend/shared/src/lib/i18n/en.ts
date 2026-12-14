@@ -51,6 +51,7 @@ export const en: typeof fr = {
     accountOptions: "Account options",
     account: "My account",
     vehicles: "My vehicles",
+    appointments: "My appointments",
     signIn: "Sign in",
     signUp: "Sign up",
     signOut: "Sign out",

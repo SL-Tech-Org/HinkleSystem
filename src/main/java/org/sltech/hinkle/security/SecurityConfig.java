@@ -130,9 +130,10 @@ public class SecurityConfig {
                                         // Appointment viewing
                                         .requestMatchers(
                                                 HttpMethod.GET,
-                                                "/api/appointments",
                                                 "/api/appointments/*")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
+                                        .requestMatchers(HttpMethod.GET, "/api/appointments")
+                                        .hasRole("CUSTOMER")
 
                                         .requestMatchers(HttpMethod.POST, "/api/appointments")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
