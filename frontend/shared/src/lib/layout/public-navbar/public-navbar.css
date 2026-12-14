@@ -297,7 +297,6 @@ button:focus-visible {
 }
 
 .header-actions > lib-language-switch {
-    order: 1;
     flex: 0 0 auto;
     margin-inline-start: 0;
 }

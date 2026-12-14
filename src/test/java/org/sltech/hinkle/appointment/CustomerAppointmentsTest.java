@@ -42,6 +42,7 @@ class CustomerAppointmentsTest {
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
     private final ServiceRepository services = mock(ServiceRepository.class);
     private final OwnershipAuthorization authorization = new OwnershipAuthorization();
+    private final AppointmentStatusHistoryRepository history = mock(AppointmentStatusHistoryRepository.class);
 
     private AppointmentBookingService service;
     private Customer customer;
@@ -51,7 +52,7 @@ class CustomerAppointmentsTest {
     @BeforeEach
     void setUp() {
         service = new AppointmentBookingService(
-                availability, appointments, capacities, customers, vehicles, services, authorization);
+                availability, appointments, capacities, customers, vehicles, services, authorization, history);
         customer = Customer.builder().customerId(CUSTOMER_ID).firebaseUid(FIREBASE_UID).build();
         offeredService = new org.sltech.hinkle.services.DataAccessLayer.Service();
         offeredService.setId(SERVICE_ID);
