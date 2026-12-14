@@ -7,8 +7,8 @@ import {
 } from '@angular/router';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-import { authGuard } from '../lib/auth/auth.guard';
-import { AuthService } from '../lib/auth/auth';
+import { authGuard } from '../../lib/auth/auth.guard';
+import { AuthService } from '../../lib/auth/auth';
 
 describe('AuthGuard', () => {
 

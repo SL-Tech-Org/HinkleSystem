@@ -14,4 +14,13 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
             LocalDateTime before,
             LocalDateTime after,
             AppointmentStatus excludedStatus);
+
+    List<AppointmentBooking> findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+            LocalDateTime rangeEnd,
+            LocalDateTime rangeStart);
+
+    List<AppointmentBooking> findAllByEmployeeIdAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+            String employeeId,
+            LocalDateTime rangeEnd,
+            LocalDateTime rangeStart);
 }

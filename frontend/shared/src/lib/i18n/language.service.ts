@@ -6,7 +6,7 @@ import { fr } from './fr';
 import { en } from './en';
 
 export type Language = 'fr' | 'en';
-export type MessageKey = keyof typeof fr;
+export type MessageKey = Exclude<keyof typeof fr, 'schedule'>;
 const preferenceKey = 'hinkle.language';
 
 export function withFrenchFallback(translations: Partial<typeof fr>): typeof fr {

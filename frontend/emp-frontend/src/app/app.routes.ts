@@ -4,8 +4,7 @@ import { Login, AccessDenied, EmptyWorkspace, PortalLayout, Role, roleGuard } fr
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Services } from './pages/services/services';
 import { Employees } from './pages/employees/employees';
-
-
+import { WorkSchedule } from './pages/schedule/work-schedule';
 
 
 export const routes: Routes = [
@@ -42,7 +41,7 @@ export const routes: Routes = [
             },
             {
                 path: 'schedule',
-                component: EmptyWorkspace,
+                component: WorkSchedule,
                 data: { roles: [Role.EMPLOYEE] }
             },
             {
@@ -86,6 +85,12 @@ export const routes: Routes = [
                 component: Employees,
                 data: { roles: [Role.OWNER] }
             },
+            {
+                path: 'schedule',
+                component: WorkSchedule,
+                data: { roles: [Role.OWNER] }
+            },
+        
         ]
     }
 ];

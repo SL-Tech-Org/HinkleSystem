@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthService, FIREBASE_CREATE_USER, FIREBASE_PASSWORD_SIGN_IN } from '../lib/auth/auth';
-import { auth } from '../lib/config/firebase.config';
+import { AuthService, FIREBASE_CREATE_USER, FIREBASE_PASSWORD_SIGN_IN } from '../../lib/auth/auth';
+import { auth } from '../../lib/config/firebase.config';
 import {
     describe,
     beforeEach,
