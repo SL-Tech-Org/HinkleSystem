@@ -41,6 +41,12 @@
 
                 }
 
+                @if (canShowAppointments()) {
+                    <a routerLink="/customer-portal/appointments">
+                        {{ text().appointments }}
+                    </a>
+                }
+
             </nav>
 
         </section>

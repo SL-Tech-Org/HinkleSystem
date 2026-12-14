@@ -17,6 +17,7 @@ export const en: typeof fr = {
     accountOptions: "Account options",
     account: "My account",
     vehicles: "My vehicles",
+    appointments: "My appointments",
     signIn: "Sign in",
     signUp: "Sign up",
     signOut: "Sign out",
@@ -139,70 +140,6 @@ export const en: typeof fr = {
     notApplicable: "Not applicable",
     startingAt: "Starting at",
     perUnit: "per unit",
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
     // Add the matching keys inside `en` in en.ts
     employees: 'Employees',
     employeeTitle: 'Employee management',

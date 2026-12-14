@@ -15,6 +15,7 @@ import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
 import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;
+import org.sltech.hinkle.appointment.dto.CustomerAppointmentResponse;
 import org.sltech.hinkle.security.OwnershipAuthorization;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
@@ -90,6 +91,38 @@ public class AppointmentBookingService {
         return new AppointmentResponse(
                 appointment.getId(), appointment.getServiceId(), appointment.getVehicleId(),
                 appointment.getStartsAt(), appointment.getEndsAt(), appointment.getStatus());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomerAppointmentResponse> getMyAppointments(
+            AppointmentStatus status, LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The start date must be before the end date.");
+        }
+        String firebaseUid = authorization.requireCustomerUid();
+        Customer customer = customers.findByFirebaseUid(firebaseUid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Customer profile not found."));
+        List<AppointmentBooking> bookings = appointments
+                .findAllByCustomerIdOrderByStartsAtDesc(customer.getCustomerId());
+        bookings = bookings.stream()
+                .filter(booking -> status == null || booking.getStatus() == status)
+                .filter(booking -> from == null || !booking.getStartsAt().toLocalDate().isBefore(from))
+                .filter(booking -> to == null || !booking.getStartsAt().toLocalDate().isAfter(to))
+                .toList();
+
+        Map<UUID, org.sltech.hinkle.services.DataAccessLayer.Service> serviceById = new HashMap<>();
+        services.findAllById(bookings.stream().map(AppointmentBooking::getServiceId).distinct().toList())
+                .forEach(service -> serviceById.put(service.getId(), service));
+        return bookings.stream().map(booking -> {
+            var service = serviceById.get(booking.getServiceId());
+            return new CustomerAppointmentResponse(
+                    booking.getId(), booking.getStartsAt(), booking.getEndsAt(), booking.getStatus(),
+                    service == null ? "Service" : service.getName(),
+                    service == null ? null : service.getEnglish() == null ? null : service.getEnglish().getName(),
+                    booking.getVehicleLabel() == null ? "Vehicle details unavailable" : booking.getVehicleLabel(),
+                    booking.getVehicleType());
+        }).toList();
     }
 
     private String lockAndFindAvailableEmployee(

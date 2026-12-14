@@ -138,6 +138,45 @@ describe('public and portal layouts', () => {
         expect(fixture.nativeElement.querySelector('.account-link')).toBeNull();
     });
 
+    it('shows My appointments directly in the navbar and footer only for a verified customer', () => {
+        const router = TestBed.inject(Router);
+        router.resetConfig([
+            ...router.config.filter(route => route.path !== 'customer-portal'),
+            {
+                path: 'customer-portal',
+                children: [
+                    { path: 'vehicles', component: AccessDenied },
+                    { path: 'appointments', component: AccessDenied },
+                ],
+            },
+        ]);
+        account.set({ email: 'customer@example.invalid' });
+        role.set({ role: Role.CUSTOMER });
+
+        const navbar = TestBed.createComponent(PublicNavbar);
+        const footer = TestBed.createComponent(PublicFooter);
+        navbar.detectChanges();
+        footer.detectChanges();
+
+        expect(navbar.nativeElement.querySelector('.navigation a[href="/customer-portal/appointments"]')?.textContent)
+            .toContain('My appointments');
+        expect(footer.nativeElement.querySelector('.footer-navigation a[href="/customer-portal/appointments"]')?.textContent)
+            .toContain('My appointments');
+
+        navbar.componentInstance.toggleAccount();
+        navbar.detectChanges();
+        expect(navbar.nativeElement.querySelectorAll('.account-dropdown .account-link'))
+            .toHaveLength(1);
+        expect(navbar.nativeElement.querySelector('.account-dropdown .account-link')?.getAttribute('href'))
+            .toBe('/customer-portal/vehicles');
+
+        role.set({ role: Role.EMPLOYEE });
+        navbar.detectChanges();
+        footer.detectChanges();
+        expect(navbar.nativeElement.querySelector('.navigation a[href="/customer-portal/appointments"]')).toBeNull();
+        expect(footer.nativeElement.querySelector('.footer-navigation a[href="/customer-portal/appointments"]')).toBeNull();
+    });
+
     it('renders role-specific navigation and handles sign-out', async () => {
         const fixture = TestBed.createComponent(PortalLayout);
         const portal = fixture.componentInstance;
