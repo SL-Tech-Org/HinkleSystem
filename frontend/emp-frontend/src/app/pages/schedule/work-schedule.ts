@@ -61,6 +61,15 @@ interface AppointmentDetails {
     vehicle: { label: string; type: string } | null;
 }
 
+interface AppointmentHistory {
+    previousStatus: Status | null;
+    newStatus: Status;
+    version: number;
+    reason: string;
+    changedBy: string;
+    changedAt: string;
+}
+
 const demoStaffNames = new Map<string, string>([
     ['demo-hicham', 'Hicham'],
     ['demo-abdellatif', 'Abdellatif'],
@@ -125,7 +134,7 @@ function positionAppointments(
     selector: 'app-work-schedule',
     imports: [NgTemplateOutlet],
     templateUrl: './work-schedule.html',
-    styleUrl: './work-schedule.css'
+    styleUrls: ['./work-schedule.css', './work-schedule-dialog.css']
 })
 export class WorkSchedule {
     private readonly http = inject(HttpClient);
@@ -133,9 +142,11 @@ export class WorkSchedule {
     private readonly authorization = inject(AuthorizationService);
     private readonly i18n = inject(LanguageService);
     private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('appointmentDialog');
+    private readonly confirmationDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationDialog');
 
     private scheduleRequest?: Subscription;
     private detailsRequest?: Subscription;
+    private historyRequest?: Subscription;
     private requestedDate?: string;
     private openingButton?: HTMLButtonElement;
     private readonly knownStaff = signal<string[]>([]);
@@ -152,6 +163,14 @@ export class WorkSchedule {
     readonly details = signal<AppointmentDetails | null>(null);
     readonly loadingDetails = signal(false);
     readonly detailsFailed = signal(false);
+    readonly cancellationReason = signal('');
+    readonly cancelling = signal(false);
+    readonly cancellationFailed = signal(false);
+    readonly history = signal<AppointmentHistory[]>([]);
+    readonly historyFailed = signal(false);
+    readonly historyLoading = signal(false);
+    readonly historyLoaded = signal(false);
+    readonly detailTab = signal<'details' | 'history'>('details');
 
     readonly staffOptions = computed(() =>
         this.knownStaff()
@@ -313,6 +332,89 @@ export class WorkSchedule {
             user?.role === Role.EMPLOYEE;
     }
 
+    canCancel({ appointment, customer }: AppointmentDetails): boolean {
+        return this.canOpenDetails() && customer !== null && appointment.status !== 'CANCELLED' &&
+            appointment.startsAt > this.nowInToronto();
+    }
+
+    private nowInToronto(): string {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+        }).formatToParts(new Date());
+        const part = (type: string) => parts.find(item => item.type === type)!.value;
+        return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}`;
+    }
+
+    openCancellation(reasonInput: HTMLTextAreaElement): void {
+        const details = this.details();
+        if (!details || !this.canCancel(details)) return;
+
+        reasonInput.value = '';
+        this.cancellationReason.set('');
+        this.cancellationFailed.set(false);
+        this.confirmationDialog().nativeElement.showModal();
+    }
+
+    submitCancellation(): void {
+        const details = this.details();
+        const reason = this.cancellationReason().trim();
+        const confirmation = this.confirmationDialog().nativeElement;
+        if (!confirmation.open || !details || !this.canCancel(details) || !reason || this.cancelling()) return;
+
+        this.cancelling.set(true);
+        this.cancellationFailed.set(false);
+        this.http.post(`/api/appointments/${details.appointment.id}/cancellation`, { reason })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.cancelling.set(false);
+                    confirmation.close();
+                    this.dialog().nativeElement.close();
+                    this.load();
+                },
+                error: () => {
+                    this.cancelling.set(false);
+                    this.cancellationFailed.set(true);
+                }
+            });
+    }
+
+    openHistory(): void {
+        this.detailTab.set('history');
+        const id = this.details()?.appointment.id;
+        if (id === undefined || this.historyLoaded() || this.historyLoading()) return;
+        this.historyRequest?.unsubscribe();
+        this.historyLoading.set(true);
+        this.historyFailed.set(false);
+        this.historyRequest = this.http.get<AppointmentHistory[]>(`/api/appointments/${id}/history`)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: changes => {
+                    this.history.set(changes);
+                    this.historyLoaded.set(true);
+                    this.historyLoading.set(false);
+                },
+                error: () => {
+                    this.historyFailed.set(true);
+                    this.historyLoading.set(false);
+                }
+            });
+    }
+
+    isImportedHistory(change: AppointmentHistory): boolean {
+        return change.previousStatus === null && change.changedBy === 'system' &&
+            change.reason === 'Existing appointment imported';
+    }
+
+    historyTitle(change: AppointmentHistory): string {
+        if (change.previousStatus === null) {
+            return this.isImportedHistory(change)
+                ? this.text().historyImported : this.text().historyCreated;
+        }
+        return this.text().historyStatusChanged;
+    }
+
     serviceName(appointment: Appointment): string {
         const service = appointment.service;
         if (!service) return this.text().missingService;
@@ -329,6 +431,12 @@ export class WorkSchedule {
     dateLabel(value: string, options: Intl.DateTimeFormatOptions): string {
         return new Intl.DateTimeFormat(this.i18n.locale(), { ...options, timeZone: 'UTC' })
             .format(calendarDate(value));
+    }
+
+    historyDateLabel(value: string): string {
+        return new Intl.DateTimeFormat(this.i18n.locale(), {
+            dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto'
+        }).format(new Date(value));
     }
 
     periodLabel(schedule: ScheduleResponse): string {
@@ -384,7 +492,13 @@ export class WorkSchedule {
 
     private loadDetails(appointmentId: number): void {
         this.detailsRequest?.unsubscribe();
+        this.historyRequest?.unsubscribe();
         this.details.set(null);
+        this.history.set([]);
+        this.historyFailed.set(false);
+        this.historyLoading.set(false);
+        this.historyLoaded.set(false);
+        this.detailTab.set('details');
         this.detailsFailed.set(false);
         this.loadingDetails.set(true);
 
@@ -405,7 +519,12 @@ export class WorkSchedule {
 
     closeDetails(): void {
         this.detailsRequest?.unsubscribe();
+        this.historyRequest?.unsubscribe();
         this.details.set(null);
+        this.history.set([]);
+        this.historyLoading.set(false);
+        this.historyLoaded.set(false);
+        this.detailTab.set('details');
         this.openingButton?.focus();
         this.openingButton = undefined;
     }

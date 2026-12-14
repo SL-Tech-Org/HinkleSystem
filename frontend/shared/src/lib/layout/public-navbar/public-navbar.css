@@ -297,9 +297,12 @@ button:focus-visible {
 }
 
 .header-actions > lib-language-switch {
-    order: 1;
     flex: 0 0 auto;
     margin-inline-start: 0;
+}
+
+.header-actions:not(:has(> .account-container)) > lib-language-switch {
+    order: 1;
 }
 
 .auth-actions .login-button,

@@ -1,0 +1,233 @@
+.appointment-dialog {
+    --dialog-border: #dbe3ee;
+    --dialog-muted: #52627a;
+    --danger: #b91c1c;
+    --danger-hover: #991b1b;
+    --danger-bg: #fef2f2;
+
+    box-sizing: border-box;
+    width: min(38rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: clamp(1rem, 4vw, 1.75rem);
+    border: 1px solid var(--dialog-border);
+    border-radius: .85rem;
+    background: #fff;
+    color: inherit;
+    box-shadow: 0 1.25rem 4rem rgb(0 20 45 / 20%);
+    overflow-y: auto;
+}
+
+.appointment-dialog::backdrop {
+    background: rgb(0 20 45 / 50%);
+}
+
+.cancellation-dialog {
+    width: min(32rem, calc(100% - 2rem));
+}
+
+.cancellation-dialog::backdrop {
+    background: rgb(0 20 45 / 24%);
+}
+
+.appointment-dialog h2 {
+    font-size: clamp(1.25rem, 4vw, 1.5rem);
+}
+
+.dialog-tabs {
+    display: flex;
+    gap: 1.25rem;
+    margin-top: .55rem;
+    border-bottom: 1px solid var(--dialog-border);
+}
+
+.dialog-tabs button {
+    padding: .7rem 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--dialog-muted);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.dialog-tabs button[aria-pressed="true"] {
+    border-bottom-color: #002147;
+    background: transparent;
+    color: #002147;
+}
+
+.appointment-dialog dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: .75rem 1rem;
+    align-items: baseline;
+    margin: 1rem 0;
+    font-size: .9rem;
+}
+
+.appointment-dialog dt {
+    color: var(--dialog-muted);
+    font-weight: 600;
+}
+
+.appointment-dialog dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: .18rem .55rem;
+    border-radius: 1rem;
+    background: var(--status-bg);
+    color: #002147;
+    font-size: .78rem;
+    font-weight: 700;
+}
+
+.confirmation-notice {
+    margin: .55rem 0 0;
+    color: var(--dialog-muted);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+.appointment-dialog .confirmation-summary {
+    padding: .8rem;
+    border-radius: .5rem;
+    background: #f4f7fb;
+}
+
+.reason-label {
+    display: block;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.reason-label span {
+    color: var(--danger);
+}
+
+#cancellation-reason {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: .4rem;
+    padding: .6rem .7rem;
+    border: 1px solid #a5b4c8;
+    border-radius: .4rem;
+    color: inherit;
+    font: inherit;
+    resize: vertical;
+}
+
+#cancellation-reason:focus-visible {
+    outline: 2px solid #2458d0;
+    outline-offset: 2px;
+}
+
+.reason-count {
+    display: block;
+    text-align: end;
+    color: var(--dialog-muted);
+}
+
+.history-panel {
+    padding-block: .75rem;
+}
+
+.history-timeline {
+    display: grid;
+    gap: .65rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.history-timeline li {
+    padding: .75rem;
+    border-inline-start: 2px solid #a7bfdc;
+    border-radius: .35rem;
+    background: #f4f7fb;
+    overflow-wrap: anywhere;
+}
+
+.history-version,
+.history-event time,
+.history-timeline p {
+    color: var(--dialog-muted);
+    font-size: .8rem;
+}
+
+.history-event {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .25rem .75rem;
+    margin-top: .2rem;
+    font-size: .9rem;
+}
+
+.history-timeline p {
+    margin: .3rem 0 0;
+}
+
+.history-reason {
+    margin-top: .5rem;
+    font-size: .85rem;
+}
+
+.dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .6rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--dialog-border);
+}
+
+.dialog-actions button,
+.retry-history {
+    min-height: 2.6rem;
+    padding: .55rem .9rem;
+    border: 1px solid #a5b4c8;
+    border-radius: .45rem;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 650;
+}
+
+.dialog-actions .secondary:hover:not(:disabled),
+.retry-history:hover {
+    background: #f4f7fb;
+}
+
+.dialog-actions .cancel-action {
+    border-color: #e2a3a3;
+    color: var(--danger);
+}
+
+.dialog-actions .cancel-action:hover {
+    background: var(--danger-bg);
+}
+
+.dialog-actions .confirm-action {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+}
+
+.dialog-actions .confirm-action:hover:not(:disabled) {
+    border-color: var(--danger-hover);
+    background: var(--danger-hover);
+}
+
+@media (max-width: 420px) {
+    .dialog-actions button {
+        flex-grow: 1;
+    }
+}

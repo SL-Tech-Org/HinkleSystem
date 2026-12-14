@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -117,7 +116,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", customerId);
+        deleteBookings(customerId);
         jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", vehicleId);
         jdbc.update("DELETE FROM customer WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
@@ -196,7 +195,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                     appointmentDate.atTime(businessOpensAt)).statusCode());
             assertEquals(409, sendBooking(
                     "CUSTOMER", serviceId, vehicleId,
-                    appointmentDate.atTime(businessOpensAt).plusMinutes(15)).statusCode());
+                    appointmentDate.atTime(businessOpensAt).plusMinutes(1)).statusCode());
             assertEquals(0, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ?",
                     Integer.class,
@@ -246,10 +245,71 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             assertTrue(secondResponse.body().contains(secondVehicleLabel));
             assertFalse(secondResponse.body().contains(firstVehicleLabel));
         } finally {
-            jdbc.update("DELETE FROM appointment_bookings WHERE customer_id IN (?, ?)", customerId, secondCustomerId);
+            deleteBookings(secondCustomerId);
             jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", secondVehicleId);
             jdbc.update("DELETE FROM customer WHERE customer_id = ?", secondCustomerId);
         }
+    }
+
+    @Test
+    void staffCancellationUpdatesSchedulesAndHistoryAndReleasesCapacityOnlyAfterSuccess() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        for (int booking = 0; booking < 3; booking++) {
+            assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+        }
+        List<Long> bookingIds = jdbc.queryForList(
+                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
+        long bookingId = bookingIds.getFirst();
+        String appointmentPath = "/api/appointments/" + bookingId;
+        String availabilityPath = "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate;
+        String reason = "Customer requested cancellation";
+
+        assertEquals(403, sendCancellation(bookingId, "CUSTOMER", reason).statusCode());
+        assertEquals(403, send(appointmentPath + "/history", "CUSTOMER").statusCode());
+        assertEquals(400, sendCancellation(bookingId, "EMPLOYEE", "   ").statusCode());
+        assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":0"));
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+
+        var cancellation = sendCancellation(bookingId, "EMPLOYEE", reason);
+        assertEquals(200, cancellation.statusCode(), cancellation.body());
+        assertTrue(cancellation.body().contains("\"previousStatus\":\"CONFIRMED\""));
+        assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":1"));
+
+        var customerSchedule = send("/api/appointments?status=CANCELLED", "CUSTOMER");
+        assertEquals(200, customerSchedule.statusCode());
+        assertTrue(customerSchedule.body().contains("\"id\":" + bookingId + ","));
+        assertTrue(customerSchedule.body().contains("\"status\":\"CANCELLED\""));
+
+        var staffSchedule = send("/api/schedules/employees?view=DAY&date=" + appointmentDate, "EMPLOYEE");
+        assertEquals(200, staffSchedule.statusCode());
+        assertTrue(staffSchedule.body().contains("\"id\":" + bookingId + ","));
+        assertTrue(staffSchedule.body().contains("\"status\":\"CANCELLED\""));
+
+        var history = send(appointmentPath + "/history", "OWNER");
+        assertEquals(200, history.statusCode());
+        assertTrue(history.body().contains("\"version\":0"));
+        assertTrue(history.body().contains("\"version\":1"));
+        assertTrue(history.body().contains("\"reason\":\"" + reason + "\""));
+        assertEquals(409, sendCancellation(bookingId, "OWNER", reason).statusCode());
+        assertEquals(200, sendCancellation(bookingIds.get(1), "OWNER", reason).statusCode());
+    }
+
+    private void deleteBookings(UUID appointmentCustomerId) {
+        jdbc.update("""
+                DELETE FROM appointment_status_history WHERE appointment_id IN
+                    (SELECT id FROM appointment_bookings WHERE customer_id = ?)
+                """, appointmentCustomerId);
+        jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", appointmentCustomerId);
+    }
+
+    private HttpResponse<String> sendCancellation(long id, String roleToken, String reason) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/appointments/" + id + "/cancellation"))
+                .header("Authorization", "Bearer " + roleToken)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"" + reason + "\"}"))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     private void insertCustomerAppointment(

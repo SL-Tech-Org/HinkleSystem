@@ -123,6 +123,10 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 HttpMethod.PATCH, "/api/appointments/*/status")
                                         .hasRole("EMPLOYEE")
+                                        .requestMatchers(HttpMethod.POST, "/api/appointments/*/cancellation")
+                                        .hasRole("EMPLOYEE")
+                                        .requestMatchers(HttpMethod.GET, "/api/appointments/*/history")
+                                        .hasRole("EMPLOYEE")
 
                                         // Appointment availability
                                         .requestMatchers(

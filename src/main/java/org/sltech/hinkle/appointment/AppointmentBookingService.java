@@ -2,6 +2,7 @@ package org.sltech.hinkle.appointment;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,6 +36,7 @@ public class AppointmentBookingService {
     private final VehicleRepository vehicles;
     private final ServiceRepository services;
     private final OwnershipAuthorization authorization;
+    private final AppointmentStatusHistoryRepository history;
 
     public AppointmentBookingService(
             AppointmentAvailabilityService availability,
@@ -42,7 +45,8 @@ public class AppointmentBookingService {
             CustomerRepository customers,
             VehicleRepository vehicles,
             ServiceRepository services,
-            OwnershipAuthorization authorization) {
+            OwnershipAuthorization authorization,
+            AppointmentStatusHistoryRepository history) {
         this.availability = availability;
         this.appointments = appointments;
         this.capacities = capacities;
@@ -50,6 +54,7 @@ public class AppointmentBookingService {
         this.vehicles = vehicles;
         this.services = services;
         this.authorization = authorization;
+        this.history = history;
     }
 
     @Transactional
@@ -88,6 +93,10 @@ public class AppointmentBookingService {
                 request.serviceId(), employeeId, customer.getCustomerId(), vehicle.getVehicleId(),
                 vehicle.getLabel(), vehicle.getVehicleType().name(),
                 slot.startsAt(), slot.endsAt()));
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        history.save(new AppointmentStatusHistory(
+                appointment.getId(), null, appointment.getStatus(), appointment.getVersion(),
+                "Appointment created", authentication.getName(), Instant.now()));
         return new AppointmentResponse(
                 appointment.getId(), appointment.getServiceId(), appointment.getVehicleId(),
                 appointment.getStartsAt(), appointment.getEndsAt(), appointment.getStatus());

@@ -3,10 +3,18 @@ package org.sltech.hinkle.appointment;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface AppointmentBookingRepository extends JpaRepository<AppointmentBooking, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AppointmentBooking a where a.id = :id")
+    Optional<AppointmentBooking> findByIdForUpdate(@Param("id") Long id);
     List<AppointmentBooking> findAllByCustomerIdOrderByStartsAtDesc(java.util.UUID customerId);
 
     List<AppointmentBooking> findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(

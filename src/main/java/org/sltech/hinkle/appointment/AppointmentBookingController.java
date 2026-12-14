@@ -3,6 +3,9 @@ package org.sltech.hinkle.appointment;
 import jakarta.validation.Valid;
 import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;
+import org.sltech.hinkle.appointment.dto.CancelAppointmentRequest;
+import org.sltech.hinkle.appointment.dto.AppointmentHistoryResponse;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,14 +18,18 @@ import java.util.List;
 import java.time.LocalDate;
 import org.sltech.hinkle.appointment.dto.CustomerAppointmentResponse;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping("/api/appointments")
 public class AppointmentBookingController {
     private final AppointmentBookingService bookings;
+    private final AppointmentCancellationService cancellations;
 
-    public AppointmentBookingController(AppointmentBookingService bookings) {
+    public AppointmentBookingController(AppointmentBookingService bookings,
+            AppointmentCancellationService cancellations) {
         this.bookings = bookings;
+        this.cancellations = cancellations;
     }
 
     @GetMapping
@@ -38,5 +45,16 @@ public class AppointmentBookingController {
     public AppointmentResponse createAppointment(
             @Valid @RequestBody CreateAppointmentRequest request) {
         return bookings.createAppointment(request);
+    }
+
+    @PostMapping("/{id}/cancellation")
+    public AppointmentHistoryResponse cancel(@PathVariable long id,
+            @Valid @RequestBody CancelAppointmentRequest request, Authentication user) {
+        return cancellations.cancel(id, request.reason(), user);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<AppointmentHistoryResponse> history(@PathVariable long id, Authentication user) {
+        return cancellations.history(id, user);
     }
 }

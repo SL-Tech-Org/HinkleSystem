@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthorizationService, LanguageService, Role } from 'shared';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkSchedule } from '../../app/pages/schedule/work-schedule';
 
 const date = '2026-12-18';
@@ -29,6 +29,8 @@ describe('Work Schedule', () => {
     let http: HttpTestingController;
 
     beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-14T15:00:00Z'));
         user.set({ firebaseUid: 'employee-uid', role: Role.EMPLOYEE });
         TestBed.configureTestingModule({
             imports: [WorkSchedule],
@@ -42,7 +44,10 @@ describe('Work Schedule', () => {
         http = TestBed.inject(HttpTestingController);
     });
 
-    afterEach(() => http.verify());
+    afterEach(() => {
+        vi.useRealTimers();
+        http.verify();
+    });
 
     function load(
         fixture: ComponentFixture<WorkSchedule>, view = 'WEEK',
@@ -155,7 +160,7 @@ describe('Work Schedule', () => {
         });
 
         expect(Array.from(dialog.querySelectorAll('button'), button => button.textContent?.trim()))
-            .toEqual(['Close']);
+            .toEqual(['Details', 'Version history', 'Close', 'Cancel appointment']);
         dialog.dispatchEvent(new MouseEvent('click', { clientX: 40, clientY: 40 }));
         expect(dialog.open).toBe(true);
         dialog.dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }));
@@ -191,6 +196,148 @@ describe('Work Schedule', () => {
             .toContain('Could not retrieve the appointment details.');
         expect(dialog.querySelector('[role="status"]')).toBeNull();
         expect(dialog.querySelector('dl')).toBeNull();
+    });
+
+    it('requires a reason and reloads the schedule only after staff cancellation succeeds', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        Object.defineProperty(dialog, 'close', {
+            configurable: true,
+            value: () => {
+                dialog.removeAttribute('open');
+                dialog.dispatchEvent(new Event('close'));
+            }
+        });
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: { firstName: 'Alex', lastName: 'Demo' },
+            vehicle: null
+        });
+        fixture.detectChanges();
+
+        const popup = page.querySelector<HTMLDialogElement>('.cancellation-dialog')!;
+        Object.defineProperties(popup, {
+            showModal: { value: () => popup.setAttribute('open', '') },
+            close: { value: () => popup.removeAttribute('open') }
+        });
+        const cancel = dialog.querySelector<HTMLButtonElement>('.cancel-action')!;
+        cancel.click();
+        fixture.detectChanges();
+
+        const reason = popup.querySelector<HTMLTextAreaElement>('#cancellation-reason')!;
+        const confirm = popup.querySelector<HTMLButtonElement>('.confirm-action')!;
+        expect(popup.open).toBe(true);
+        http.expectNone('/api/appointments/1/cancellation');
+        reason.value = 'Discard this draft';
+        reason.dispatchEvent(new Event('input'));
+        popup.querySelector<HTMLButtonElement>('.secondary')!.click();
+        expect(popup.open).toBe(false);
+        expect(dialog.open).toBe(true);
+        http.expectNone('/api/appointments/1/cancellation');
+
+        cancel.click();
+        fixture.detectChanges();
+        expect(reason.value).toBe('');
+        expect(confirm.disabled).toBe(true);
+        reason.value = 'Customer called to cancel';
+        reason.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        confirm.click();
+
+        const cancellation = http.expectOne('/api/appointments/1/cancellation');
+        expect(cancellation.request.method).toBe('POST');
+        expect(cancellation.request.body).toEqual({ reason: 'Customer called to cancel' });
+        expect(http.match(path)).toHaveLength(0);
+        cancellation.flush(null, { status: 503, statusText: 'Service Unavailable' });
+        fixture.detectChanges();
+        expect(popup.querySelector('[role="alert"]')?.textContent).toContain('Could not cancel');
+        expect(page.querySelectorAll('.appointment')).toHaveLength(1);
+
+        confirm.click();
+        http.expectOne('/api/appointments/1/cancellation').flush({});
+        http.expectOne(request => request.url === path).flush({
+            today: date, selected: date, from: '2026-12-14', to: '2026-12-21',
+            appointments: [{ ...appointments[0], status: 'CANCELLED' }], shifts: []
+        });
+        fixture.detectChanges();
+        expect(popup.open).toBe(false);
+        expect(dialog.open).toBe(false);
+        expect(page.querySelector('.appointment')?.getAttribute('data-status')).toBe('CANCELLED');
+    });
+
+    it('offers staff cancellation of another employees future appointment', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const staff = page.querySelector<HTMLSelectElement>('select')!;
+        staff.value = '';
+        staff.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        const button = Array.from(page.querySelectorAll<HTMLButtonElement>('button.appointment'))
+            .find(item => item.getAttribute('aria-label')?.includes('Wax'))!;
+        const dialog = page.querySelector<HTMLDialogElement>('dialog')!;
+        Object.defineProperty(dialog, 'showModal', { value: () => dialog.setAttribute('open', '') });
+        button.click();
+        http.expectOne('/api/schedules/appointments/2').flush({
+            appointment: appointments[1], customer: { firstName: 'Jane', lastName: 'Demo' }, vehicle: null
+        });
+        fixture.detectChanges();
+        expect(dialog.textContent).toContain('Cancel appointment');
+    });
+
+    it('shows a cancelled appointment and its recorded reason', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: { ...appointments[0], status: 'CANCELLED' },
+            customer: null, vehicle: null
+        });
+        fixture.detectChanges();
+        Array.from(dialog.querySelectorAll('button'))
+            .find(button => button.textContent?.trim() === 'Version history')!.click();
+        http.expectOne('/api/appointments/1/history').flush([{
+            previousStatus: null, newStatus: 'CONFIRMED', version: 0,
+            reason: 'Existing appointment imported', changedBy: 'system',
+            changedAt: '2026-12-14T00:00:00Z'
+        }, {
+            previousStatus: 'CONFIRMED', newStatus: 'CANCELLED', version: 1,
+            reason: 'Existing appointment imported', changedBy: 'employee-uid',
+            changedAt: '2026-12-13T15:00:00Z'
+        }]);
+        fixture.detectChanges();
+        expect(dialog.textContent).toContain('Existing appointment recorded');
+        expect(dialog.textContent).toContain('Version 0');
+        expect(dialog.textContent).toContain('Version 1');
+        expect(dialog.textContent).toContain('Cancellation reason: Existing appointment imported');
+        expect(Array.from(dialog.querySelectorAll('time'), time => time.dateTime))
+            .toEqual(['2026-12-13T15:00:00Z']);
+        expect(dialog.textContent).not.toContain('Cancel appointment');
+    });
+
+    it('allows staff to retry loading the version history', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: null, vehicle: null
+        });
+        fixture.detectChanges();
+        Array.from(dialog.querySelectorAll('button'))
+            .find(button => button.textContent?.trim() === 'Version history')!.click();
+        http.expectOne('/api/appointments/1/history')
+            .flush(null, { status: 503, statusText: 'Service Unavailable' });
+        fixture.detectChanges();
+        expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Could not load the version history');
+
+        dialog.querySelector<HTMLButtonElement>('.retry-history')!.click();
+        http.expectOne('/api/appointments/1/history').flush([{
+            previousStatus: null, newStatus: 'CONFIRMED', version: 0,
+            reason: 'Appointment created', changedBy: 'customer-uid',
+            changedAt: '2026-12-13T15:00:00Z'
+        }]);
+        fixture.detectChanges();
+        expect(dialog.textContent).toContain('Appointment created');
+        expect(dialog.textContent).toContain('Version 0');
     });
 
     it('shows an error when the team calendar cannot be loaded', () => {

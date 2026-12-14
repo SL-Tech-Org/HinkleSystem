@@ -11,6 +11,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "appointment_bookings")
@@ -47,6 +49,11 @@ public class AppointmentBooking {
     @Column(nullable = false, length = 16)
     private AppointmentStatus status = AppointmentStatus.CONFIRMED;
 
+    @Version
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private long version;
+
     protected AppointmentBooking() {}
 
     public AppointmentBooking(UUID serviceId, String employeeId, UUID customerId,
@@ -77,4 +84,7 @@ public class AppointmentBooking {
     public LocalDateTime getStartsAt() { return startsAt; }
     public LocalDateTime getEndsAt() { return endsAt; }
     public AppointmentStatus getStatus() { return status; }
+    public long getVersion() { return version; }
+
+    public void cancel() { this.status = AppointmentStatus.CANCELLED; }
 }
