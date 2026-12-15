@@ -225,8 +225,23 @@ describe('AppointmentAvailabilityPage', () => {
         expect(host.querySelector('#confirmation-title')).not.toBeNull();
     });
 
-    it('shows a conflict message and refreshes slots when the time was taken', () => {
-        api.createAppointment.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    it('refreshes after a conflict and lets the customer choose another available time', () => {
+        api.createAppointment.mockReturnValueOnce(
+            throwError(() => new HttpErrorResponse({ status: 409 })),
+        );
+        const [serviceId, date] = api.getAvailability.mock.calls[0] as [string, string];
+        api.getAvailability.mockReturnValueOnce(of({
+            serviceId,
+            date,
+            durationMinutes: 20,
+            slots: slots.map((slot, index) => ({
+                ...slot,
+                startsAt: `${date}${slot.startsAt.slice(10)}`,
+                endsAt: `${date}${slot.endsAt.slice(10)}`,
+                available: index === 1,
+                availableCapacity: index === 1 ? 1 : 0,
+            })),
+        }));
         const host = fixture.nativeElement as HTMLElement;
         host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
         fixture.detectChanges();
@@ -244,6 +259,26 @@ describe('AppointmentAvailabilityPage', () => {
         expect(host.querySelector('[role="alert"]')?.textContent).toContain('That time was just booked');
         expect(api.getAvailability).toHaveBeenCalledTimes(2);
         expect(host.querySelector<HTMLButtonElement>('.review-card .primary-button')!.disabled).toBe(true);
+
+        host.querySelector<HTMLButtonElement>('.review-card .secondary-button')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.information-card + .summary-card .secondary-button')!.click();
+        fixture.detectChanges();
+        expect(host.querySelectorAll('.time:disabled')).toHaveLength(1);
+        expect(host.querySelectorAll('.time:not(:disabled)')).toHaveLength(1);
+
+        host.querySelector<HTMLButtonElement>('.time:not(:disabled)')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.booking-grid .primary-button')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.information-card + .summary-card .primary-button')!.click();
+        fixture.detectChanges();
+        host.querySelector<HTMLButtonElement>('.review-card .primary-button')!.click();
+        fixture.detectChanges();
+
+        expect(api.createAppointment).toHaveBeenCalledTimes(2);
+        expect(host.querySelector('#confirmation-title')).not.toBeNull();
+        expect(host.querySelector('[role="status"]')?.textContent).toContain('09:30');
     });
 
     it('does not overwrite the latest slots with a slower earlier response', () => {
