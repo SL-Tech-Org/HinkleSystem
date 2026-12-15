@@ -1,7 +1,7 @@
 package org.sltech.hinkle.schedule.DataMapper;
 
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
-import org.sltech.hinkle.appointment.AppointmentBooking;
+import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBooking;
 import org.sltech.hinkle.schedule.DataAccessLayer.Schedule;
 import org.sltech.hinkle.schedule.PresentationLayer.AppointmentCustomerResponseModel;
 import org.sltech.hinkle.schedule.PresentationLayer.AppointmentDetailsResponseModel;

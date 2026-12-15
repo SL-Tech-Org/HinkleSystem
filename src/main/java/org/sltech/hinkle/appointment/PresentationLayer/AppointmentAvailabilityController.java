@@ -1,9 +1,10 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.PresentationLayer;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentAvailabilityService;
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
 import org.sltech.hinkle.appointment.dto.ServiceOption;
 import org.springframework.format.annotation.DateTimeFormat;

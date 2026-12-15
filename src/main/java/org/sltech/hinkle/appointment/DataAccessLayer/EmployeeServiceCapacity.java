@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.DataAccessLayer;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import lombok.Getter;
 
 import java.util.UUID;
 
@@ -18,12 +19,15 @@ public class EmployeeServiceCapacity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Getter
     @Column(name = "employee_id", nullable = false)
     private String employeeId;
 
+    @Getter
     @Column(name = "service_id", nullable = false)
     private UUID serviceId;
 
+    @Getter
     @Column(nullable = false)
     private int capacity;
 
@@ -32,7 +36,4 @@ public class EmployeeServiceCapacity {
 
     protected EmployeeServiceCapacity() {}
 
-    public String getEmployeeId() { return employeeId; }
-    public UUID getServiceId() { return serviceId; }
-    public int getCapacity() { return capacity; }
 }

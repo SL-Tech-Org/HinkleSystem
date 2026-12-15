@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.DataAccessLayer;
 
 import java.time.DayOfWeek;
 import java.util.List;
