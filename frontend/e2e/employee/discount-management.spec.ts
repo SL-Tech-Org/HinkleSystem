@@ -1,6 +1,5 @@
-
 import { randomUUID } from 'node:crypto';
-import { expect, test, Page } from '@playwright/test';
+import { expect, test, Locator, Page } from '@playwright/test';
 import { loginAs } from '../helpers/rbac';
 
 type Discount = {
@@ -154,6 +153,21 @@ async function checkMobileLayout(page: Page): Promise<void> {
     expect(hasOverflow).toBe(false);
 }
 
+// The actions menu is a <details>/<summary>, which Playwright does not expose as a
+// button, and it stays open after an option is chosen: only click it when closed.
+async function openActionsMenu(card: Locator): Promise<void> {
+    const menu = card.locator('details');
+    const isOpen = await menu.evaluate(
+        element => (element as HTMLDetailsElement).open
+    );
+
+    if (!isOpen) {
+        await card.getByLabel('Discount actions').click();
+    }
+
+    await expect(menu).toHaveAttribute('open', '');
+}
+
 const existingDiscount: Discount = {
     discountId: 'e2e-discount-1',
     percentageOff: 15,
@@ -191,7 +205,7 @@ test('owner creates a discount with an eligible service', async ({ page }) => {
 
     const description = `E2E promotion ${randomUUID()}`;
 
-    await dialog.getByLabel(/percentage off/i).fill('20');
+    await dialog.locator('#percentage').fill('20');
     await dialog.getByLabel('Description').fill(description);
     await dialog.getByLabel('Start date').fill('2027-02-01');
     await dialog.getByLabel('End date').fill('2027-02-28');
@@ -235,18 +249,15 @@ test('owner updates a discount and changes its active status', async ({ page }) 
     await mockDiscountApi(page, [existingDiscount]);
     await openDiscountPage(page);
 
-    const card = page.locator('.discount-card').filter({
-        has: page.getByRole('heading', {
-            name: 'Winter promotion',
-            exact: true
-        })
-    });
+    // Only one discount exists, and its description changes during this test,
+    // so the card must not be located by its description.
+    const card = page.locator('.discount-card');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText('Winter promotion');
 
     await expect(card).toBeVisible();
 
-    await card.getByRole('button', {
-        name: 'Discount actions'
-    }).click();
+    await openActionsMenu(card);
 
     await card.getByRole('button', {
         name: 'Update'
@@ -261,7 +272,7 @@ test('owner updates a discount and changes its active status', async ({ page }) 
         'Winter promotion'
     );
 
-    await dialog.getByLabel(/percentage off/i).fill('25');
+    await dialog.locator('#percentage').fill('25');
     await dialog.getByLabel('Description').fill('Updated winter promotion');
     await dialog.getByLabel('End date').fill('2027-02-15');
 
@@ -321,9 +332,7 @@ test('owner views discount details and deletes the discount', async ({ page }) =
     await expect(card).toBeVisible();
 
     // Open the actions menu and view the discount details.
-    await card.getByRole('button', {
-        name: 'Discount actions'
-    }).click();
+    await openActionsMenu(card);
 
     await card.getByRole('button', {
         name: 'View details'
@@ -341,9 +350,7 @@ test('owner views discount details and deletes the discount', async ({ page }) =
     await expect(details).toBeHidden();
 
     // Open the menu again and delete the discount.
-    await card.getByRole('button', {
-        name: 'Discount actions'
-    }).click();
+    await openActionsMenu(card);
 
     page.once('dialog', confirmation => {
         expect(confirmation.type()).toBe('confirm');
