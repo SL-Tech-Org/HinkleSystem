@@ -322,4 +322,7 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
 "Start": "Début",
 "End": "Fin",
 
+"Discount actions": "Actions sur le rabais",
+
+"Update": "Modifier",
 };

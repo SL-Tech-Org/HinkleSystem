@@ -68,8 +68,43 @@
                         </p>
                     </div>
                 </div>
+<footer class="card-actions">
+    <div class="card-menu">
+       <details (click)="$event.stopPropagation()">
+            <summary [attr.aria-label]="i18n.translate('Discount actions')">
+                <span aria-hidden="true">⋯</span>
+            </summary>
 
-                <footer class="card-actions">
+            <div class="menu-options">
+                <button type="button" (click)="openDetailsDialog(discount)">
+                    {{ i18n.translate('View details') }}
+                </button>
+
+                <button type="button" (click)="openEditDialog(discount)">
+                    {{ i18n.translate('Update') }}
+                </button>
+
+                <button type="button" class="delete-option"
+                    [disabled]="deleting()"
+                    (click)="deleteDiscount(discount)">
+                    {{ i18n.translate('Delete') }}
+                </button>
+            </div>
+        </details>
+    </div>
+
+    <button type="button" class="toggle-button"
+        [class.activate-button]="!discount.active"
+        [disabled]="togglingDiscountId() === discount.discountId"
+        (click)="toggleDiscountStatus(discount)">
+        {{
+            i18n.language() === 'fr'
+                ? (discount.active ? 'Désactiver' : 'Réactiver')
+                : (discount.active ? 'Deactivate' : 'Reactivate')
+        }}
+    </button>
+</footer>
+                <!-- <footer class="card-actions">
                     <button type="button" class="secondary-button" (click)="openDetailsDialog(discount)">
                         {{ i18n.translate('View details') }}
                     </button>
@@ -83,7 +118,7 @@
                         : (discount.active ? 'Deactivate' : 'Reactivate')
                         }}
                     </button>
-                </footer>
+                </footer> -->
             </article>
             }
         </div>

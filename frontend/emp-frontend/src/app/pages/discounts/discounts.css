@@ -444,6 +444,90 @@ textarea:focus-visible {
     color: #195c37;
     margin-bottom: 16px;
 }
+.edit-button {
+    border: 1px solid #b8cce2;
+    border-radius: 8px;
+    padding: 8px 13px;
+    background: #edf3fa;
+    color: #002147;
+    font-weight: 600;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.edit-button:hover:not(:disabled) {
+    background: #dce9f7;
+    border-color: #789abd;
+}
+.card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-top: 1px solid #e5ebf1;
+    background: #fbfcfe;
+}
+
+.card-menu {
+    position: relative;
+}
+
+.card-menu summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid #dbe3eb;
+    border-radius: 8px;
+    background: white;
+    color: #172b46;
+    font-size: 24px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.card-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.card-menu summary:focus-visible,
+.menu-options button:focus-visible {
+    outline: 3px solid #4386c9;
+    outline-offset: 2px;
+}
+
+.menu-options {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    z-index: 5;
+    display: grid;
+    min-width: 150px;
+    padding: 6px;
+    background: white;
+    border: 1px solid #dbe3eb;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgb(0 0 0 / 12%);
+}
+
+.menu-options button {
+    padding: 10px;
+    border: 0;
+    border-radius: 5px;
+    background: white;
+    color: #172b46;
+    text-align: left;
+    cursor: pointer;
+}
+
+.menu-options button:hover {
+    background: #edf3fa;
+}
+
+.menu-options .delete-option {
+    color: #a12323;
+}
+
 
 /* Responsive */
 

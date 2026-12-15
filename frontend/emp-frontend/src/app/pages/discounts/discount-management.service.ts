@@ -34,5 +34,7 @@ setDiscountActive(id: string, active: boolean): Observable<void> {
         { params: { active: active.toString() } }
     );
 }
-
+deleteDiscount(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+}
 }

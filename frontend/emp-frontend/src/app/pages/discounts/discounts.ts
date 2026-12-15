@@ -6,6 +6,7 @@ import { DiscountManagementService } from './discount-management.service';
 import { DiscountRequest, DiscountResponse } from './discount.model';
 import { ServiceManagementService } from '../services/service-management.service';
 import { ServiceResponse } from '../services/service.model';
+import { HostListener } from '@angular/core';
 
 @Component({
     selector: 'app-discounts',
@@ -22,6 +23,7 @@ export class Discounts implements OnInit {
     readonly togglingDiscountId = signal<string | null>(null);
     readonly selectedDiscount = signal<DiscountResponse | null>(null);
     readonly text = this.i18n.text;
+    
 
     @ViewChild('detailsDialog')
 private detailsDialog!: ElementRef<HTMLDialogElement>;
@@ -53,6 +55,11 @@ private detailsDialog!: ElementRef<HTMLDialogElement>;
             );
     });
 
+    @HostListener('document:click')
+closeMenus(): void {
+    document.querySelectorAll<HTMLDetailsElement>('.card-menu details[open]')
+        .forEach(menu => menu.removeAttribute('open'));
+}
     readonly form = new FormGroup({
         percentageOff: new FormControl<number | null>(null, [
             Validators.required,
@@ -214,17 +221,41 @@ private detailsDialog!: ElementRef<HTMLDialogElement>;
             });
     }
 
-    deleteDiscount(discount: DiscountResponse): void {
-        const message = this.i18n.translate(
-            'Are you sure you want to delete this discount?'
-        );
+deleteDiscount(discount: DiscountResponse): void {
+    const message = this.i18n.translate(
+        'Are you sure you want to delete this discount?'
+    );
 
-        if (!window.confirm(message) || this.deleting()) return;
+    if (!window.confirm(message) || this.deleting()) return;
 
-        this.deleting.set(true);
-        this.errorMessage.set('');
+    this.deleting.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
 
-    }
+    this.api.deleteDiscount(discount.discountId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+            next: () => {
+                this.discounts.update(discounts =>
+                    discounts.filter(
+                        item => item.discountId !== discount.discountId
+                    )
+                );
+
+                this.deleting.set(false);
+                this.successMessage.set(
+                    'Discount deleted successfully.'
+                );
+            },
+            error: () => {
+                this.deleting.set(false);
+                this.errorMessage.set(
+                    'Unable to delete the discount. Please try again.'
+                );
+            }
+        });
+}
+
     openDetailsDialog(discount: DiscountResponse): void {
     this.selectedDiscount.set(discount);
     this.detailsDialog.nativeElement.showModal();

@@ -208,6 +208,21 @@ public class ServiceServiceImpl implements ServiceService {
 
     @Override
     @Transactional
+    public void deleteDiscount(UUID discountId) {
+        Discount discount = discountRepository.findById(discountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Discount not found."));
+
+        discount.getServices().forEach(
+                service -> service.getDiscounts().remove(discount));
+
+        discount.getServices().clear();
+
+        discountRepository.delete(discount);
+    }
+
+    @Override
+    @Transactional
     public void setDiscountActive(UUID discountId, boolean active) {
         Discount discount = discountRepository.findById(discountId)
                 .orElseThrow(() -> new ResponseStatusException(

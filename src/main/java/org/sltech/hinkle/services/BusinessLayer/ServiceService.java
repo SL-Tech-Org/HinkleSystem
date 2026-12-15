@@ -28,6 +28,6 @@ public interface ServiceService {
     DiscountResponseModel createDiscount(DiscountRequestModel requestModel);
     DiscountResponseModel getDiscountById(UUID discountId);
     DiscountResponseModel updateDiscount(UUID discountId, DiscountRequestModel requestModel);
-//    void deleteDiscount(UUID discountId);
+     void deleteDiscount(UUID discountId);
 
 }
