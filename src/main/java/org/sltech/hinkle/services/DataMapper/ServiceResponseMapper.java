@@ -59,7 +59,7 @@ public class ServiceResponseMapper {
 
     private String imageUrl(Service service) {
         return service.isActive() && service.getImageDataUrl() != null
-                ? "/api/services/" + service.getId() + "/image"
+                ? "/api/services/" + service.getId() + "/image?v=" + Integer.toHexString(service.getImageDataUrl().hashCode())
                 : null;
     }
 }

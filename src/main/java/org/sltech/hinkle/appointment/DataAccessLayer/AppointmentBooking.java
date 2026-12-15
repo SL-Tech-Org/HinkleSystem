@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.DataAccessLayer;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -12,8 +12,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import lombok.Getter;
 import org.hibernate.annotations.ColumnDefault;
+import org.sltech.hinkle.appointment.AppointmentStatus;
 
+@Getter
 @Entity
 @Table(name = "appointment_bookings")
 public class AppointmentBooking {
@@ -74,17 +77,11 @@ public class AppointmentBooking {
         this.endsAt = endsAt;
     }
 
-    public Long getId() { return id; }
-    public UUID getServiceId() { return serviceId; }
-    public UUID getCustomerId() { return customerId; }
-    public UUID getVehicleId() { return vehicleId; }
-    public String getVehicleLabel() { return vehicleLabel; }
-    public String getVehicleType() { return vehicleType; }
-    public String getEmployeeId() { return employeeId; }
-    public LocalDateTime getStartsAt() { return startsAt; }
-    public LocalDateTime getEndsAt() { return endsAt; }
-    public AppointmentStatus getStatus() { return status; }
-    public long getVersion() { return version; }
+    public void changeStatus(AppointmentStatus status) {
+        this.status = status;
+    }
 
-    public void changeStatus(AppointmentStatus status) { this.status = status; }
-    public void cancel() { changeStatus(AppointmentStatus.CANCELLED); }}
+    public void cancel() {
+        changeStatus(AppointmentStatus.CANCELLED);
+    }
+}

@@ -1,6 +1,10 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.PresentationLayer;
 
 import jakarta.validation.Valid;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentBookingService;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentCancellationService;
+import org.sltech.hinkle.appointment.AppointmentStatus;
+import org.sltech.hinkle.appointment.AppointmentStatusService;
 import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;
 import org.sltech.hinkle.appointment.dto.CancelAppointmentRequest;

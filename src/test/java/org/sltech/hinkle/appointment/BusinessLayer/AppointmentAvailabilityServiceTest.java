@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.BusinessLayer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+import org.sltech.hinkle.appointment.DataAccessLayer.*;
+import org.sltech.hinkle.appointment.AppointmentStatus;
 import org.sltech.hinkle.services.DataAccessLayer.Service;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -19,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.lang.reflect.Constructor;
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;

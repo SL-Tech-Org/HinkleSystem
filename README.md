@@ -12,11 +12,11 @@ Start Docker and run these commands in PowerShell. Compose retains the database 
 
 ```powershell
 $env:HINKLE_DB_PASSWORD = Read-Host 'Local database password'
-docker compose up -d --wait db
+docker compose up -d --wait db translator
 .\gradlew.bat bootRun --args='--spring.profiles.active=local'
 ```
 
-In a second terminal run `cd frontend`, `npm ci`, and `npm start`. Open http://localhost:4200. The Angular dev server proxies health requests to Spring Boot on port 8080. Stop the servers with Ctrl+C and PostgreSQL with `docker compose down`. On Linux or macOS export the same environment variable and use `./gradlew`.
+In a second terminal run `cd frontend`, `npm ci`, and `npm start`. Open http://localhost:4200. The Angular dev server proxies health requests to Spring Boot on port 8080. Stop the servers with Ctrl+C and the containers with `docker compose down`. On Linux or macOS export the same environment variable and use `./gradlew`.
 
 ## Run the checks
 

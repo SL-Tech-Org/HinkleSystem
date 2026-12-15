@@ -18,6 +18,20 @@ public class ServiceUpdateRequestModel {
     private EnglishContent englishOverrides;
     private boolean autoTranslate;
 
+    @Size(max = ServiceRequestModel.MAX_IMAGE_URL_LENGTH, message = "Service image cannot exceed 1 MB")
+    private String imageDataUrl;
+    private boolean removeImage;
+
+    @AssertTrue(message = "Upload a valid JPG or PNG up to 1 MB and 4096 x 4096 pixels")
+    public boolean isImageValid() {
+        return ServiceRequestModel.isValidImageDataUrl(imageDataUrl);
+    }
+
+    @AssertTrue(message = "Choose either a replacement image or removal")
+    public boolean isImageChangeValid() {
+        return !removeImage || imageDataUrl == null;
+    }
+
     @NotBlank(message = "Service summary is required")
     @Size(max = 255)
     private String summary;
