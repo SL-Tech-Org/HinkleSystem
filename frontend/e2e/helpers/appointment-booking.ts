@@ -12,6 +12,7 @@ export interface AppointmentRequest {
 
 interface AppointmentMockOptions {
     bookingStatus?: number;
+    conflictOnFirstBooking?: boolean;
 }
 
 export async function mockAppointmentBookingApi(
@@ -88,14 +89,14 @@ export async function mockAppointmentBookingApi(
                     {
                         startsAt: `${date}T09:00:00`,
                         endsAt: slotEndTime(0),
-                        available: true,
-                        availableCapacity: 1,
+                        available: !(options.conflictOnFirstBooking && bookingRequests.length > 0),
+                        availableCapacity: options.conflictOnFirstBooking && bookingRequests.length > 0 ? 0 : 1,
                     },
                     {
                         startsAt: `${date}T09:30:00`,
                         endsAt: slotEndTime(30),
-                        available: false,
-                        availableCapacity: 0,
+                        available: options.conflictOnFirstBooking && bookingRequests.length > 0,
+                        availableCapacity: options.conflictOnFirstBooking && bookingRequests.length > 0 ? 1 : 0,
                     },
                 ],
             }),
@@ -106,9 +107,13 @@ export async function mockAppointmentBookingApi(
         const request = route.request().postDataJSON() as AppointmentRequest;
         bookingRequests.push(request);
 
-        if (options.bookingStatus && options.bookingStatus !== 201) {
+        const simulatedStatus = options.conflictOnFirstBooking && bookingRequests.length === 1
+            ? 409
+            : options.bookingStatus;
+
+        if (simulatedStatus && simulatedStatus !== 201) {
             return route.fulfill({
-                status: options.bookingStatus,
+                status: simulatedStatus,
                 contentType: 'application/json',
                 body: JSON.stringify({ message: 'Booking failed' }),
             });
