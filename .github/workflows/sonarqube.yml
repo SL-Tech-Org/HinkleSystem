@@ -14,6 +14,7 @@ jobs:
     name: SonarQube
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:17
@@ -28,33 +29,36 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+
     env:
       SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hinkle_test
       SPRING_DATASOURCE_USERNAME: hinkle
       SPRING_DATASOURCE_PASSWORD: ci_only
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_PROJECT_KEY: SL-Tech-Org_HinkleSystem
+      SONAR_PROJECT_KEY: SL-TECH67
       SONAR_ORGANIZATION: sl-tech-org
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
       - uses: gradle/actions/setup-gradle@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Check SonarQube configuration
+      - name: Check SonarQube token
         run: |
           : "${SONAR_TOKEN:?Add SONAR_TOKEN to repository Actions secrets}"
-          : "${SONAR_PROJECT_KEY:?Add SONAR_PROJECT_KEY to repository Actions variables}"
-          : "${SONAR_ORGANIZATION:?Add SONAR_ORGANIZATION to repository Actions variables}"
 
       - name: Install Angular dependencies and build shared library
         working-directory: frontend
@@ -62,7 +66,7 @@ jobs:
           npm ci
           npm run build:shared
 
-      - name: Generate Angular LCOV reports
+      - name: Generate Angular coverage
         working-directory: frontend
         run: |
           mkdir -p sonar-coverage
