@@ -157,24 +157,21 @@ public class ServiceServiceImpl implements ServiceService {
     @Override
     @Transactional
     public DiscountResponseModel createDiscount(DiscountRequestModel requestModel) {
+        List<Service> services =
+                getServicesForDiscount(requestModel.getServiceIds(), null);
+
         Discount discount = new Discount();
         discount.setDiscountId(UUID.randomUUID());
         discount.setPercentageOff(requestModel.getPercentageOff());
         discount.setDescription(requestModel.getDescription().strip());
         discount.setStartDate(requestModel.getStartDate());
         discount.setEndDate(requestModel.getEndDate());
-        discount.setActive(true);
+        discount.setActive(false);
+        discount.setServices(services);
 
-        List<Service> services =
-                getServicesForDiscount(requestModel.getServiceIds(), null);
-
+        services.forEach(service -> service.getDiscounts().add(discount));
 
         Discount savedDiscount = discountRepository.saveAndFlush(discount);
-
-        services.forEach(service -> service.setDiscount(savedDiscount));
-        savedDiscount.setServices(services);
-
-        repository.saveAll(services);
 
         return discountMapper.toDiscountResponse(savedDiscount);
     }
@@ -188,35 +185,25 @@ public class ServiceServiceImpl implements ServiceService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Discount not found."));
 
-        List<Service> services = getServicesForDiscount(
-                requestModel.getServiceIds(), discount);
+        List<Service> services =
+                getServicesForDiscount(requestModel.getServiceIds(), discount);
 
-        // Remove the previous associations.
-        discount.getServices().forEach(service -> service.setDiscount(null));
+        discount.getServices().forEach(
+                service -> service.getDiscounts().remove(discount));
 
-        // Assign the new associations.
-        discount.setServices(services);
-        services.forEach(service -> service.setDiscount(discount));
+        discount.getServices().clear();
+        discount.getServices().addAll(services);
+
+        services.forEach(service -> service.getDiscounts().add(discount));
 
         discount.setPercentageOff(requestModel.getPercentageOff());
         discount.setDescription(requestModel.getDescription().strip());
         discount.setStartDate(requestModel.getStartDate());
         discount.setEndDate(requestModel.getEndDate());
-//        discount.setActive(requestModel.isActive());
 
-        repository.saveAll(discount.getServices());
         discountRepository.flush();
 
         return discountMapper.toDiscountResponse(discount);
-    }
-
-    @Override
-    public void deleteDiscount(UUID discountId) {
-        Discount discount = discountRepository.findById(discountId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Discount not found."));
-
-        discountRepository.delete(discount);
     }
 
     @Override
@@ -225,6 +212,15 @@ public class ServiceServiceImpl implements ServiceService {
         Discount discount = discountRepository.findById(discountId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Discount not found."));
+
+        if (active && !discount.getServices().isEmpty()) {
+            List<UUID> serviceIds = discount.getServices().stream()
+                    .map(Service::getId)
+                    .toList();
+
+            List<Service> services = lockServices(serviceIds);
+            validateNoActiveDiscount(services, discount);
+        }
 
         discount.setActive(active);
     }
@@ -236,29 +232,47 @@ public class ServiceServiceImpl implements ServiceService {
             return List.of();
         }
 
-        List<UUID> uniqueIds = serviceIds.stream().distinct().toList();
-        List<Service> services = repository.findAllById(uniqueIds);
+        List<Service> services = lockServices(serviceIds);
 
-        if (services.size() != uniqueIds.size()) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "One or more services were not found.");
-        }
-
-        boolean alreadyAssigned = services.stream()
-                .anyMatch(service ->
-                        service.getDiscount() != null
-                                && (currentDiscount == null
-                                || !service.getDiscount().getDiscountId()
-                                .equals(currentDiscount.getDiscountId())));
-
-        if (alreadyAssigned) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "One or more services already have a discount.");
+        if (currentDiscount == null || currentDiscount.isActive()) {
+            validateNoActiveDiscount(services, currentDiscount);
         }
 
         return services;
     }
+
+    private List<Service> lockServices(List<UUID> serviceIds) {
+        List<UUID> uniqueIds = serviceIds.stream()
+                .distinct()
+                .sorted()
+                .toList();
+
+        return uniqueIds.stream()
+                .map(id -> repository.findForUpdate(id)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "One or more services were not found.")))
+                .toList();
+    }
+
+    private void validateNoActiveDiscount(
+            List<Service> services, Discount currentDiscount) {
+
+        boolean conflict = services.stream()
+                .flatMap(service -> service.getDiscounts().stream())
+                .anyMatch(discount ->
+                        discount.isActive()
+                                && (currentDiscount == null
+                                || !discount.getDiscountId().equals(
+                                currentDiscount.getDiscountId())));
+
+        if (conflict) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A service can only have one active discount.");
+        }
+    }
+
 
 
 

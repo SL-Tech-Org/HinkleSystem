@@ -23,7 +23,16 @@ export class DiscountManagementService {
         return this.http.put<DiscountResponse>(`${this.apiUrl}/${id}`, request);
     }
 
-    deleteDiscount(id: string): Observable<void> {
-        return this.http.delete<void>(`${this.apiUrl}/${id}`);
-    }
+    // deleteDiscount(id: string): Observable<void> {
+    //     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+    // }
+
+setDiscountActive(id: string, active: boolean): Observable<void> {
+    return this.http.patch<void>(
+        `${this.apiUrl}/${id}/active`,
+        null,
+        { params: { active: active.toString() } }
+    );
+}
+
 }

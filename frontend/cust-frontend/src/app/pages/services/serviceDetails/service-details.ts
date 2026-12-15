@@ -2,14 +2,14 @@ import { LanguageService, MessageKey, PublicFooter, PublicNavbar } from 'shared'
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OfferedServiceService } from '../../home/services/offered-service.service';
-import { ServiceDetails } from '../../home/services/service.model';
+import { ServiceDetails, Discount } from '../../home/services/service.model';
 // import { ServiceDetailsPage } from '../../../home/services/serviceDetails';
 
 
 @Component({
     selector: 'app-service-details',
     standalone: true,
-    imports: [RouterLink,PublicNavbar, PublicFooter],
+    imports: [RouterLink, PublicNavbar, PublicFooter],
     templateUrl: './service-details.html',
     styleUrl: './service-details.css'
 })
@@ -24,7 +24,7 @@ export class ServiceDetailsPage implements OnInit {
     readonly loading = signal(true);
     private readonly errorKey = signal<MessageKey | null>(null);
     readonly error = this.i18n.message(this.errorKey);
-
+    readonly discounts = signal<Discount[]>([]);
     ngOnInit(): void {
         const slug = this.route.snapshot.paramMap.get('slug');
 
@@ -33,7 +33,10 @@ export class ServiceDetailsPage implements OnInit {
             this.loading.set(false);
             return;
         }
-
+this.offeredService.getAllDiscounts().subscribe({
+    next: discounts => this.discounts.set(discounts),
+    error: () => this.discounts.set([])
+});
         this.offeredService.getAllActiveServices().subscribe({
             next: (services) => {
                 const selectedService = services.find(
@@ -51,6 +54,16 @@ export class ServiceDetailsPage implements OnInit {
                         next: (details) => {
                             this.service.set(details);
                             this.loading.set(false);
+                            this.offeredService.getAllDiscounts().subscribe({
+                                next: (discounts) => {
+                                    this.discounts.set(discounts);
+                                    this.loading.set(false);
+                                },
+                                error: () => {
+                                    this.discounts.set([]);
+                                    this.loading.set(false);
+                                }
+                            });
                         },
                         error: () => {
                             this.errorKey.set('detailsError');
@@ -120,5 +133,25 @@ export class ServiceDetailsPage implements OnInit {
             });
         }
     }
+
+getServiceDiscount(serviceId: string): Discount | undefined {
+    const today = new Date().toISOString().split('T')[0];
+
+    return this.discounts().find(discount =>
+        discount.active &&
+        discount.serviceIds.includes(serviceId) &&
+        today >= discount.startDate &&
+        today <= discount.endDate
+    );
+}
+
+discountLabel(discount: Discount): string {
+    return `${Math.round(discount.percentageOff)}% OFF`;
+}
+
+
+discountedAmount(amount: number, percentageOff: number): number {
+    return amount * (1 - percentageOff / 100);
+}
 }
 

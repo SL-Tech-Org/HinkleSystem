@@ -7,25 +7,21 @@
             </p>
         </div>
 
-        <button
-            type="button"
-            class="primary-button"
-            (click)="openCreateDialog()"
-        >
+        <button type="button" class="primary-button" (click)="openCreateDialog()">
             {{ i18n.translate('+ Create Discount') }}
         </button>
     </header>
 
     @if (successMessage()) {
-        <p class="success" role="status">
-            {{ i18n.translate(successMessage()) }}
-        </p>
+    <p class="success" role="status">
+        {{ i18n.translate(successMessage()) }}
+    </p>
     }
 
     @if (errorMessage()) {
-        <p class="error" role="alert">
-            {{ i18n.translate(errorMessage()) }}
-        </p>
+    <p class="error" role="alert">
+        {{ i18n.translate(errorMessage()) }}
+    </p>
     }
 
     <section aria-labelledby="discount-list-heading">
@@ -34,96 +30,79 @@
         </h2>
 
         @if (loading()) {
-            <p role="status">
-                {{ i18n.translate('Loading discounts...') }}
-            </p>
+        <p role="status">
+            {{ i18n.translate('Loading discounts...') }}
+        </p>
         } @else if (!discounts().length) {
-            <div class="empty-state">
-                <h3>{{ i18n.translate('No discounts yet') }}</h3>
-                <p>
-                    {{ i18n.translate('Your discounts will appear here once you create one.') }}
-                </p>
-            </div>
+        <div class="empty-state">
+            <h3>{{ i18n.translate('No discounts yet') }}</h3>
+            <p>
+                {{ i18n.translate('Your discounts will appear here once you create one.') }}
+            </p>
+        </div>
         } @else {
-            <div class="discount-grid">
-                @for (discount of discounts(); track discount.discountId) {
-                    <article class="discount-card">
-                        <div class="card-body">
-                            <span class="discount-badge">
-                                {{ discount.percentageOff }}% OFF
-                            </span>
+        <div class="discount-grid">
+            @for (discount of discounts(); track discount.discountId) {
+            <article class="discount-card">
+                <div class="card-body">
+                    <div class="card-top">
+<span class="discount-badge">
+    {{ discount.percentageOff }}{{ i18n.translate('percentageOff') }}
+</span>
 
-                            <h3>{{ discount.description }}</h3>
+                        <span class="status-badge" [class.inactive]="!discount.active">
+                            {{ i18n.translate(discount.active ? 'Active' : 'Inactive') }}
+                        </span>
+                    </div>
 
-                            <p>
-                                <strong>{{ i18n.translate('Start date') }}:</strong>
-                                {{ discount.startDate }}
-                            </p>
+                    <h3>{{ discount.description }}</h3>
 
-                            <p>
-                                <strong>{{ i18n.translate('End date') }}:</strong>
-                                {{ discount.endDate }}
-                            </p>
+                    <div class="card-dates">
+                        <p>
+                            <strong>{{ i18n.translate('Start') }}:</strong>
+                            {{ discount.startDate }}
+                        </p>
+                        <p>
+                            <strong>{{ i18n.translate('End') }}:</strong>
+                            {{ discount.endDate }}
+                        </p>
+                    </div>
+                </div>
 
-                            <div>
-                                <strong>{{ i18n.translate('Eligible services') }}</strong>
-                                <ul>
-                                    @for (
-                                        name of getServiceNames(discount.serviceIds);
-                                        track name
-                                    ) {
-                                        <li>{{ name }}</li>
-                                    }
-                                </ul>
-                            </div>
-                        </div>
+                <footer class="card-actions">
+                    <button type="button" class="secondary-button" (click)="openDetailsDialog(discount)">
+                        {{ i18n.translate('View details') }}
+                    </button>
 
-                        <footer class="card-actions">
-                            <button
-                                type="button"
-                                class="secondary-button"
-                                (click)="openEditDialog(discount)"
-                            >
-                                {{ i18n.translate('Edit') }}
-                            </button>
-
-                            <button
-                                type="button"
-                                class="delete-button"
-                                [disabled]="deleting()"
-                                (click)="deleteDiscount(discount)"
-                            >
-                                {{ i18n.translate('Delete') }}
-                            </button>
-                        </footer>
-                    </article>
-                }
-            </div>
+                    <button type="button" class="toggle-button" [class.activate-button]="!discount.active"
+                        [disabled]="togglingDiscountId() === discount.discountId"
+                        (click)="toggleDiscountStatus(discount)">
+                        {{
+                        i18n.language() === 'fr'
+                        ? (discount.active ? 'Désactiver' : 'Réactiver')
+                        : (discount.active ? 'Deactivate' : 'Reactivate')
+                        }}
+                    </button>
+                </footer>
+            </article>
+            }
+        </div>
         }
     </section>
 
-    <dialog
-        #discountDialog
-        class="discount-dialog"
-        aria-labelledby="discount-dialog-heading"
-        (cancel)="$event.preventDefault(); closeDialog()"
-    >
+    <dialog #discountDialog class="discount-dialog" aria-labelledby="discount-dialog-heading"
+        (cancel)="$event.preventDefault(); closeDialog()">
         <header class="modal-header">
             <h2 id="discount-dialog-heading">
                 {{
-                    i18n.translate(
-                        editing() ? 'Edit discount' : 'Create a discount'
-                    )
+                i18n.translate(
+                editing() ? 'Edit discount' : 'Create a discount'
+                )
                 }}
             </h2>
 
-            <button
-                type="button"
-                class="close-button"
-                [attr.aria-label]="i18n.translate('Close discount dialog')"
-                [disabled]="saving()"
-                (click)="closeDialog()"
-            >
+            <button type="button" class="close-button" [attr.aria-label]="i18n.translate('Close discount dialog')"
+                [disabled]="saving()" (click)="closeDialog()">
                 ×
             </button>
         </header>
@@ -136,23 +115,16 @@
                             {{ i18n.translate('Percentage off (%)') }} *
                         </label>
 
-                        <input
-                            id="percentage"
-                            type="number"
-                            formControlName="percentageOff"
-                            min="0.01"
-                            max="100"
-                            step="0.01"
-                            required
-                        />
+                        <input id="percentage" type="number" formControlName="percentageOff" min="0.01" max="100"
+                            step="0.01" required />
 
                         @if (
-                            form.controls.percentageOff.touched &&
-                            form.controls.percentageOff.invalid
+                        form.controls.percentageOff.touched &&
+                        form.controls.percentageOff.invalid
                         ) {
-                            <small class="error">
-                                {{ i18n.translate('Enter a percentage between 0.01 and 100.') }}
-                            </small>
+                        <small class="error">
+                            {{ i18n.translate('Enter a percentage between 0.01 and 100.') }}
+                        </small>
                         }
                     </div>
 
@@ -161,13 +133,17 @@
                             {{ i18n.translate('Description') }} *
                         </label>
 
-                        <textarea
-                            id="description"
-                            formControlName="description"
-                            maxlength="200"
-                            rows="3"
-                            required
-                        ></textarea>
+                        <textarea id="description" formControlName="description" minlength="3" maxlength="200" rows="3"
+                            required></textarea>
+
+                        @if (
+                        form.controls.description.touched &&
+                        form.controls.description.invalid
+                        ) {
+                        <small class="error">
+                            {{ i18n.translate('Description is required (3–200 characters).') }}
+                        </small>
+                        }
                     </div>
 
                     <div class="two-columns">
@@ -175,110 +151,129 @@
                             <label for="start-date">
                                 {{ i18n.translate('Start date') }} *
                             </label>
-                            <input
-                                id="start-date"
-                                type="date"
-                                formControlName="startDate"
-                                required
-                            />
+                            <input id="start-date" type="date" formControlName="startDate" required />
                         </div>
 
                         <div>
                             <label for="end-date">
                                 {{ i18n.translate('End date') }} *
                             </label>
-                            <input
-                                id="end-date"
-                                type="date"
-                                formControlName="endDate"
-                                required
-                            />
+                            <input id="end-date" type="date" formControlName="endDate" required />
                         </div>
                     </div>
 
                     @if (
-                        form.controls.startDate.value &&
-                        form.controls.endDate.value &&
-                        form.controls.endDate.value < form.controls.startDate.value
-                    ) {
-                        <small class="error">
-                            {{ i18n.translate('The end date must be on or after the start date.') }}
+                    form.controls.startDate.value &&
+                    form.controls.endDate.value &&
+                    form.controls.endDate.value < form.controls.startDate.value ) { <small class="error">
+                        {{ i18n.translate('The end date must be on or after the start date.') }}
                         </small>
-                    }
+                        }
 
-                    <fieldset class="service-selection">
-                        <legend>{{ i18n.translate('Eligible services') }} *</legend>
+                        <fieldset class="service-selection">
+                            <legend>{{ i18n.translate('Eligible services') }} *</legend>
 
-                        <label class="checkbox-row">
-                            <input
-                                type="checkbox"
-                                [checked]="allServicesSelected()"
-                                (change)="toggleAllServices($any($event.target).checked)"
-                            />
-                            {{ i18n.translate('Select all services') }}
-                        </label>
-
-                        @for (service of activeServices(); track service.serviceId) {
                             <label class="checkbox-row">
-                                <input
-                                    type="checkbox"
-                                    [checked]="selectedServiceIds().includes(service.serviceId)"
+                                <input type="checkbox" [checked]="allServicesSelected()"
+                                    (change)="toggleAllServices($any($event.target).checked)" />
+                                {{ i18n.translate('Select all services') }}
+                            </label>
+
+                            @for (service of activeServices(); track service.serviceId) {
+                            <label class="checkbox-row">
+                                <input type="checkbox" [checked]="selectedServiceIds().includes(service.serviceId)"
                                     (change)="toggleService(
                                         service.serviceId,
                                         $any($event.target).checked
-                                    )"
-                                />
+                                    )" />
                                 {{ i18n.serviceText(service, 'name') }}
                             </label>
-                        }
+                            }
 
-                        @if (!activeServices().length) {
+                            @if (!activeServices().length) {
                             <p class="muted">
                                 {{ i18n.translate('No active services available.') }}
                             </p>
-                        }
+                            }
 
-                        @if (!selectedServiceIds().length) {
+                            @if (!selectedServiceIds().length) {
                             <small class="error">
                                 {{ i18n.translate('Select at least one service.') }}
                             </small>
-                        }
-                    </fieldset>
+                            }
+                        </fieldset>
                 </fieldset>
 
                 @if (errorMessage()) {
-                    <p class="error" role="alert">
-                        {{ i18n.translate(errorMessage()) }}
-                    </p>
+                <p class="error" role="alert">
+                    {{ i18n.translate(errorMessage()) }}
+                </p>
                 }
             </div>
 
             <footer class="dialog-actions">
-                <button
-                    type="button"
-                    class="secondary-button"
-                    [disabled]="saving()"
-                    (click)="closeDialog()"
-                >
+                <button type="button" class="secondary-button" [disabled]="saving()" (click)="closeDialog()">
                     {{ i18n.translate('Cancel') }}
                 </button>
 
-                <button
-                    type="submit"
-                    class="primary-button"
-                    [disabled]="saving()"
-                >
+                <button type="submit" class="primary-button" [disabled]="saving()">
                     {{
-                        i18n.translate(
-                            saving()
-                                ? 'Saving...'
-                                : editing()
-                                    ? 'Save changes'
-                                    : 'Create discount'
-                        )
+                    i18n.translate(
+                    saving()
+                    ? 'Saving...'
+                    : editing()
+                    ? 'Save changes'
+                    : 'Create discount'
+                    )
                     }}
                 </button>
             </footer>
         </form>
+    </dialog>
+    <dialog #detailsDialog class="discount-dialog details-dialog"
+        (cancel)="$event.preventDefault(); closeDetailsDialog()">
+        <header class="modal-header">
+            <h2>{{ i18n.translate('Discount details') }}</h2>
+
+            <button type="button" class="close-button" (click)="closeDetailsDialog()">
+                ×
+            </button>
+        </header>
+
+        @if (selectedDiscount(); as discount) {
+        <div class="details-body">
+<div class="details-title">
+    <span class="discount-badge">
+        {{ discount.percentageOff }}{{ i18n.translate('percentageOff') }}
+    </span>
+
+    <h3>{{ discount.description }}</h3>
+</div>
+
+            <p>
+                <strong>{{ i18n.translate('Start date') }}:</strong>
+                {{ discount.startDate }}
+            </p>
+
+            <p>
+                <strong>{{ i18n.translate('End date') }}:</strong>
+                {{ discount.endDate }}
+            </p>
+
+            <div class="eligible-services">
+                <strong>{{ i18n.translate('Eligible services') }}</strong>
+
+                @if (getServiceNames(discount.serviceIds).length) {
+                <ul>
+                    @for (name of getServiceNames(discount.serviceIds); track name) {
+                    <li>{{ name }}</li>
+                    }
+                </ul>
+                } @else {
+                <p class="muted">{{ i18n.translate('No services found.') }}</p>
+                }
+            </div>
+        </div>
+        }
     </dialog>
 </main>

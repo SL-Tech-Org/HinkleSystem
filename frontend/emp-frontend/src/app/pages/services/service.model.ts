@@ -67,3 +67,11 @@ export interface ServiceResponse {
     imageUrl: string | null;
     active: boolean;
 }
+export interface Discount {
+    percentageOff: number;
+    description: string;
+    startDate: string;
+    endDate: string;
+    active: boolean;
+    serviceIds: string[];
+}

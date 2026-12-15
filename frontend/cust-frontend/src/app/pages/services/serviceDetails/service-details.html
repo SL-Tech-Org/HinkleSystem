@@ -9,114 +9,142 @@
         </a>
 
         @if (loading()) {
-            <p class="loading-message" role="status" aria-live="polite">
-                {{ text().loadingDetails }}
-            </p>
+        <p class="loading-message" role="status" aria-live="polite">
+            {{ text().loadingDetails }}
+        </p>
         } @else if (error()) {
-            <section class="error-message" role="alert">
-                <h1>{{ text().unavailable }}</h1>
-                <p>{{ error() }}</p>
-                <a routerLink="/services">{{ text().returnServices }}</a>
-            </section>
+        <section class="error-message" role="alert">
+            <h1>{{ text().unavailable }}</h1>
+            <p>{{ error() }}</p>
+            <a routerLink="/services">{{ text().returnServices }}</a>
+        </section>
         } @else if (service(); as details) {
 
-            <section class="service-overview">
+        <section class="service-overview">
 
-                <div class="service-image">
-                    @if (details.imageUrl) {
-                        <img [src]="details.imageUrl" [alt]="i18n.serviceText(details, 'name')" />
-                    } @else {
-                        <div class="image-placeholder">
-                            {{ text().noImage }}
-                        </div>
-                    }
-
-                    <div class="image-caption">
-                        {{ i18n.serviceText(details, 'name') }}
-                    </div>
+            <div class="service-image">
+                @if (details.imageUrl) {
+                <img [src]="details.imageUrl" [alt]="i18n.serviceText(details, 'name')" />
+                } @else {
+                <div class="image-placeholder">
+                    {{ text().noImage }}
                 </div>
+                }
 
-                <div class="service-information">
+                <div class="image-caption">
+                    {{ i18n.serviceText(details, 'name') }}
+                </div>
+            </div>
 
-                    <p class="section-label">{{ text().servicesLabel }}</p>
+            <div class="service-information">
 
+                <p class="section-label">{{ text().servicesLabel }}</p>
+
+                <div class="service-title-row">
                     <h1>{{ i18n.serviceText(details, 'name') }}</h1>
 
-                    <p class="service-summary">
-                        {{ i18n.serviceText(details, 'summary') }}
-                    </p>
-
-                    <p class="service-description">
-                        {{ i18n.serviceText(details, 'description') }}
-                    </p>
-
-                    <div class="duration-information">
-                        <span class="duration-label">{{ text().duration }}</span>
-                        <strong>
-                            @if (details.minDuration === details.maxDuration) {
-                                {{ details.minDuration }} min
-                            } @else {
-                                {{ details.minDuration }}–{{ details.maxDuration }} min
-                            }
-                        </strong>
-                    </div>
-
-                    <section class="pricing-information">
-                        <h2>{{ text().pricing }}</h2>
-
-                        <p class="pricing-description">
-                            {{ text().priceNote }}
-                        </p>
-
-                        @if (details.prices?.length) {
-                            <div class="price-list">
-                                @for (price of details.prices; track price.servicePriceId) {
-                                    <div class="price-row">
-                                        <div class="price-vehicle">
-                                            <strong>{{ vehicleLabel(price.vehicleType) }}</strong>
-                                            <span>{{ methodLabel(price.methodType) }}</span>
-                                        </div>
-
-                                        <strong class="price-amount">
-                                            {{ priceLabel(price.pricingType, price.amount, price.currency, price.englishPricingLabel) }}
-                                        </strong>
-                                    </div>
-                                }
-                            </div>
-                        } @else {
-                            <p>{{ text().noPrices }}</p>
-                        }
-                    </section>
-
-                    <button
-                        type="button"
-                        class="booking-button"
-                        (click)="bookAppointment()"
-                    >
-                        {{ text().bookAppointment }}
-                        <span aria-hidden="true">→</span>
-                    </button>
-
+                    @if (getServiceDiscount(details.serviceId); as discount) {
+                    <span class="discount-badge">
+                        {{ discountLabel(discount) }}
+                    </span>
+                    }
                 </div>
-            </section>
-            @if (details.inclusions.length) {
-                <section class="inclusions-section">
-                    <div class="inclusions-heading">
-                        <p class="section-label">{{ text().details }}</p>
-                        <h2>{{ text().included }}</h2>
-                        <p>{{ text().discover }}</p>
-                    </div>
 
-                    <ul class="inclusions-list">
-                        @for (inclusion of details.inclusions; track inclusion; let inclusionIndex = $index) {
-                            <li>
-                                <span class="inclusion-check" aria-hidden="true">✓</span>
-                                {{ i18n.serviceInclusion(details, inclusion, inclusionIndex) }}
-                            </li>
+                <p class="service-summary">
+                    {{ i18n.serviceText(details, 'summary') }}
+                </p>
+
+                <p class="service-description">
+                    {{ i18n.serviceText(details, 'description') }}
+                </p>
+
+                <div class="duration-information">
+                    <span class="duration-label">{{ text().duration }}</span>
+                    <strong>
+                        @if (details.minDuration === details.maxDuration) {
+                        {{ details.minDuration }} min
+                        } @else {
+                        {{ details.minDuration }}–{{ details.maxDuration }} min
                         }
-                    </ul>
-                </section>
-            }
+                    </strong>
+                </div>
+                @for (price of details.prices; track price.servicePriceId) {
+    <div class="price-row">
+        <div class="price-vehicle">
+            <strong>{{ vehicleLabel(price.vehicleType) }}</strong>
+            <span>{{ methodLabel(price.methodType) }}</span>
+        </div>
+
+        @if (getServiceDiscount(details.serviceId); as discount) {
+            <div class="price-amounts">
+                <span class="original-price">
+                    {{ priceLabel(price.pricingType, price.amount, price.currency, price.englishPricingLabel) }}
+                </span>
+
+                <strong class="price-amount">
+                    {{ priceLabel(price.pricingType, discountedAmount(price.amount, discount.percentageOff), price.currency, price.englishPricingLabel) }}
+                </strong>
+            </div>
+        } @else {
+            <strong class="price-amount">
+                {{ priceLabel(price.pricingType, price.amount, price.currency, price.englishPricingLabel) }}
+            </strong>
+        }
+    </div>
+}
+                <!-- <section class="pricing-information">
+                    <h2>{{ text().pricing }}</h2>
+
+                    <p class="pricing-description">
+                        {{ text().priceNote }}
+                    </p>
+
+                    @if (details.prices?.length) {
+                    <div class="price-list">
+                        @for (price of details.prices; track price.servicePriceId) {
+                        <div class="price-row">
+                            <div class="price-vehicle">
+                                <strong>{{ vehicleLabel(price.vehicleType) }}</strong>
+                                <span>{{ methodLabel(price.methodType) }}</span>
+                            </div>
+
+                            <strong class="price-amount">
+                                {{ priceLabel(price.pricingType, price.amount, price.currency,
+                                price.englishPricingLabel) }}
+                            </strong>
+                        </div>
+                        }
+                    </div>
+                    } @else {
+                    <p>{{ text().noPrices }}</p>
+                    }
+                </section> -->
+
+                <button type="button" class="booking-button" (click)="bookAppointment()">
+                    {{ text().bookAppointment }}
+                    <span aria-hidden="true">→</span>
+                </button>
+
+            </div>
+        </section>
+        @if (details.inclusions.length) {
+        <section class="inclusions-section">
+            <div class="inclusions-heading">
+                <p class="section-label">{{ text().details }}</p>
+                <h2>{{ text().included }}</h2>
+                <p>{{ text().discover }}</p>
+            </div>
+
+            <ul class="inclusions-list">
+                @for (inclusion of details.inclusions; track inclusion; let inclusionIndex = $index) {
+                <li>
+                    <span class="inclusion-check" aria-hidden="true">✓</span>
+                    {{ i18n.serviceInclusion(details, inclusion, inclusionIndex) }}
+                </li>
+                }
+            </ul>
+        </section>
+        }
         }
 
     </div>

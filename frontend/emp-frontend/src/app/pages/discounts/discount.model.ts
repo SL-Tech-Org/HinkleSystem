@@ -6,7 +6,13 @@ export interface DiscountRequest {
     serviceIds: string[];
 }
 
-export interface DiscountResponse extends DiscountRequest {
+
+export interface DiscountResponse {
     discountId: string;
+    percentageOff: number;
+    description: string;
+    startDate: string;
+    endDate: string;
     active: boolean;
+    serviceIds: string[];
 }

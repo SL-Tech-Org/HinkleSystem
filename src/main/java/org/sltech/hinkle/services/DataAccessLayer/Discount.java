@@ -35,6 +35,11 @@ public class Discount {
     private boolean isActive;
 
 
-    @OneToMany(mappedBy = "discount")
+    @ManyToMany
+    @JoinTable(
+            name = "discount_services",
+            joinColumns = @JoinColumn(name = "discount_id"),
+            inverseJoinColumns = @JoinColumn(name = "service_id")
+    )
     private List<Service> services = new ArrayList<>();
 }

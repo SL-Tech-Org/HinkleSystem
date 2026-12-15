@@ -4,8 +4,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.Length;
-import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -18,16 +16,11 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DiscountResponseModel {
 
+    private UUID discountId;
     private BigDecimal percentageOff;
-
-    @Length(min=5 , max=200)
     private String description;
-
     private LocalDate startDate;
     private LocalDate endDate;
-    private boolean isActive;
-    private List<UUID> serviceId;
-
-    public void setServiceIds(List<UUID> list) {
-    }
+    private boolean active;
+    private List<UUID> serviceIds;
 }

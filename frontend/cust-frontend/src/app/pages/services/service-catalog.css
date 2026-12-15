@@ -48,7 +48,7 @@
 }
 
 .service-card h3 {
-    margin: 0 0 20px;
+    /* margin: 0 0 20px; */
 
     font-size: clamp(21px, 2.1vw, 32px);
     font-weight: 700;
@@ -195,4 +195,27 @@
 .service-card-link:focus-visible {
     outline: 3px solid #527dcd;
     outline-offset: 5px;
+}
+.service-title-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.service-title-row h3 {
+    margin: 0;
+}
+
+.discount-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 20px;
+    background: #e8f5ec;
+    color: #247443;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
 }

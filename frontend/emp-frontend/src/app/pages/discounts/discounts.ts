@@ -19,7 +19,12 @@ export class Discounts implements OnInit {
     private readonly api = inject(DiscountManagementService);
     private readonly serviceApi = inject(ServiceManagementService);
     private readonly destroyRef = inject(DestroyRef);
+    readonly togglingDiscountId = signal<string | null>(null);
+    readonly selectedDiscount = signal<DiscountResponse | null>(null);
+    readonly text = this.i18n.text;
 
+    @ViewChild('detailsDialog')
+private detailsDialog!: ElementRef<HTMLDialogElement>;
     @ViewChild('discountDialog')
     private discountDialog!: ElementRef<HTMLDialogElement>;
 
@@ -115,7 +120,7 @@ export class Discounts implements OnInit {
             endDate: discount.endDate
         });
 
-        this.selectedServiceIds.set([...discount.serviceIds]);
+       this.selectedServiceIds.set([...discount.serviceIds]);
 
         this.discountDialog.nativeElement.showModal();
     }
@@ -219,26 +224,45 @@ export class Discounts implements OnInit {
         this.deleting.set(true);
         this.errorMessage.set('');
 
-        this.api.deleteDiscount(discount.discountId)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-                next: () => {
-                    this.deleting.set(false);
-                    this.successMessage.set('Discount deleted successfully.');
-                    this.loadDiscounts();
-                },
-                error: () => {
-                    this.deleting.set(false);
-                    this.errorMessage.set(
-                        'Unable to delete the discount. Please try again.'
-                    );
-                }
-            });
     }
+    openDetailsDialog(discount: DiscountResponse): void {
+    this.selectedDiscount.set(discount);
+    this.detailsDialog.nativeElement.showModal();
+}
 
-    getServiceNames(serviceIds: string[]): string[] {
-        return this.services()
-            .filter(service => serviceIds.includes(service.serviceId))
-            .map(service => this.i18n.serviceText(service, 'name'));
-    }
+closeDetailsDialog(): void {
+    this.detailsDialog.nativeElement.close();
+    this.selectedDiscount.set(null);
+}
+
+getServiceNames(serviceIds: string[] | null | undefined): string[] {
+    if (!serviceIds?.length) return [];
+
+    return this.services()
+        .filter(service => serviceIds.includes(service.serviceId))
+        .map(service => this.i18n.serviceText(service, 'name'));
+}
+
+
+toggleDiscountStatus(discount: DiscountResponse): void {
+    const active = !discount.active;
+
+    this.togglingDiscountId.set(discount.discountId);
+
+    this.api.setDiscountActive(discount.discountId, active)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+            next: () => {
+                this.togglingDiscountId.set(null);
+                this.successMessage.set('Discount status updated.');
+                this.loadDiscounts();
+            },
+            error: () => {
+                this.togglingDiscountId.set(null);
+                this.errorMessage.set('Unable to update discount status.');
+            }
+        });
+}
+
+
 }

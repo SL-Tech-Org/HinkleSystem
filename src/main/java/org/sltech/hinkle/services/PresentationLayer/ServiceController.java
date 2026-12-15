@@ -109,9 +109,4 @@ public class ServiceController {
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/discounts/{discountId}")
-    public ResponseEntity<Void> deleteDiscount(@PathVariable UUID discountID){
-        serviceService.deleteDiscount(discountID);
-        return ResponseEntity.noContent().build();
-    }
 }

@@ -70,8 +70,7 @@ public class Service {
         if (servicePrices.remove(price)) price.setService(null);
     }
 
-    @ManyToOne
-    @JoinColumn(name = "discount_id")
-    private Discount discount;
+    @ManyToMany(mappedBy = "services")
+    private List<Discount> discounts = new ArrayList<>();
 
 }

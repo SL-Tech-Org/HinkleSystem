@@ -310,5 +310,11 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
     "Unable to delete the discount. Please try again.": "Impossible de supprimer le rabais. Veuillez réessayer.",
     "Discount created successfully.": "Le rabais a été créé.",
     "Discount updated successfully.": "Le rabais a été modifié.",
-    "Discount deleted successfully.": "Le rabais a été supprimé."
+    "Discount deleted successfully.": "Le rabais a été supprimé.",
+
+    "Activate": "Activer",
+    "Updating...": "Mise à jour...",
+    "No services found.": "Aucun service trouvé.",
+    "Discount status updated.": "Le statut du rabais a été modifié.",
+    "Unable to update discount status.": "Impossible de modifier le statut du rabais."
 };
