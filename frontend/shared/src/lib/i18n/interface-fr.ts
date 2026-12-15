@@ -72,6 +72,7 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
     "Confirmed": "Confirmé",
     "Pending": "En attente",
     "Cancelled": "Annulé",
+    "Completed": "Terminé",
     "Vehicle details unavailable": "Détails du véhicule indisponibles",
     "Service details unavailable": "Détails du service indisponibles",
     "Save your vehicles now to make future appointments easier.": "Enregistrez vos véhicules pour faciliter vos prochaines réservations.",

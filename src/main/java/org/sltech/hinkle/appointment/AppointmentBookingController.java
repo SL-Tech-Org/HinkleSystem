@@ -5,10 +5,12 @@ import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;
 import org.sltech.hinkle.appointment.dto.CancelAppointmentRequest;
 import org.sltech.hinkle.appointment.dto.AppointmentHistoryResponse;
+import org.sltech.hinkle.appointment.dto.UpdateAppointmentStatusRequest;
 import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -25,11 +27,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 public class AppointmentBookingController {
     private final AppointmentBookingService bookings;
     private final AppointmentCancellationService cancellations;
+    private final AppointmentStatusService statuses;
 
     public AppointmentBookingController(AppointmentBookingService bookings,
-            AppointmentCancellationService cancellations) {
+            AppointmentCancellationService cancellations, AppointmentStatusService statuses) {
         this.bookings = bookings;
         this.cancellations = cancellations;
+        this.statuses = statuses;
     }
 
     @GetMapping
@@ -51,6 +55,12 @@ public class AppointmentBookingController {
     public AppointmentHistoryResponse cancel(@PathVariable long id,
             @Valid @RequestBody CancelAppointmentRequest request, Authentication user) {
         return cancellations.cancel(id, request.reason(), user);
+    }
+
+    @PatchMapping("/{id}/status")
+    public AppointmentHistoryResponse updateStatus(@PathVariable long id,
+            @Valid @RequestBody UpdateAppointmentStatusRequest request, Authentication user) {
+        return statuses.updateStatus(id, request.status(), user);
     }
 
     @GetMapping("/{id}/history")

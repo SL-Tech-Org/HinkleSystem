@@ -86,5 +86,5 @@ public class AppointmentBooking {
     public AppointmentStatus getStatus() { return status; }
     public long getVersion() { return version; }
 
-    public void cancel() { this.status = AppointmentStatus.CANCELLED; }
-}
+    public void changeStatus(AppointmentStatus status) { this.status = status; }
+    public void cancel() { changeStatus(AppointmentStatus.CANCELLED); }}

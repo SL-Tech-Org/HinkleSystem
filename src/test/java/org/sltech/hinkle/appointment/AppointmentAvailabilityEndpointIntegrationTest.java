@@ -55,6 +55,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @Autowired private AppointmentCancellationService cancellationService;
     @Autowired private AppointmentBookingRepository appointments;
     @Autowired private AppointmentStatusHistoryRepository history;
+    @Autowired private AppointmentStatusService appointmentStatuses;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -398,6 +399,22 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
     }
 
+    @Test
+    void onlyStaffCanUpdateAppointmentStatusAndChangesAreAddedToHistory() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        long bookingId = fillSlot(startsAt).getFirst();
+
+        assertEquals(403, sendStatus(bookingId, "CUSTOMER", "PENDING").statusCode());
+        assertEquals(409, sendStatus(bookingId, "EMPLOYEE", "COMPLETED").statusCode());
+
+        assertEquals(200, sendStatus(bookingId, "EMPLOYEE", "PENDING").statusCode());
+        assertEquals(AppointmentStatus.PENDING, appointments.findById(bookingId).orElseThrow().getStatus());
+        assertEquals(200, sendStatus(bookingId, "OWNER", "CONFIRMED").statusCode());
+        assertEquals(AppointmentStatus.CONFIRMED, appointments.findById(bookingId).orElseThrow().getStatus());
+        assertEquals(List.of(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED),
+                history.findAllByAppointmentIdOrderByAppointmentVersionAsc(bookingId).stream()
+                        .map(AppointmentStatusHistory::getNewStatus).toList());
+    }
     private List<Long> fillSlot(LocalDateTime startsAt) throws Exception {
         for (int booking = 0; booking < 3; booking++) {
             assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
@@ -451,6 +468,15 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    private HttpResponse<String> sendStatus(long id, String roleToken, String status) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/appointments/" + id + "/status"))
+                .header("Authorization", "Bearer " + roleToken)
+                .header("Content-Type", "application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString("{\"status\":\"" + status + "\"}"))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
     private HttpResponse<String> sendBooking(
             String roleToken, UUID requestedServiceId, UUID requestedVehicleId,
             LocalDateTime startsAt) throws Exception {

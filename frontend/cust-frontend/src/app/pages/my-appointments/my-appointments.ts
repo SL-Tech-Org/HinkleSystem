@@ -84,6 +84,7 @@ export class MyAppointments {
     statusLabel(status: string): string {
         const labels: Record<string, string> = {
             CONFIRMED: 'Confirmed',
+            COMPLETED: 'Completed',
             PENDING: 'Pending',
             CANCELLED: 'Cancelled',
         };

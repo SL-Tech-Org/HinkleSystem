@@ -66,6 +66,16 @@ describe('MyAppointments', () => {
         expect(api.getMyAppointments).toHaveBeenCalledOnce();
     });
 
+    it('displays completed appointment statuses for customers', () => {
+        const completed = makeAppointment(4, localDate(0, '12:00'));
+        completed.status = 'COMPLETED';
+        api.getMyAppointments.mockReturnValueOnce(of([completed]));
+        fixture.componentInstance.loadAppointments();
+        fixture.detectChanges();
+
+        expect(fixture.nativeElement.querySelector('.status')?.textContent?.trim()).toBe('Completed');
+    });
+
     it('shows an empty state in each date section when the customer has no bookings', () => {
         api.getMyAppointments.mockReturnValueOnce(of([]));
         fixture.componentInstance.loadAppointments();

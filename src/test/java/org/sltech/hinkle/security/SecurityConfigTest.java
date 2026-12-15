@@ -196,8 +196,8 @@ class SecurityConfigTest {
 
                 // Appointment status
                 Arguments.of("PATCH", "/api/appointments/1/status", "CUSTOMER", 403),
-                Arguments.of("PATCH", "/api/appointments/1/status", "EMPLOYEE", 200),
-                Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 200),
+                Arguments.of("PATCH", "/api/appointments/1/status", "EMPLOYEE", 404),
+                Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 404),
 
                 // Appointment assignment
                 Arguments.of("PUT", "/api/appointments/1/employees", "CUSTOMER", 403),
@@ -256,10 +256,14 @@ class SecurityConfigTest {
 
     private int sendRequest(String method, String path, String token) throws Exception {
 
-        HttpRequest.Builder builder =
-                HttpRequest.newBuilder()
-                        .uri(URI.create("http://localhost:" + port + path))
-                        .method(method, HttpRequest.BodyPublishers.noBody());
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + path));
+        if ("PATCH".equals(method) && path.endsWith("/status")) {
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString("{\"status\":\"PENDING\"}"));
+        } else {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        }
 
         if ("POST".equals(method)) builder.header("Content-Type", "application/json");
         if (token != null) {
