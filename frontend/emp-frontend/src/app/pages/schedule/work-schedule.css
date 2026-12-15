@@ -101,6 +101,10 @@ select:focus-visible {
 
 [data-status="PENDING"] { --status-bg: #fff2ce; --status-color: #996110; }
 [data-status="CONFIRMED"] { --status-bg: #e2eefc; --status-color: #3570ad; }
+[data-status="COMPLETED"] {
+    --status-bg: #e8f5e9;
+    --status-color: #2e7d32;
+}
 [data-status="CANCELLED"] { --status-bg: #eceef2; --status-color: #67748a; }
 
 .alert {
