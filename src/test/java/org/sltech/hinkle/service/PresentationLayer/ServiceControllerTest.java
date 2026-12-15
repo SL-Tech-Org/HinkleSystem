@@ -74,6 +74,7 @@ public class ServiceControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(content().bytes(image));
     }
 

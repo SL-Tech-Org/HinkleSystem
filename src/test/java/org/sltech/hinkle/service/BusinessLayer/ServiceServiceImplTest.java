@@ -239,4 +239,28 @@ public class ServiceServiceImplTest {
 
         verify(repository).flush();
     }
+
+    @Test
+    void updateServiceKeepsReplacesAndRemovesImage() {
+        service.setInclusions(new ArrayList<>(service.getInclusions()));
+        service.setImageDataUrl("old-image");
+        var request = new ServiceUpdateRequestModel();
+        request.setSummary("Exterior hand wash");
+        request.setDescription("Complete exterior cleaning");
+        request.setInclusions(List.of("Wheel cleaning"));
+        request.setPrices(List.of());
+        when(repository.findForUpdate(serviceId)).thenReturn(Optional.of(service));
+
+        serviceService.updateService(serviceId, request);
+        assertEquals("old-image", service.getImageDataUrl());
+
+        request.setImageDataUrl("new-image");
+        serviceService.updateService(serviceId, request);
+        assertEquals("new-image", service.getImageDataUrl());
+
+        request.setImageDataUrl(null);
+        request.setRemoveImage(true);
+        serviceService.updateService(serviceId, request);
+        assertNull(service.getImageDataUrl());
+    }
 }
