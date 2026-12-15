@@ -316,5 +316,10 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
     "Updating...": "Mise à jour...",
     "No services found.": "Aucun service trouvé.",
     "Discount status updated.": "Le statut du rabais a été modifié.",
-    "Unable to update discount status.": "Impossible de modifier le statut du rabais."
+    "Unable to update discount status.": "Impossible de modifier le statut du rabais.",
+    "View details": "Voir les détails",
+"Discount details": "Détails du rabais",
+"Start": "Début",
+"End": "Fin",
+
 };

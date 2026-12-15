@@ -28,14 +28,12 @@
                 <div class="service-card-content">
                     <span class="service-number">
                         {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }} </span>
-
-                            <!-- <h3>{{ i18n.serviceText(service, 'name') }}</h3> -->
                             <div class="service-title-row">
                                 <h3>{{ i18n.serviceText(service, 'name') }}</h3>
 
                                 @if (getServiceDiscount(service.serviceId); as discount) {
                                 <span class="discount-badge">
-                                    {{ discountLabel(discount) }}
+                                    {{ discount.percentageOff }}{{ i18n.text().percentageOff }}
                                 </span>
                                 }
                             </div>

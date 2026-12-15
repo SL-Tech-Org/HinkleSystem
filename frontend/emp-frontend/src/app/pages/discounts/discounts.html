@@ -47,7 +47,7 @@
                 <div class="card-body">
                     <div class="card-top">
 <span class="discount-badge">
-    {{ discount.percentageOff }}{{ i18n.translate('percentageOff') }}
+  {{ discount.percentageOff }}{{ i18n.text().percentageOff }}
 </span>
 
                         <span class="status-badge" [class.inactive]="!discount.active">
@@ -112,7 +112,7 @@
                 <fieldset class="form-fields" [disabled]="saving()">
                     <div>
                         <label for="percentage">
-                            {{ i18n.translate('Percentage off (%)') }} *
+                            {{ i18n.text().percentageOff }} *
                         </label>
 
                         <input id="percentage" type="number" formControlName="percentageOff" min="0.01" max="100"
@@ -244,7 +244,7 @@
         <div class="details-body">
 <div class="details-title">
     <span class="discount-badge">
-        {{ discount.percentageOff }}{{ i18n.translate('percentageOff') }}
+        {{ discount.percentageOff }}{{ i18n.text().percentageOff }}
     </span>
 
     <h3>{{ discount.description }}</h3>

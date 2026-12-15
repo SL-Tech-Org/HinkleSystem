@@ -45,7 +45,7 @@
 
                     @if (getServiceDiscount(details.serviceId); as discount) {
                     <span class="discount-badge">
-                        {{ discountLabel(discount) }}
+                        {{ discount.percentageOff }}{{ i18n.text().percentageOff }}
                     </span>
                     }
                 </div>
@@ -92,33 +92,6 @@
         }
     </div>
 }
-                <!-- <section class="pricing-information">
-                    <h2>{{ text().pricing }}</h2>
-
-                    <p class="pricing-description">
-                        {{ text().priceNote }}
-                    </p>
-
-                    @if (details.prices?.length) {
-                    <div class="price-list">
-                        @for (price of details.prices; track price.servicePriceId) {
-                        <div class="price-row">
-                            <div class="price-vehicle">
-                                <strong>{{ vehicleLabel(price.vehicleType) }}</strong>
-                                <span>{{ methodLabel(price.methodType) }}</span>
-                            </div>
-
-                            <strong class="price-amount">
-                                {{ priceLabel(price.pricingType, price.amount, price.currency,
-                                price.englishPricingLabel) }}
-                            </strong>
-                        </div>
-                        }
-                    </div>
-                    } @else {
-                    <p>{{ text().noPrices }}</p>
-                    }
-                </section> -->
 
                 <button type="button" class="booking-button" (click)="bookAppointment()">
                     {{ text().bookAppointment }}

@@ -252,15 +252,18 @@ toggleDiscountStatus(discount: DiscountResponse): void {
     this.api.setDiscountActive(discount.discountId, active)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-            next: () => {
-                this.togglingDiscountId.set(null);
-                this.successMessage.set('Discount status updated.');
-                this.loadDiscounts();
-            },
-            error: () => {
-                this.togglingDiscountId.set(null);
-                this.errorMessage.set('Unable to update discount status.');
-            }
+ next: () => {
+    this.togglingDiscountId.set(null);
+    this.successMessage.set('Discount status updated.');
+
+    this.discounts.update(discounts =>
+        discounts.map(item =>
+            item.discountId === discount.discountId
+                ? { ...item, active }
+                : item
+        )
+    );
+},
         });
 }
 
