@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseToken;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +37,9 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -50,6 +55,8 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @Autowired private AppointmentCancellationService cancellationService;
     @Autowired private AppointmentBookingRepository appointments;
     @Autowired private AppointmentStatusHistoryRepository history;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private final HttpClient client = HttpClient.newHttpClient();
     private UUID serviceId;
@@ -214,6 +221,50 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     }
 
     @Test
+    void concurrentBookingsForTheLastCapacityCreateAtMostOneConfirmedAppointment() throws Exception {
+        jdbc.update(
+                "UPDATE employee_service_capacity SET capacity = 2 WHERE employee_id = ? AND service_id = ?",
+                employeeId,
+                serviceId);
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        jdbc.update(
+                "INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status) VALUES (?, ?, ?, ?, 'CONFIRMED')",
+                serviceId,
+                employeeId,
+                startsAt,
+                startsAt.plusMinutes(30));
+        var gate = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+
+        try {
+            var first = executor.submit(() -> {
+                gate.await();
+                return sendBooking("CUSTOMER", serviceId, vehicleId, startsAt);
+            });
+            var second = executor.submit(() -> {
+                gate.await();
+                return sendBooking("CUSTOMER", serviceId, vehicleId, startsAt);
+            });
+            gate.countDown();
+
+            var responses = List.of(
+                    first.get(20, TimeUnit.SECONDS),
+                    second.get(20, TimeUnit.SECONDS));
+
+            assertEquals(1L, responses.stream().filter(response -> response.statusCode() == 201).count());
+            assertEquals(1L, responses.stream().filter(response -> response.statusCode() == 409).count());
+            assertEquals(2, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM appointment_bookings WHERE employee_id = ? AND starts_at = ? AND status = 'CONFIRMED'",
+                    Integer.class,
+                    employeeId,
+                    startsAt));
+        } finally {
+            gate.countDown();
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void customersCanRetrieveOnlyTheirOwnSavedAppointments() throws Exception {
         UUID secondCustomerId = UUID.randomUUID();
         UUID secondVehicleId = UUID.randomUUID();
@@ -256,6 +307,39 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", secondVehicleId);
             jdbc.update("DELETE FROM customer WHERE customer_id = ?", secondCustomerId);
         }
+    }
+
+    @Test
+    void availabilityUsesPersistedOperatingHoursAndEmployeeCapacity() throws Exception {
+        jdbc.update(
+                "UPDATE employee_service_capacity SET capacity = 1 WHERE employee_id = ? AND service_id = ?",
+                employeeId,
+                serviceId);
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        jdbc.update(
+                "INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status) VALUES (?, ?, ?, ?, 'CONFIRMED')",
+                serviceId,
+                employeeId,
+                startsAt,
+                startsAt.plusMinutes(30));
+
+        HttpResponse<String> response = send(
+                "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate,
+                "CUSTOMER");
+
+        assertEquals(200, response.statusCode());
+        JsonNode slots = objectMapper.readTree(response.body()).path("slots");
+        JsonNode occupiedSlot = null;
+        for (JsonNode slot : slots) {
+            if (LocalDateTime.parse(slot.path("startsAt").asText()).equals(startsAt)) {
+                occupiedSlot = slot;
+                break;
+            }
+        }
+        assertTrue(occupiedSlot != null, "Expected the persisted business-hours window to include the slot");
+        assertFalse(occupiedSlot.path("available").asBoolean());
+        assertEquals(0, occupiedSlot.path("availableCapacity").asInt());
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
     }
 
     @Test
