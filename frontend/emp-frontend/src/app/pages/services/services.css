@@ -468,8 +468,36 @@ summary:focus-visible {
     border-radius: 8px;
 }
 
-.upload-area button {
-    justify-self: start;
+.image-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
+    justify-content: center;
+    gap: 8px;
+    margin-block-start: 4px;
+}
+
+.image-actions .secondary-button {
+    min-height: 44px;
+    padding: 8px 14px;
+}
+
+.image-actions .choose-image {
+    border-color: #b6c9df;
+    background: #edf3fa;
+}
+
+.image-actions .choose-image:hover:not(:disabled) {
+    background: #e1ebf7;
+}
+
+.image-actions .remove-image {
+    color: #a12323;
+    border-color: #e1b4b4;
+}
+
+.image-actions .remove-image:hover:not(:disabled) {
+    background: #fff0f0;
 }
 
 .form-actions {

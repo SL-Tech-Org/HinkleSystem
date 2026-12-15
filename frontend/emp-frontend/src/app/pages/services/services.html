@@ -106,49 +106,52 @@
 
                 <fieldset class="form-fields" [disabled]="saving()">
                     <div class="upload-area">
-                            <label for="service-image">
-                                {{ i18n.translate('Service image (optional)') }}
-                            </label>
+                        <label for="service-image">
+                            {{ i18n.translate('Service image (optional)') }}
+                        </label>
 
-                            @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
-                                <img
-                                        [src]="image"
-                                        [alt]="i18n.translate('Preview of the uploaded service image')"
-                                        class="image-preview"
-                                />
-                            } @else {
-                                <div class="upload-placeholder">
-                                    {{ i18n.translate('Upload a service image') }}
-                                    <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small>
-                                </div>
-                            }
+                        @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
+                            <img
+                                    [src]="image"
+                                    [alt]="i18n.translate('Preview of the uploaded service image')"
+                                    class="image-preview"
+                            />
+                        } @else {
+                            <div class="upload-placeholder">
+                                {{ i18n.translate('Upload a service image') }}
+                                <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small>
+                            </div>
+                        }
 
-                            <button type="button" class="secondary-button" id="choose-service-image"
-                                    data-validation-field="imageDataUrl" (click)="imageInput.click()">
+                        <div class="image-actions">
+                            <button type="button" class="secondary-button choose-image" id="choose-service-image"
+                                    #chooseImageButton data-validation-field="imageDataUrl" (click)="imageInput.click()">
                                 {{ i18n.translate('Choose image file') }}
                             </button>
-                            <input
+                            @if (imageDataUrl() || imageError() || imageLoading() || (!imageRemoved() && editing()?.imageUrl)) {
+                                <button type="button" class="secondary-button remove-image"
+                                        (click)="removeImage(); chooseImageButton.focus()" data-action="remove-service-image">
+                                    {{ i18n.translate('Remove image') }}
+                                </button>
+                            }
+                        </div>
+
+                        <input
                                 hidden
                                 #imageInput
                                 id="service-image"
                                 type="file"
                                 accept="image/jpeg,image/png"
                                 (change)="onImageSelected($event)"
-                            />
+                        />
 
-                            @if (imageLoading()) {
-                                <p role="status">{{ i18n.translate('Reading image...') }}</p>
-                            }
+                        @if (imageLoading()) {
+                            <p role="status">{{ i18n.translate('Reading image...') }}</p>
+                        }
 
-                            @if (imageError()) {
-                                <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
-                            }
-
-                            @if (imageDataUrl() || imageError() || imageLoading() || (!imageRemoved() && editing()?.imageUrl)) {
-                                <button type="button" class="secondary-button" (click)="removeImage()" data-action="remove-service-image">
-                                    {{ i18n.translate('Remove image') }}
-                                </button>
-                            }
+                        @if (imageError()) {
+                            <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
+                        }
                     </div>
 
                     @if (!editing()) {
