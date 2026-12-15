@@ -239,8 +239,6 @@ describe('ServiceDetailsPage', () => {
         expect(host.querySelector('.image-placeholder')?.textContent).toContain('Service image unavailable');
         expect(host.querySelector('.duration-information strong')?.textContent).toContain('30 min');
 
-// expect(host.querySelector('.pricing-information')?.textContent)
-//     .toContain('Pricing information is currently unavailable');
 
         expect(host.querySelector('.inclusions-section')).toBeNull();
     });
