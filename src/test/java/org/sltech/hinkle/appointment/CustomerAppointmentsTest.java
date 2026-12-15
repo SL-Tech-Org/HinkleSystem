@@ -28,6 +28,8 @@ import org.sltech.hinkle.services.PresentationLayer.EnglishContent;
 import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.sltech.hinkle.services.DataAccessLayer.VehicleType;
+import java.time.Clock;
+import java.time.ZoneId;
 
 class CustomerAppointmentsTest {
     private static final UUID CUSTOMER_ID = UUID.fromString("b1000000-0000-4000-8000-000000000001");
@@ -52,7 +54,16 @@ class CustomerAppointmentsTest {
     @BeforeEach
     void setUp() {
         service = new AppointmentBookingService(
-                availability, appointments, capacities, customers, vehicles, services, authorization, history);
+                availability,
+                appointments,
+                capacities,
+                customers,
+                vehicles,
+                services,
+                authorization,
+                history,
+                ZoneId.of("America/Toronto"),
+                Clock.systemUTC());
         customer = Customer.builder().customerId(CUSTOMER_ID).firebaseUid(FIREBASE_UID).build();
         offeredService = new org.sltech.hinkle.services.DataAccessLayer.Service();
         offeredService.setId(SERVICE_ID);

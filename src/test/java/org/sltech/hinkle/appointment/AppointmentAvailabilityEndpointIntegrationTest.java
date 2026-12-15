@@ -465,4 +465,385 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
+
+    private HttpResponse<String> sendRescheduling(
+            long appointmentId,
+            String roleToken,
+            LocalDateTime startsAt) throws Exception {
+
+        String body = "{\"startsAt\":\"" + startsAt + "\"}";
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(
+                        "http://localhost:" + port
+                                + "/api/appointments/"
+                                + appointmentId
+                                + "/reschedule"))
+                .header("Authorization", "Bearer " + roleToken)
+                .header("Content-Type", "application/json")
+                .method("PATCH", HttpRequest.BodyPublishers.ofString(body))
+                .build();
+
+        return client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long createCustomerBooking(
+            String roleToken,
+            UUID requestedVehicleId,
+            LocalDateTime startsAt) throws Exception {
+
+        HttpResponse<String> response = sendBooking(
+                roleToken,
+                serviceId,
+                requestedVehicleId,
+                startsAt);
+
+        assertEquals(201, response.statusCode(), response.body());
+
+        return objectMapper.readTree(response.body())
+                .path("id")
+                .asLong();
+    }
+
+    private int getAvailableCapacity(
+            LocalDateTime startsAt) throws Exception {
+
+        HttpResponse<String> response = send(
+                "/api/appointments/availability?serviceId="
+                        + serviceId
+                        + "&date="
+                        + startsAt.toLocalDate(),
+                "CUSTOMER");
+
+        assertEquals(200, response.statusCode(), response.body());
+
+        JsonNode slots = objectMapper.readTree(response.body())
+                .path("slots");
+
+        for (JsonNode slot : slots) {
+            if (LocalDateTime.parse(slot.path("startsAt").asText())
+                    .equals(startsAt)) {
+
+                return slot.path("availableCapacity").asInt();
+            }
+        }
+
+        throw new AssertionError(
+                "Expected availability slot was not found: " + startsAt);
+    }
+
+    private void setEmployeeCapacity(int capacity) {
+        jdbc.update(
+                """
+                UPDATE employee_service_capacity
+                SET capacity = ?
+                WHERE employee_id = ? AND service_id = ?
+                """,
+                capacity,
+                employeeId,
+                serviceId);
+    }
+
+    private LocalDateTime getReplacementStart() {
+        return appointmentDate.plusWeeks(1)
+                .atTime(businessOpensAt);
+    }
+
+    @Test
+    void successfulReschedulingPersistsChangesAndReleasesOriginalSlot()
+            throws Exception {
+
+        setEmployeeCapacity(1);
+
+        LocalDateTime originalStart =
+                appointmentDate.atTime(businessOpensAt);
+
+        LocalDateTime replacementStart = getReplacementStart();
+
+        long appointmentId = createCustomerBooking(
+                "CUSTOMER",
+                vehicleId,
+                originalStart);
+
+        long originalVersion = appointments.findById(appointmentId)
+                .orElseThrow()
+                .getVersion();
+
+        assertEquals(0, getAvailableCapacity(originalStart));
+        assertEquals(1, getAvailableCapacity(replacementStart));
+
+        HttpResponse<String> response = sendRescheduling(
+                appointmentId,
+                "CUSTOMER",
+                replacementStart);
+
+        assertEquals(200, response.statusCode(), response.body());
+
+        var updatedAppointment = appointments.findById(appointmentId)
+                .orElseThrow();
+
+        assertEquals(appointmentId, updatedAppointment.getId());
+        assertEquals(customerId, updatedAppointment.getCustomerId());
+        assertEquals(vehicleId, updatedAppointment.getVehicleId());
+        assertEquals(serviceId, updatedAppointment.getServiceId());
+
+        assertEquals(
+                replacementStart,
+                updatedAppointment.getStartsAt());
+
+        assertEquals(
+                replacementStart.plusMinutes(30),
+                updatedAppointment.getEndsAt());
+
+        assertEquals(
+                AppointmentStatus.CONFIRMED,
+                updatedAppointment.getStatus());
+
+        assertEquals(
+                originalVersion + 1,
+                updatedAppointment.getVersion());
+
+        assertEquals(1, getAvailableCapacity(originalStart));
+        assertEquals(0, getAvailableCapacity(replacementStart));
+
+        assertEquals(1, jdbc.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM appointment_bookings
+                WHERE customer_id = ? AND service_id = ?
+                """,
+                Integer.class,
+                customerId,
+                serviceId));
+    }
+
+    @Test
+    void failedReschedulingPreservesOriginalAppointmentAndCapacity()
+            throws Exception {
+
+        setEmployeeCapacity(1);
+
+        LocalDateTime originalStart =
+                appointmentDate.atTime(businessOpensAt);
+
+        LocalDateTime replacementStart = getReplacementStart();
+
+        long originalAppointmentId = createCustomerBooking(
+                "CUSTOMER",
+                vehicleId,
+                originalStart);
+
+        long conflictingAppointmentId = createCustomerBooking(
+                "CUSTOMER",
+                vehicleId,
+                replacementStart);
+
+        long originalVersion = appointments.findById(originalAppointmentId)
+                .orElseThrow()
+                .getVersion();
+
+        assertEquals(0, getAvailableCapacity(originalStart));
+        assertEquals(0, getAvailableCapacity(replacementStart));
+
+        HttpResponse<String> response = sendRescheduling(
+                originalAppointmentId,
+                "CUSTOMER",
+                replacementStart);
+
+        assertEquals(409, response.statusCode(), response.body());
+
+        var originalAppointment = appointments
+                .findById(originalAppointmentId)
+                .orElseThrow();
+
+        var conflictingAppointment = appointments
+                .findById(conflictingAppointmentId)
+                .orElseThrow();
+
+        assertEquals(originalStart, originalAppointment.getStartsAt());
+
+        assertEquals(
+                originalStart.plusMinutes(30),
+                originalAppointment.getEndsAt());
+
+        assertEquals(originalVersion, originalAppointment.getVersion());
+
+        assertEquals(
+                AppointmentStatus.CONFIRMED,
+                originalAppointment.getStatus());
+
+        assertEquals(
+                replacementStart,
+                conflictingAppointment.getStartsAt());
+
+        assertEquals(0, getAvailableCapacity(originalStart));
+        assertEquals(0, getAvailableCapacity(replacementStart));
+    }
+
+    @Test
+    void concurrentReschedulingCannotExceedAvailableEmployeeCapacity()
+            throws Exception {
+
+        setEmployeeCapacity(1);
+
+        UUID secondCustomerId = UUID.randomUUID();
+        UUID secondVehicleId = UUID.randomUUID();
+
+        String secondFirebaseUid =
+                "rescheduling-test-" + UUID.randomUUID();
+
+        FirebaseToken secondToken = mock(FirebaseToken.class);
+
+        when(secondToken.getUid()).thenReturn(secondFirebaseUid);
+        when(secondToken.getClaims())
+                .thenReturn(Map.of("role", "CUSTOMER"));
+
+        when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER"))
+                .thenReturn(secondToken);
+
+        var gate = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(2);
+
+        try {
+            jdbc.update(
+                    """
+                    INSERT INTO customer
+                        (customer_id, firebase_uid, first_name, last_name, role)
+                    VALUES (?, ?, 'Second', 'Customer', 'CUSTOMER')
+                    """,
+                    secondCustomerId,
+                    secondFirebaseUid);
+
+            jdbc.update(
+                    """
+                    INSERT INTO vehicle
+                        (vehicle_id, customer_id, label, vehicle_type, active)
+                    VALUES (?, ?, 'Second vehicle', 'CAR', TRUE)
+                    """,
+                    secondVehicleId,
+                    secondCustomerId);
+
+            LocalDateTime firstOriginalStart =
+                    appointmentDate.atTime(businessOpensAt);
+
+            LocalDateTime secondOriginalStart =
+                    firstOriginalStart.plusWeeks(1);
+
+            LocalDateTime replacementStart =
+                    firstOriginalStart.plusWeeks(2);
+
+            long firstAppointmentId = createCustomerBooking(
+                    "CUSTOMER",
+                    vehicleId,
+                    firstOriginalStart);
+
+            long secondAppointmentId = createCustomerBooking(
+                    "SECOND_CUSTOMER",
+                    secondVehicleId,
+                    secondOriginalStart);
+
+            assertEquals(1, getAvailableCapacity(replacementStart));
+
+            var first = executor.submit(() -> {
+                gate.await();
+
+                return sendRescheduling(
+                        firstAppointmentId,
+                        "CUSTOMER",
+                        replacementStart);
+            });
+
+            var second = executor.submit(() -> {
+                gate.await();
+
+                return sendRescheduling(
+                        secondAppointmentId,
+                        "SECOND_CUSTOMER",
+                        replacementStart);
+            });
+
+            gate.countDown();
+
+            HttpResponse<String> firstResponse =
+                    first.get(20, TimeUnit.SECONDS);
+
+            HttpResponse<String> secondResponse =
+                    second.get(20, TimeUnit.SECONDS);
+
+            var responses = List.of(firstResponse, secondResponse);
+
+            assertEquals(1L, responses.stream()
+                    .filter(response -> response.statusCode() == 200)
+                    .count());
+
+            assertEquals(1L, responses.stream()
+                    .filter(response -> response.statusCode() == 409)
+                    .count());
+
+            var firstAppointment = appointments
+                    .findById(firstAppointmentId)
+                    .orElseThrow();
+
+            var secondAppointment = appointments
+                    .findById(secondAppointmentId)
+                    .orElseThrow();
+
+            if (firstResponse.statusCode() == 200) {
+                assertEquals(
+                        replacementStart,
+                        firstAppointment.getStartsAt());
+
+                assertEquals(
+                        secondOriginalStart,
+                        secondAppointment.getStartsAt());
+
+                assertEquals(1, getAvailableCapacity(firstOriginalStart));
+                assertEquals(0, getAvailableCapacity(secondOriginalStart));
+            } else {
+                assertEquals(
+                        firstOriginalStart,
+                        firstAppointment.getStartsAt());
+
+                assertEquals(
+                        replacementStart,
+                        secondAppointment.getStartsAt());
+
+                assertEquals(0, getAvailableCapacity(firstOriginalStart));
+                assertEquals(1, getAvailableCapacity(secondOriginalStart));
+            }
+
+            assertEquals(0, getAvailableCapacity(replacementStart));
+
+            assertEquals(1, jdbc.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM appointment_bookings
+                    WHERE employee_id = ?
+                      AND starts_at = ?
+                      AND status = 'CONFIRMED'
+                    """,
+                    Integer.class,
+                    employeeId,
+                    replacementStart));
+
+        } finally {
+            gate.countDown();
+            executor.shutdownNow();
+            executor.awaitTermination(25, TimeUnit.SECONDS);
+
+            deleteBookings(secondCustomerId);
+
+            jdbc.update(
+                    "DELETE FROM vehicle WHERE vehicle_id = ?",
+                    secondVehicleId);
+
+            jdbc.update(
+                    "DELETE FROM customer WHERE customer_id = ?",
+                    secondCustomerId);
+        }
+    }
+
+
 }

@@ -87,4 +87,10 @@ public class AppointmentBooking {
     public long getVersion() { return version; }
 
     public void cancel() { this.status = AppointmentStatus.CANCELLED; }
+
+    public void reschedule(LocalDateTime startsAt, LocalDateTime endsAt, String employeeId) {
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.employeeId = employeeId;
+    }
 }

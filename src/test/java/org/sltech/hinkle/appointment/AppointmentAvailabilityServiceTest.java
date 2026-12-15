@@ -357,4 +357,158 @@ class AppointmentAvailabilityServiceTest {
                                         java.time.Duration.between(slot.startsAt(), slot.endsAt())
                                                 .toMinutes()));
     }
+
+    @Test
+    void excludesCurrentAppointmentWhenCalculatingReschedulingAvailability() {
+        AppointmentBooking currentBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 0),
+                futureDate.atTime(9, 30));
+
+        ReflectionTestUtils.setField(currentBooking, "id", 42L);
+
+        when(appointments
+                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
+                        List.of("employee-1"),
+                        futureDate.plusDays(1).atStartOfDay(),
+                        futureDate.atStartOfDay(),
+                        AppointmentStatus.CANCELLED))
+                .thenReturn(List.of(currentBooking));
+
+        var result = availability.getAvailability(
+                SERVICE_ID,
+                futureDate,
+                42L);
+
+        assertTrue(result.slots().getFirst().available());
+        assertEquals(1, result.slots().getFirst().availableCapacity());
+    }
+
+    @Test
+    void excludesOnlyTheAppointmentBeingRescheduled() {
+        AppointmentBooking currentBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 0),
+                futureDate.atTime(9, 30));
+
+        ReflectionTestUtils.setField(currentBooking, "id", 42L);
+
+        AppointmentBooking anotherBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 30),
+                futureDate.atTime(10, 0));
+
+        ReflectionTestUtils.setField(anotherBooking, "id", 43L);
+
+        when(appointments
+                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
+                        List.of("employee-1"),
+                        futureDate.plusDays(1).atStartOfDay(),
+                        futureDate.atStartOfDay(),
+                        AppointmentStatus.CANCELLED))
+                .thenReturn(List.of(currentBooking, anotherBooking));
+
+        var result = availability.getAvailability(
+                SERVICE_ID,
+                futureDate,
+                42L);
+
+        var originalSlot = result.slots().stream()
+                .filter(slot -> slot.startsAt().equals(
+                        futureDate.atTime(9, 0)))
+                .findFirst()
+                .orElseThrow();
+
+        var occupiedSlot = result.slots().stream()
+                .filter(slot -> slot.startsAt().equals(
+                        futureDate.atTime(9, 30)))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(originalSlot.available());
+        assertEquals(1, originalSlot.availableCapacity());
+
+        assertFalse(occupiedSlot.available());
+        assertEquals(0, occupiedSlot.availableCapacity());
+    }
+
+    @Test
+    void normalAvailabilityStillIncludesAllExistingAppointments() {
+        AppointmentBooking existingBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 0),
+                futureDate.atTime(9, 30));
+
+        ReflectionTestUtils.setField(existingBooking, "id", 42L);
+
+        when(appointments
+                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
+                        List.of("employee-1"),
+                        futureDate.plusDays(1).atStartOfDay(),
+                        futureDate.atStartOfDay(),
+                        AppointmentStatus.CANCELLED))
+                .thenReturn(List.of(existingBooking));
+
+        var result = availability.getAvailability(
+                SERVICE_ID,
+                futureDate);
+
+        assertFalse(result.slots().getFirst().available());
+        assertEquals(0, result.slots().getFirst().availableCapacity());
+    }
+
+    @Test
+    void originalSlotBecomesAvailableAfterAppointmentIsRescheduled() {
+        LocalDateTime originalStart = futureDate.atTime(9, 0);
+        LocalDateTime originalEnd = futureDate.atTime(9, 30);
+
+        LocalDateTime newStart = futureDate.atTime(10, 0);
+        LocalDateTime newEnd = futureDate.atTime(10, 30);
+
+        AppointmentBooking currentBooking = booking(
+                "employee-1",
+                originalStart,
+                originalEnd);
+
+        ReflectionTestUtils.setField(currentBooking, "id", 42L);
+
+        when(appointments
+                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
+                        List.of("employee-1"),
+                        futureDate.plusDays(1).atStartOfDay(),
+                        futureDate.atStartOfDay(),
+                        AppointmentStatus.CANCELLED))
+                .thenReturn(List.of(currentBooking));
+
+        var beforeRescheduling = availability.getAvailability(
+                SERVICE_ID,
+                futureDate);
+
+        assertFalse(beforeRescheduling.slots().getFirst().available());
+
+        currentBooking.reschedule(
+                newStart,
+                newEnd,
+                "employee-1");
+
+        var afterRescheduling = availability.getAvailability(
+                SERVICE_ID,
+                futureDate);
+
+        var originalSlot = afterRescheduling.slots().stream()
+                .filter(slot -> slot.startsAt().equals(originalStart))
+                .findFirst()
+                .orElseThrow();
+
+        var newSlot = afterRescheduling.slots().stream()
+                .filter(slot -> slot.startsAt().equals(newStart))
+                .findFirst()
+                .orElseThrow();
+
+        assertTrue(originalSlot.available());
+        assertEquals(1, originalSlot.availableCapacity());
+
+        assertFalse(newSlot.available());
+        assertEquals(0, newSlot.availableCapacity());
+    }
 }
