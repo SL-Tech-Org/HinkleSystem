@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.sltech.hinkle.services.DataMapper.DiscountMapper;
 
 @ExtendWith(MockitoExtension.class)
 public class ServiceServiceImplTest {
@@ -34,6 +35,14 @@ public class ServiceServiceImplTest {
     private org.sltech.hinkle.services.BusinessLayer.ServiceTranslation translation;
 
     @InjectMocks private ServiceServiceImpl serviceService;
+
+    @Mock private DiscountRepository discountRepository;
+
+    @Mock private DiscountMapper discountMapper;
+
+    private UUID discountId;
+    private Discount discount;
+    private DiscountResponseModel discountResponse;
 
     private UUID serviceId;
     private Service service;
@@ -64,6 +73,27 @@ public class ServiceServiceImplTest {
                         service.getSummary(),
                         service.getDescription(),
                         service.getInclusions());
+
+        discountId = UUID.randomUUID();
+
+        discount = new Discount();
+        discount.setDiscountId(discountId);
+        discount.setPercentageOff(new BigDecimal("15.00"));
+        discount.setDescription("Summer promotion");
+        discount.setStartDate(java.time.LocalDate.of(2026, 6, 1));
+        discount.setEndDate(java.time.LocalDate.of(2026, 6, 30));
+        discount.setActive(false);
+        discount.setServices(new ArrayList<>());
+
+        discountResponse = new DiscountResponseModel(
+                discountId,
+                new BigDecimal("15.00"),
+                "Summer promotion",
+                java.time.LocalDate.of(2026, 6, 1),
+                java.time.LocalDate.of(2026, 6, 30),
+                false,
+                List.of()
+        );
     }
 
     @Test
@@ -263,4 +293,136 @@ public class ServiceServiceImplTest {
         serviceService.updateService(serviceId, request);
         assertNull(service.getImageDataUrl());
     }
+
+
+
+    @Test
+    void getAllDiscounts_shouldReturnMappedDiscounts() {
+        when(discountRepository.findAll()).thenReturn(List.of(discount));
+        when(discountMapper.toDiscountResponse(discount)).thenReturn(discountResponse);
+
+        List<DiscountResponseModel> result = serviceService.getAllDiscounts();
+
+        assertEquals(1, result.size());
+        assertEquals(discountId, result.getFirst().getDiscountId());
+
+        verify(discountRepository).findAll();
+        verify(discountMapper).toDiscountResponse(discount);
+    }
+
+    @Test
+    void getDiscountById_whenDiscountExists_shouldReturnDiscount() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.of(discount));
+        when(discountMapper.toDiscountResponse(discount)).thenReturn(discountResponse);
+
+        DiscountResponseModel result = serviceService.getDiscountById(discountId);
+
+        assertEquals(discountId, result.getDiscountId());
+        assertEquals(new BigDecimal("15.00"), result.getPercentageOff());
+
+        verify(discountMapper).toDiscountResponse(discount);
+    }
+
+    @Test
+    void getDiscountById_whenDiscountNotFound_shouldThrow404() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> serviceService.getDiscountById(discountId)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verifyNoInteractions(discountMapper);
+    }
+
+    @Test
+    void createDiscount_shouldSaveDiscountAndReturnResponse() {
+        DiscountRequestModel request = new DiscountRequestModel(
+                new BigDecimal("15.00"),
+                "  Summer promotion  ",
+                discount.getStartDate(),
+                discount.getEndDate(),
+                List.of()
+        );
+
+        when(discountRepository.saveAndFlush(any(Discount.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(discountMapper.toDiscountResponse(any(Discount.class)))
+                .thenReturn(discountResponse);
+
+        DiscountResponseModel result = serviceService.createDiscount(request);
+
+        assertEquals(discountId, result.getDiscountId());
+        verify(discountRepository).saveAndFlush(any(Discount.class));
+        verify(discountMapper).toDiscountResponse(any(Discount.class));
+        assertNotNull(result.getDiscountId());
+    }
+
+    @Test
+    void updateDiscount_shouldUpdateDiscountInformation() {
+        DiscountRequestModel request = new DiscountRequestModel(
+                new BigDecimal("20.00"),
+                "Updated promotion",
+                discount.getStartDate(),
+                discount.getEndDate(),
+                List.of()
+        );
+
+        when(discountRepository.findById(discountId)).thenReturn(Optional.of(discount));
+        when(discountMapper.toDiscountResponse(discount)).thenReturn(discountResponse);
+
+        serviceService.updateDiscount(discountId, request);
+
+        assertEquals(new BigDecimal("20.00"), discount.getPercentageOff());
+        assertEquals("Updated promotion", discount.getDescription());
+
+        verify(discountRepository).flush();
+        verify(discountMapper).toDiscountResponse(discount);
+    }
+
+    @Test
+    void deleteDiscount_shouldRemoveDiscount() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.of(discount));
+
+        serviceService.deleteDiscount(discountId);
+
+        verify(discountRepository).delete(discount);
+        assertTrue(discount.getServices().isEmpty());
+    }
+
+    @Test
+    void deleteDiscount_whenDiscountNotFound_shouldThrow404() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> serviceService.deleteDiscount(discountId)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verify(discountRepository, never()).delete(any());
+    }
+
+    @Test
+    void setDiscountActive_shouldActivateDiscount() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.of(discount));
+
+        serviceService.setDiscountActive(discountId, true);
+
+        assertTrue(discount.isActive());
+    }
+
+    @Test
+    void setDiscountActive_whenDiscountNotFound_shouldThrow404() {
+        when(discountRepository.findById(discountId)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> serviceService.setDiscountActive(discountId, true)
+        );
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+    }
+
 }
