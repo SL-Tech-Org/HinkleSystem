@@ -33,8 +33,8 @@ jobs:
       SPRING_DATASOURCE_USERNAME: hinkle
       SPRING_DATASOURCE_PASSWORD: ci_only
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: SL-Tech-Org_HinkleSystem
+      SONAR_ORGANIZATION: sl-tech-org
     steps:
       - uses: actions/checkout@v4
         with:
