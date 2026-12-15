@@ -35,7 +35,7 @@ jobs:
       SPRING_DATASOURCE_USERNAME: hinkle
       SPRING_DATASOURCE_PASSWORD: ci_only
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_PROJECT_KEY: SL-TECH67
+      SONAR_PROJECT_KEY: SONAR67
       SONAR_ORGANIZATION: sl-tech-org
 
     steps:
