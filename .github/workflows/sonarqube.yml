@@ -1,0 +1,84 @@
+name: SonarQube quality audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: SonarQube
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: hinkle_test
+          POSTGRES_USER: hinkle
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hinkle -d hinkle_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/hinkle_test
+      SPRING_DATASOURCE_USERNAME: hinkle
+      SPRING_DATASOURCE_PASSWORD: ci_only
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Check SonarQube configuration
+        run: |
+          : "${SONAR_TOKEN:?Add SONAR_TOKEN to repository Actions secrets}"
+          : "${SONAR_PROJECT_KEY:?Add SONAR_PROJECT_KEY to repository Actions variables}"
+          : "${SONAR_ORGANIZATION:?Add SONAR_ORGANIZATION to repository Actions variables}"
+
+      - name: Install Angular dependencies and build shared library
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build:shared
+
+      - name: Generate Angular LCOV reports
+        working-directory: frontend
+        run: |
+          mkdir -p sonar-coverage
+          for project in shared custFrontend empFrontend; do
+            rm -rf coverage
+            npx ng test "$project" --watch=false --coverage --coverage-reporters=lcov
+            report=$(find coverage -type f -name lcov.info -print -quit)
+            if [ -z "$report" ]; then
+              echo "No LCOV report was generated for $project"
+              exit 1
+            fi
+            python3 scripts/normalize_lcov.py "$report" "sonar-coverage/$project.info" "$project"
+          done
+
+      - name: Test and analyze backend and frontend
+        run: |
+          ./gradlew test jacocoTestReport sonar \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY" \
+            -Dsonar.organization="$SONAR_ORGANIZATION"
