@@ -1,45 +1,86 @@
 <header class="public-navbar">
 
-    <!-- Mobile navigation -->
-    <button type="button" class="menu-toggle" [attr.aria-label]="text().toggleNavigation" aria-controls="public-navigation"
-        [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
-        ☰
-    </button>
+<!--    &lt;!&ndash; Mobile navigation &ndash;&gt;-->
+<!--    <button type="button" class="menu-toggle" [attr.aria-label]="text().toggleNavigation" aria-controls="public-navigation"-->
+<!--        [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">-->
+<!--        ☰-->
+<!--    </button>-->
 
-    <!-- Kimber logo -->
-    @if (publicHomeUrl) {
-    <a class="brand" [href]="publicHomeUrl">
-        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />
-    </a>
-    } @else {
-    <a class="brand" routerLink="/">
-        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />
-    </a>
+<!--    &lt;!&ndash; Kimber logo &ndash;&gt;-->
+<!--    @if (publicHomeUrl) {-->
+<!--    <a class="brand" [href]="publicHomeUrl">-->
+<!--        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />-->
+<!--    </a>-->
+<!--    } @else {-->
+<!--    <a class="brand" routerLink="/">-->
+<!--        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />-->
+<!--    </a>-->
+<!--    }-->
+
+<!--    &lt;!&ndash; Public navigation &ndash;&gt;-->
+<!--    <nav id="public-navigation" class="navigation" [class.open]="menuOpen()" [attr.aria-label]="text().mainNavigation">-->
+
+<!--        @for (item of navigation(); track item.path) {-->
+
+<!--        @if (publicHomeUrl && item.path === '/') {-->
+
+<!--        <a [href]="publicHomeUrl">-->
+<!--            {{ item.label }}-->
+<!--        </a>-->
+
+<!--        } @else if (hasRoute(item.path) && !publicHomeUrl) {-->
+
+<!--        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"-->
+<!--            [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">-->
+
+<!--            {{ item.label }}-->
+<!--        </a>-->
+
+<!--        }-->
+<!--        }-->
+
+<!--    </nav>-->
+
+    @if (!publicHomeUrl) {
+        <button type="button" class="menu-toggle"
+                [attr.aria-label]="text().toggleNavigation"
+                aria-controls="public-navigation"
+                [attr.aria-expanded]="menuOpen()"
+                (click)="toggleMenu()">
+            ☰
+        </button>
     }
 
-    <!-- Public navigation -->
-    <nav id="public-navigation" class="navigation" [class.open]="menuOpen()" [attr.aria-label]="text().mainNavigation">
+    <a class="brand" [routerLink]="publicHomeUrl ? '/login' : '/'">
+        <img src="/images/LogoForLightBg.svg" alt="Lave-Auto Kimber" />
+    </a>
 
-        @for (item of navigation(); track item.path) {
+<nav id="public-navigation"
+     class="navigation"
+     [class.open]="menuOpen()"
+     [attr.aria-label]="text().mainNavigation">
 
-        @if (publicHomeUrl && item.path === '/') {
-
-        <a [href]="publicHomeUrl">
-            {{ item.label }}
-        </a>
-
-        } @else if (hasRoute(item.path) && !publicHomeUrl) {
-
-        <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page"
-            [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
-
-            {{ item.label }}
-        </a>
-
+    @for (item of navigation(); track item.path) {
+        @if (!publicHomeUrl && hasRoute(item.path)) {
+            <a [routerLink]="item.path"
+               routerLinkActive="active"
+               ariaCurrentWhenActive="page"
+               [routerLinkActiveOptions]="{ exact: true }"
+               (click)="closeMenu()">
+                {{ item.label }}
+            </a>
         }
-        }
+    }
 
-    </nav>
+    @if (canShowAppointments()) {
+        <a routerLink="/customer-portal/appointments"
+           routerLinkActive="active"
+           ariaCurrentWhenActive="page"
+           (click)="closeMenu()">
+            {{ text().appointments }}
+        </a>
+    }
+</nav>
 
     <div class="header-actions">
         <lib-language-switch />

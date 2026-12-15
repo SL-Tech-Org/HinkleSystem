@@ -3,6 +3,9 @@ import { Routes } from '@angular/router';
 import { Login, AccessDenied, EmptyWorkspace, PortalLayout, Role, roleGuard } from 'shared';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Services } from './pages/services/services';
+import { Employees } from './pages/employees/employees';
+import { WorkSchedule } from './pages/schedule/work-schedule';
+
 
 export const routes: Routes = [
     {
@@ -38,7 +41,7 @@ export const routes: Routes = [
             },
             {
                 path: 'schedule',
-                component: EmptyWorkspace,
+                component: WorkSchedule,
                 data: { roles: [Role.EMPLOYEE] }
             },
             {
@@ -68,11 +71,6 @@ export const routes: Routes = [
                 data: { roles: [Role.OWNER] }
             },
             {
-                path: 'employees',
-                component: EmptyWorkspace,
-                data: { roles: [Role.OWNER] }
-            },
-            {
                 path: 'services',
                 component: Services,
                 data: { roles: [Role.OWNER] }
@@ -81,7 +79,18 @@ export const routes: Routes = [
                 path: 'reports',
                 component: EmptyWorkspace,
                 data: { roles: [Role.OWNER] }
-            }
+            },
+            {
+                path: 'employees',
+                component: Employees,
+                data: { roles: [Role.OWNER] }
+            },
+            {
+                path: 'schedule',
+                component: WorkSchedule,
+                data: { roles: [Role.OWNER] }
+            },
+        
         ]
     }
 ];

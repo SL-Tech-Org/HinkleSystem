@@ -21,7 +21,8 @@ import { LanguageService } from './language.service';
             background: #f5f8fc;
         }
         button {
-            min-width: 44px;
+            inline-size: 44px;
+            padding-inline: 0;
             min-height: 44px;
             border: 0;
             border-radius: 5px;

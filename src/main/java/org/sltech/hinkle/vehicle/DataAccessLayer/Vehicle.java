@@ -25,6 +25,9 @@ public class Vehicle {
     @Column(name = "vehicle_type", nullable = false, length = 20)
     private VehicleType vehicleType;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
     protected Vehicle() {}
 
     public Vehicle(Customer customer, String label, VehicleType vehicleType) {
@@ -37,4 +40,10 @@ public class Vehicle {
     public Customer getCustomer() { return customer; }
     public String getLabel() { return label; }
     public VehicleType getVehicleType() { return vehicleType; }
+    public boolean isActive() { return active; }
+    public void update(String label, VehicleType vehicleType) {
+        this.label = label;
+        this.vehicleType = vehicleType;
+    }
+    public void remove() { this.active = false; }
 }

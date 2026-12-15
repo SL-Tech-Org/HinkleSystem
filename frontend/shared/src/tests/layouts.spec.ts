@@ -56,7 +56,11 @@ describe('public and portal layouts', () => {
         expect(Boolean(footer.nativeElement.querySelector('.footer-contact'))).toBe(!staff);
         nav.componentInstance.toggleMenu();
         nav.detectChanges();
-        expect(nav.nativeElement.textContent).toContain('Home');
+        const homeLink = Array.from(
+            (nav.nativeElement as HTMLElement).querySelectorAll('.navigation a')
+        ).find(link => link.textContent?.trim() === 'Home');
+
+        expect(Boolean(homeLink)).toBe(!staff);
         expect(nav.nativeElement.querySelector('.language-selector')).not.toBeNull();
         if (staff) {
             nav.componentInstance.closeMenu();
@@ -138,6 +142,45 @@ describe('public and portal layouts', () => {
         expect(fixture.nativeElement.querySelector('.account-link')).toBeNull();
     });
 
+    it('shows My appointments directly in the navbar and footer only for a verified customer', () => {
+        const router = TestBed.inject(Router);
+        router.resetConfig([
+            ...router.config.filter(route => route.path !== 'customer-portal'),
+            {
+                path: 'customer-portal',
+                children: [
+                    { path: 'vehicles', component: AccessDenied },
+                    { path: 'appointments', component: AccessDenied },
+                ],
+            },
+        ]);
+        account.set({ email: 'customer@example.invalid' });
+        role.set({ role: Role.CUSTOMER });
+
+        const navbar = TestBed.createComponent(PublicNavbar);
+        const footer = TestBed.createComponent(PublicFooter);
+        navbar.detectChanges();
+        footer.detectChanges();
+
+        expect(navbar.nativeElement.querySelector('.navigation a[href="/customer-portal/appointments"]')?.textContent)
+            .toContain('My appointments');
+        expect(footer.nativeElement.querySelector('.footer-navigation a[href="/customer-portal/appointments"]')?.textContent)
+            .toContain('My appointments');
+
+        navbar.componentInstance.toggleAccount();
+        navbar.detectChanges();
+        expect(navbar.nativeElement.querySelectorAll('.account-dropdown .account-link'))
+            .toHaveLength(1);
+        expect(navbar.nativeElement.querySelector('.account-dropdown .account-link')?.getAttribute('href'))
+            .toBe('/customer-portal/vehicles');
+
+        role.set({ role: Role.EMPLOYEE });
+        navbar.detectChanges();
+        footer.detectChanges();
+        expect(navbar.nativeElement.querySelector('.navigation a[href="/customer-portal/appointments"]')).toBeNull();
+        expect(footer.nativeElement.querySelector('.footer-navigation a[href="/customer-portal/appointments"]')).toBeNull();
+    });
+
     it('renders role-specific navigation and handles sign-out', async () => {
         const fixture = TestBed.createComponent(PortalLayout);
         const portal = fixture.componentInstance;
@@ -153,21 +196,30 @@ describe('public and portal layouts', () => {
         ] as const) {
             role.set({ role: value });
             fixture.detectChanges();
-            expect(portal.navigationItems()).toEqual(
-                value === Role.OWNER
-                    ? [
-                          { label: 'Dashboard', path },
-                          { label: 'Services', path: '/owner-portal/services' }
-                      ]
-                    : [{ label: 'Dashboard', path }]
+
+      expect(portal.navigationItems()).toEqual(
+           value === Role.OWNER
+               ? [
+  { label: 'Dashboard', path: '/owner-portal' },
+  { label: 'Work Schedule', path: '/owner-portal/schedule' },
+  { label: 'Services', path: '/owner-portal/services' },
+  { label: 'Employees', path: '/owner-portal/employees' }
+                    ]
+                    : [{ label: 'Dashboard', path },  { label: 'Work Schedule', path: '/employee-portal/schedule' } ]
             );
+
+
+
             expect(fixture.nativeElement.querySelector('.portal-title')).toBeNull();
             expect(fixture.nativeElement.querySelector('.brand').getAttribute('href')).toBe(path);
             const links = Array.from(
                 (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar nav a'),
                 (link) => link.textContent?.trim()
             );
-            expect(links).toEqual(value === Role.OWNER ? ['Dashboard', 'Services'] : ['Dashboard']);
+            expect(links).toEqual(value === Role.OWNER
+                ? ['Dashboard', 'Work Schedule', 'Services','Employees']
+                : ['Dashboard', 'Work Schedule']);
+
         }
         fixture.nativeElement.querySelector('.language-selector[lang=fr]').click();
         fixture.detectChanges();

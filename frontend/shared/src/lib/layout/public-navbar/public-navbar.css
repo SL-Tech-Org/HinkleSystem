@@ -295,3 +295,35 @@ button:focus-visible {
         display: none;
     }
 }
+
+.header-actions > lib-language-switch {
+    flex: 0 0 auto;
+    margin-inline-start: 0;
+}
+
+.auth-actions .login-button,
+.auth-actions .register-button {
+    min-inline-size: 8rem;
+}
+
+.account-label {
+    min-inline-size: 6rem;
+    text-align: start;
+}
+
+@media (min-width: 901px) {
+    .navigation > a {
+        min-inline-size: 4rem;
+    }
+}
+
+@media (max-width: 600px) {
+    .header-actions {
+        flex-wrap: nowrap;
+    }
+
+    .auth-actions .login-button,
+    .auth-actions .register-button {
+        min-inline-size: 6rem;
+    }
+}

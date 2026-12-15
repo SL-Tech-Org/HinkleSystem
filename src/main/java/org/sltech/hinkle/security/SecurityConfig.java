@@ -85,6 +85,14 @@ public class SecurityConfig {
                                         .requestMatchers("/api/reviews/**")
                                         .hasRole("CUSTOMER")
 
+                                        // Staff schedule reads must precede the owner-only schedules wildcard.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/schedules/employees",
+                                                "/api/schedules/me",
+                                                "/api/schedules/appointments/*")
+                                        .hasRole("EMPLOYEE")
+
                                         // Owner-only endpoints
                                         .requestMatchers(
                                                 "/api/reports/**",
@@ -103,14 +111,21 @@ public class SecurityConfig {
                                                 HttpMethod.PUT, "/api/appointments/*/employees")
                                         .hasRole("OWNER")
 
+                                        //Only the owner can create a new employee or see all employees info
+                                        .requestMatchers(HttpMethod.POST, "/api/employees/register-employee")
+                                        .hasRole("OWNER")
+
                                         // Employee and Owner endpoints
                                         .requestMatchers(
                                                 HttpMethod.GET,
-                                                "/api/schedules/me",
                                                 "/api/customers/*/vehicles")
                                         .hasRole("EMPLOYEE")
                                         .requestMatchers(
                                                 HttpMethod.PATCH, "/api/appointments/*/status")
+                                        .hasRole("EMPLOYEE")
+                                        .requestMatchers(HttpMethod.POST, "/api/appointments/*/cancellation")
+                                        .hasRole("EMPLOYEE")
+                                        .requestMatchers(HttpMethod.GET, "/api/appointments/*/history")
                                         .hasRole("EMPLOYEE")
 
                                         // Appointment availability
@@ -123,9 +138,10 @@ public class SecurityConfig {
                                         // Appointment viewing
                                         .requestMatchers(
                                                 HttpMethod.GET,
-                                                "/api/appointments",
                                                 "/api/appointments/*")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")
+                                        .requestMatchers(HttpMethod.GET, "/api/appointments")
+                                        .hasRole("CUSTOMER")
 
                                         .requestMatchers(HttpMethod.POST, "/api/appointments")
                                         .hasAnyRole("CUSTOMER", "EMPLOYEE", "OWNER")

@@ -14,13 +14,13 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sltech.hinkle.services.BusinessLayer.ServiceService;
 import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
+import org.sltech.hinkle.appointment.AppointmentBookingService;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -42,6 +42,8 @@ class SecurityConfigTest {
     @MockitoBean private FirebaseAuth firebaseAuth;
 
     @MockitoBean private ServiceService serviceService;
+
+    @MockitoBean private AppointmentBookingService appointmentBookingService;
 
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
 
@@ -65,6 +67,7 @@ class SecurityConfigTest {
         when(serviceService.getServiceImage(SERVICE_ID)).thenReturn("data:image/png;base64,AQ==");
         // Mock public service endpoints
         when(serviceService.getAllActiveServices()).thenReturn(List.of());
+        when(appointmentBookingService.getMyAppointments(null, null, null)).thenReturn(List.of());
 
         when(serviceService.getServiceById(SERVICE_ID))
                 .thenReturn(
@@ -145,6 +148,14 @@ class SecurityConfigTest {
                 Arguments.of("GET", "/api/schedules/me", "CUSTOMER", 403),
                 Arguments.of("GET", "/api/schedules/me", "EMPLOYEE", 200),
                 Arguments.of("GET", "/api/schedules/me", "OWNER", 200),
+                Arguments.of("GET", "/api/schedules/employees", null, 401),
+                Arguments.of("GET", "/api/schedules/employees", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/schedules/employees", "EMPLOYEE", 200),
+                Arguments.of("GET", "/api/schedules/employees", "OWNER", 200),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", null, 401),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "CUSTOMER", 403),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "EMPLOYEE", 404),
+                Arguments.of("GET", "/api/schedules/appointments/987654321", "OWNER", 404),
 
                 // Owner schedule management
                 Arguments.of("GET", "/api/schedules/employees/1", "EMPLOYEE", 403),
@@ -168,8 +179,8 @@ class SecurityConfigTest {
 
                 // Appointment viewing
                 Arguments.of("GET", "/api/appointments", "CUSTOMER", 200),
-                Arguments.of("GET", "/api/appointments", "EMPLOYEE", 200),
-                Arguments.of("GET", "/api/appointments", "OWNER", 200),
+                Arguments.of("GET", "/api/appointments", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/appointments", "OWNER", 403),
 
                 // Appointment modification
                 Arguments.of("PUT", "/api/appointments/1", null, 401),
@@ -275,7 +286,6 @@ class SecurityConfigTest {
             "/api/reports/popularity",
             "/api/expenses",
             "/api/employees",
-            "/api/schedules/me",
             "/api/schedules/employees/{id}",
             "/api/appointments/{id}",
             "/api/appointments/{id}/status",
@@ -288,9 +298,5 @@ class SecurityConfigTest {
             return "OK";
         }
 
-        @GetMapping("/api/appointments")
-        public String listAppointments() {
-            return "OK";
-        }
     }
 }

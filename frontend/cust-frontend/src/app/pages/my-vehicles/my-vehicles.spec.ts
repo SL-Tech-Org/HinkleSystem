@@ -9,7 +9,7 @@ import { SavedVehicle } from './vehicle.model';
 
 describe('MyVehicles', () => {
     let fixture: ComponentFixture<MyVehicles>;
-    const api = { getMyVehicles: vi.fn(), addVehicle: vi.fn(), completeProfile: vi.fn() };
+    const api = { getMyVehicles: vi.fn(), addVehicle: vi.fn(), updateVehicle: vi.fn(), removeVehicle: vi.fn(), completeProfile: vi.fn() };
     const missingProfile = () => throwError(() => new HttpErrorResponse({
         status: 404, error: { code: 'CUSTOMER_PROFILE_MISSING' },
     }));
@@ -29,6 +29,39 @@ describe('MyVehicles', () => {
         const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
         dialog.showModal = () => { dialog.open = true; };
         dialog.close = () => { dialog.open = false; };
+    });
+
+    it('edits a saved vehicle and refreshes its details', () => {
+        const c = fixture.componentInstance;
+        api.getMyVehicles.mockReturnValue(of([saved]));
+        c.loadVehicles();
+        fixture.detectChanges();
+        fixture.nativeElement.querySelector('.vehicle-actions button').click();
+        expect(c.form.getRawValue()).toEqual({ label: 'Civic', vehicleType: 'CAR' });
+        c.form.setValue({ label: 'Family SUV', vehicleType: 'SUV' });
+        const updated = { ...saved, label: 'Family SUV', vehicleType: 'SUV' };
+        api.updateVehicle.mockReturnValue(of(updated));
+        api.getMyVehicles.mockReturnValue(of([updated]));
+        c.save();
+        fixture.detectChanges();
+        expect(api.updateVehicle).toHaveBeenCalledWith(saved.vehicleId, { label: 'Family SUV', vehicleType: 'SUV' });
+        expect(c.vehicles()).toEqual([updated]);
+    });
+
+    it('confirms removal and hides the vehicle after success', () => {
+        const c = fixture.componentInstance;
+        api.getMyVehicles.mockReturnValue(of([saved]));
+        c.loadVehicles();
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+        api.removeVehicle.mockReturnValue(of(undefined));
+        c.remove(saved);
+        expect(api.removeVehicle).not.toHaveBeenCalled();
+        api.getMyVehicles.mockReturnValue(of([]));
+        c.remove(saved);
+        fixture.detectChanges();
+        expect(api.removeVehicle).toHaveBeenCalledWith(saved.vehicleId);
+        expect(c.vehicles()).toEqual([]);
+        confirm.mockRestore();
     });
 
     it('shows the optional empty state without forcing vehicle registration', () => {

@@ -1,0 +1,326 @@
+<section aria-labelledby="schedule-title">
+    <h1 id="schedule-title" class="visually-hidden">{{ text().title }}</h1>
+
+    <div class="toolbar">
+        <button type="button" (click)="goToToday()">{{ text().today }}</button>
+        <button type="button" [attr.aria-label]="text().previous"
+                [disabled]="!schedule()" (click)="move(-1)">‹</button>
+        <button type="button" [attr.aria-label]="text().next"
+                [disabled]="!schedule()" (click)="move(1)">›</button>
+
+        @if (schedule(); as currentSchedule) {
+            <h2 class="period-title">{{ periodLabel(currentSchedule) }}</h2>
+        }
+
+        <div class="view-buttons">
+            @for (option of views; track option) {
+                <button type="button" [attr.aria-pressed]="view() === option"
+                        (click)="changeView(option)">
+                    {{ text().views[option] }}
+                </button>
+            }
+        </div>
+
+        <select #staffSelect [attr.aria-label]="text().staff"
+                (change)="selectedStaff.set(staffSelect.value)">
+            <option value="" [selected]="!selectedStaff()">{{ text().allStaff }}</option>
+            @for (staff of staffOptions(); track staff.id) {
+                <option [value]="staff.id" [selected]="selectedStaff() === staff.id">{{ staff.name }}</option>
+            }
+        </select>
+    </div>
+
+    @if (loading()) {
+        <p role="status">{{ text().loading }}</p>
+    }
+
+    @if (loadFailed()) {
+        <p class="alert" role="alert">{{ text().loadFailed }}</p>
+    }
+
+    @if (schedule(); as currentSchedule) {
+        <ul class="calendar-legend">
+            @for (status of statuses; track status) {
+                <li>
+                    <span class="legend-swatch" [attr.data-status]="status" aria-hidden="true"></span>
+                    {{ text().statuses[status] }}
+                </li>
+            }
+            <li>
+                <span class="legend-swatch conflict-swatch" aria-hidden="true"></span>
+                {{ text().conflictLegend }}
+            </li>
+        </ul>
+        @if (hasConflict()) {
+            <p class="alert" role="alert">{{ text().conflict }}</p>
+        }
+
+        @if (view() === 'MONTH') {
+            <div class="calendar month">
+                @for (weekday of weekdays; track weekday) {
+                    <span class="month-weekday">{{ dateLabel(weekday, { weekday: 'short' }) }}</span>
+                }
+                @for (cell of monthCells(); track cell.date) {
+                    <div class="month-cell" [class.outside-month]="!cell.day">
+                        <button type="button" class="month-date"
+                                [attr.aria-current]="cell.date === currentSchedule.today ? 'date' : null"
+                                [attr.aria-label]="cell.day ? dayLabel(cell.day) : dateLabel(cell.date, { dateStyle: 'full' })"
+                                (click)="openDay(cell.date)">
+                            {{ dateLabel(cell.date, { day: 'numeric' }) }}
+                        </button>
+                        @if (cell.day; as day) {
+                            @for (block of day.blocks.slice(0, 3); track block.item.id) {
+                                @let appointment = block.item;
+                                @let label = appointmentLabel(appointment);
+                                @if (canOpenDetails()) {
+                                    <button #preview type="button" class="month-appointment"
+                                            [class.conflict]="appointment.conflict"
+                                            [attr.data-status]="appointment.status"
+                                            [attr.title]="label" [attr.aria-label]="label"
+                                            (click)="openDetails(appointment, preview)">
+                                        <ng-container [ngTemplateOutlet]="monthAppointment"
+                                                      [ngTemplateOutletContext]="{ $implicit: appointment }" />
+                                    </button>
+                                } @else {
+                                    <div class="month-appointment" [class.conflict]="appointment.conflict"
+                                         [attr.data-status]="appointment.status" [attr.title]="label">
+                                        <ng-container [ngTemplateOutlet]="monthAppointment"
+                                                      [ngTemplateOutletContext]="{ $implicit: appointment }" />
+                                    </div>
+                                }
+                            }
+                            @if (day.blocks.length > 3) {
+                                <button type="button" class="month-more" [attr.aria-label]="dayLabel(day)"
+                                        (click)="openDay(day.date)">+{{ day.blocks.length - 3 }}</button>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        } @else {
+            <div class="calendar timed" [class.week]="view() === 'WEEK'"
+                 [style.grid-template-columns]="timedColumns()">
+                <div class="time-axis" aria-hidden="true">
+                    <div class="day-heading"></div>
+                    <div class="hours">
+                        @for (hour of timeline().hours; track hour) {
+                            <span class="hour-line" [style.top.%]="timelinePercent(hour - timeline().start)">
+                                <span class="hour-label" [class.closing-hour]="hour === closingMinutes">
+                                    {{ hourLabel(hour) }}
+                                </span>
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                @for (day of days(); track day.date) {
+                    <section class="calendar-day">
+                        <h3 class="day-heading"
+                            [attr.aria-current]="day.date === currentSchedule.today ? 'date' : null">
+                            @if (view() === 'WEEK') {
+                                <button type="button" [attr.aria-label]="dayLabel(day)"
+                                        (click)="openDay(day.date)">
+                                    {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
+                                </button>
+                            } @else {
+                                {{ dateLabel(day.date, { weekday: 'long', day: 'numeric' }) }}
+                            }
+                        </h3>
+                        <div class="timeline">
+                            @for (hour of timeline().hours; track hour) {
+                                <span class="hour-line" aria-hidden="true"
+                                      [style.top.%]="timelinePercent(hour - timeline().start)"></span>
+                            }
+                            @if (opensAt(day.date) > timeline().start) {
+                                <span class="closed-hours" aria-hidden="true"
+                                      [style.height.%]="timelinePercent(opensAt(day.date) - timeline().start)">
+                                </span>
+                            }
+                            @if (isFriday(day.date)) {
+                                <span class="closed-hours" aria-hidden="true"
+                                      [style.top.%]="timelinePercent(breakStartMinutes - timeline().start)"
+                                      [style.height.%]="timelinePercent(breakEndMinutes - breakStartMinutes)">
+                                </span>
+                            }
+
+                            @for (block of day.blocks; track block.item.id) {
+                                @let label = appointmentLabel(block.item);
+                                <div class="event-slot"
+                                     [class.compact]="block.end - block.start < 40"
+                                     [style.top.%]="timelinePercent(block.start - timeline().start)"
+                                     [style.height.%]="timelinePercent(block.end - block.start)"
+                                     [style.left.%]="block.lane * 100 / day.laneCount"
+                                     [style.width.%]="100 / day.laneCount">
+                                    @if (canOpenDetails()) {
+                                        <button #card type="button" class="appointment"
+                                                [class.conflict]="block.item.conflict"
+                                                [attr.data-status]="block.item.status"
+                                                [attr.title]="label" [attr.aria-label]="label"
+                                                (click)="openDetails(block.item, card)">
+                                            <ng-container [ngTemplateOutlet]="appointmentText"
+                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                        </button>
+                                    } @else {
+                                        <div class="appointment" [class.conflict]="block.item.conflict"
+                                             [attr.data-status]="block.item.status"
+                                             [attr.title]="label" [attr.aria-label]="label" role="group">
+                                            <ng-container [ngTemplateOutlet]="appointmentText"
+                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                        </div>
+                                    }
+                                </div>
+                            } @empty {
+                                <p class="day-note">{{ text().noAppointments }}</p>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+        }
+    }
+</section>
+
+<ng-template #appointmentText let-appointment>
+    <span class="appointment-time">{{ dateLabel(appointment.startsAt, { hour: 'numeric', minute: '2-digit' }) }}</span>
+    <strong class="appointment-service">{{ serviceName(appointment) }}</strong>
+    <span class="appointment-staff">{{ staffName(appointment.employeeId) }}</span>
+    @if (appointment.status === 'CANCELLED') {
+        <span class="appointment-status">{{ statusLabel(appointment) }}</span>
+    }
+</ng-template>
+
+<ng-template #monthAppointment let-appointment>
+    <span class="month-time">{{ appointmentStartLabel(appointment) }}</span>
+    <span class="month-service">{{ serviceName(appointment) }}</span>
+    @if (appointment.status === 'CANCELLED') {
+        <span class="appointment-status">{{ statusLabel(appointment) }}</span>
+    }
+</ng-template>
+
+<dialog #appointmentDialog class="appointment-dialog" aria-labelledby="appointment-title"
+        (click)="dismissDetailsOnBackdrop($event)" (close)="closeDetails()">
+    <h2 id="appointment-title">{{ text().details }}</h2>
+
+    @if (loadingDetails()) {
+        <p role="status">{{ text().loadingDetails }}</p>
+    } @else if (detailsFailed()) {
+        <p class="alert" role="alert">{{ text().detailsFailed }}</p>
+    }
+    @if (details(); as current) {
+        <div class="dialog-tabs" role="group" [attr.aria-label]="text().details">
+            <button type="button" [attr.aria-pressed]="detailTab() === 'details'"
+                    (click)="detailTab.set('details')">{{ text().detailsTab }}</button>
+            <button type="button" [attr.aria-pressed]="detailTab() === 'history'"
+                    (click)="openHistory()">{{ text().historyTab }}</button>
+        </div>
+        @if (detailTab() === 'details') {
+            <dl>
+                <dt>{{ text().service }}</dt><dd>{{ serviceName(current.appointment) }}</dd>
+                <dt>{{ text().status }}</dt><dd><span class="status-badge" [attr.data-status]="current.appointment.status">{{ statusLabel(current.appointment) }}</span></dd>
+                <dt>{{ text().staff }}</dt><dd>{{ staffName(current.appointment.employeeId) }}</dd>
+                <dt>{{ text().when }}</dt><dd>{{ dateLabel(current.appointment.startsAt, { dateStyle: 'long' }) }} · {{ timeRange(current.appointment) }}</dd>
+                <dt>{{ text().customer }}</dt><dd>{{ ((current.customer?.firstName ?? '') + ' ' + (current.customer?.lastName ?? '')).trim() || text().missing }}</dd>
+                <dt>{{ text().email }}</dt><dd>{{ current.customer?.email || text().missing }}</dd>
+                <dt>{{ text().phone }}</dt><dd>{{ current.customer?.phoneNumber || text().missing }}</dd>
+                <dt>{{ text().vehicle }}</dt>
+                <dd>
+                    @if (current.vehicle; as vehicle) {
+                        {{ vehicle.label }} · {{ vehicle.type }}
+                    } @else {
+                        {{ text().missing }}
+                    }
+                </dd>
+            </dl>
+        } @else {
+            <section class="history-panel" [attr.aria-label]="text().historyTab">
+                @if (historyLoading()) {
+                    <p role="status">{{ text().loadingHistory }}</p>
+                } @else if (historyFailed()) {
+                    <p class="alert" role="alert">{{ text().historyFailed }}</p>
+                    <button type="button" class="retry-history" (click)="openHistory()">{{ text().retryHistory }}</button>
+                } @else if (historyLoaded() && history().length === 0) {
+                    <p>{{ text().noHistory }}</p>
+                } @else {
+                    <ol class="history-timeline">
+                        @for (change of history(); track change.version) {
+                            <li>
+                                <div class="history-version">{{ text().versionLabel }} {{ change.version }}</div>
+                                <div class="history-event">
+                                    <strong>{{ historyTitle(change) }}</strong>
+                                    @if (!isImportedHistory(change)) {
+                                        <time [attr.datetime]="change.changedAt">{{ historyDateLabel(change.changedAt) }}</time>
+                                    }
+                                </div>
+                                <p>
+                                    @if (change.previousStatus) {
+                                        {{ text().statuses[change.previousStatus] }} → {{ text().statuses[change.newStatus] }}
+                                    } @else {
+                                        {{ text().statuses[change.newStatus] }}
+                                    }
+                                    · {{ change.changedBy === 'system' ? text().systemActor : change.changedBy }}
+                                </p>
+                                @if (change.newStatus === 'CANCELLED' && change.previousStatus) {
+                                    <div class="history-reason">{{ text().cancelledReason }}: {{ change.reason }}</div>
+                                }
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+        }
+    }
+
+    <div class="dialog-actions">
+        <button type="button" class="secondary" autofocus (click)="appointmentDialog.close()">
+            {{ text().close }}
+        </button>
+        @if (details(); as current) {
+            @if (canCancel(current)) {
+                <button type="button" class="cancel-action" (click)="openCancellation(reasonInput)">
+                    {{ text().cancelAppointment }}
+                </button>
+            }
+        }
+    </div>
+</dialog>
+
+<dialog #confirmationDialog class="appointment-dialog cancellation-dialog"
+        aria-labelledby="cancellation-title" aria-describedby="cancellation-impact"
+        (cancel)="cancelling() ? $event.preventDefault() : null">
+    <h2 id="cancellation-title">{{ text().confirmCancellationTitle }}</h2>
+    <p id="cancellation-impact" class="confirmation-notice">{{ text().confirmationNotice }}</p>
+
+    @if (details(); as current) {
+        <dl class="confirmation-summary">
+            <dt>{{ text().service }}</dt>
+            <dd>{{ serviceName(current.appointment) }}</dd>
+
+            <dt>{{ text().when }}</dt>
+            <dd>{{ dateLabel(current.appointment.startsAt, { dateStyle: 'long' }) }} · {{ timeRange(current.appointment) }}</dd>
+
+            <dt>{{ text().customer }}</dt>
+            <dd>{{ ((current.customer?.firstName ?? '') + ' ' + (current.customer?.lastName ?? '')).trim() || text().missing }}</dd>
+        </dl>
+    }
+
+    <label for="cancellation-reason" class="reason-label">
+        {{ text().cancellationReason }} <span aria-hidden="true">*</span>
+    </label>
+    <textarea #reasonInput id="cancellation-reason" maxlength="500" rows="3" required
+              [readOnly]="cancelling()"
+              (input)="cancellationReason.set(reasonInput.value)"></textarea>
+    <small class="reason-count">{{ cancellationReason().length }} / 500</small>
+
+    @if (cancellationFailed()) {
+        <p class="alert" role="alert">{{ text().cancellationFailed }}</p>
+    }
+
+    <div class="dialog-actions">
+        <button type="button" class="secondary" autofocus [disabled]="cancelling()"
+                (click)="confirmationDialog.close()">{{ text().keepAppointment }}</button>
+        <button type="button" class="confirm-action"
+                [disabled]="!cancellationReason().trim() || cancelling()" (click)="submitCancellation()">
+            {{ cancelling() ? text().cancelling : text().confirmCancellation }}
+        </button>
+    </div>
+</dialog>

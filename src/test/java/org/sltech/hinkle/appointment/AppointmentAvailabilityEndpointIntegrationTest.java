@@ -2,6 +2,7 @@ package org.sltech.hinkle.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -18,8 +19,10 @@ import org.sltech.hinkle.security.Role;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -49,6 +52,9 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @MockitoBean private FirebaseAuth firebaseAuth;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private BusinessHoursRepository businessHours;
+    @Autowired private AppointmentCancellationService cancellationService;
+    @Autowired private AppointmentBookingRepository appointments;
+    @Autowired private AppointmentStatusHistoryRepository history;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -77,7 +83,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 customerId,
                 "availability-test-CUSTOMER");
         jdbc.update(
-                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Test vehicle', 'CAR')",
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Test vehicle', 'CAR', TRUE)",
                 vehicleId,
                 customerId);
 
@@ -124,7 +130,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @AfterEach
     void cleanUp() {
-        jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", customerId);
+        deleteBookings(customerId);
         jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", vehicleId);
         jdbc.update("DELETE FROM customer WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
@@ -193,7 +199,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 anotherCustomerId,
                 "other-availability-test-customer");
         jdbc.update(
-                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type) VALUES (?, ?, 'Other vehicle', 'CAR')",
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Other vehicle', 'CAR', TRUE)",
                 anotherVehicleId,
                 anotherCustomerId);
 
@@ -203,7 +209,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                     appointmentDate.atTime(businessOpensAt)).statusCode());
             assertEquals(409, sendBooking(
                     "CUSTOMER", serviceId, vehicleId,
-                    appointmentDate.atTime(businessOpensAt).plusMinutes(15)).statusCode());
+                    appointmentDate.atTime(businessOpensAt).plusMinutes(1)).statusCode());
             assertEquals(0, jdbc.queryForObject(
                     "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ?",
                     Integer.class,
@@ -255,6 +261,47 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         } finally {
             gate.countDown();
             executor.shutdownNow();
+    void customersCanRetrieveOnlyTheirOwnSavedAppointments() throws Exception {
+        UUID secondCustomerId = UUID.randomUUID();
+        UUID secondVehicleId = UUID.randomUUID();
+        String secondFirebaseUid = "availability-test-second-customer";
+        String firstVehicleLabel = "customer-one-" + UUID.randomUUID();
+        String secondVehicleLabel = "customer-two-" + UUID.randomUUID();
+
+        FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.getUid()).thenReturn(secondFirebaseUid);
+        when(secondToken.getClaims()).thenReturn(Map.of("role", Role.CUSTOMER.name()));
+        when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER")).thenReturn(secondToken);
+
+        jdbc.update(
+                "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Other', 'Customer', 'CUSTOMER')",
+                secondCustomerId,
+                secondFirebaseUid);
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, ?, 'CAR', TRUE)",
+                secondVehicleId,
+                secondCustomerId,
+                secondVehicleLabel);
+
+        LocalDateTime firstStartsAt = appointmentDate.atTime(businessOpensAt);
+        LocalDateTime secondStartsAt = firstStartsAt.plusDays(1);
+        insertCustomerAppointment(customerId, vehicleId, firstVehicleLabel, firstStartsAt);
+        insertCustomerAppointment(secondCustomerId, secondVehicleId, secondVehicleLabel, secondStartsAt);
+
+        try {
+            HttpResponse<String> firstResponse = send("/api/appointments", "CUSTOMER");
+            HttpResponse<String> secondResponse = send("/api/appointments", "SECOND_CUSTOMER");
+
+            assertEquals(200, firstResponse.statusCode());
+            assertEquals(200, secondResponse.statusCode());
+            assertTrue(firstResponse.body().contains(firstVehicleLabel));
+            assertFalse(firstResponse.body().contains(secondVehicleLabel));
+            assertTrue(secondResponse.body().contains(secondVehicleLabel));
+            assertFalse(secondResponse.body().contains(firstVehicleLabel));
+        } finally {
+            deleteBookings(secondCustomerId);
+            jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", secondVehicleId);
+            jdbc.update("DELETE FROM customer WHERE customer_id = ?", secondCustomerId);
         }
     }
 
@@ -289,6 +336,103 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertFalse(occupiedSlot.path("available").asBoolean());
         assertEquals(0, occupiedSlot.path("availableCapacity").asInt());
         assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+    void staffCancellationUpdatesSchedulesAndHistoryAndReleasesCapacityOnlyAfterSuccess() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        List<Long> bookingIds = fillSlot(startsAt);
+        long bookingId = bookingIds.getFirst();
+        String appointmentPath = "/api/appointments/" + bookingId;
+        String availabilityPath = "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate;
+        String reason = "Customer requested cancellation";
+
+        assertEquals(403, sendCancellation(bookingId, "CUSTOMER", reason).statusCode());
+        assertEquals(403, send(appointmentPath + "/history", "CUSTOMER").statusCode());
+        assertEquals(400, sendCancellation(bookingId, "EMPLOYEE", "   ").statusCode());
+        assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":0"));
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+
+        var cancellation = sendCancellation(bookingId, "EMPLOYEE", reason);
+        assertEquals(200, cancellation.statusCode(), cancellation.body());
+        assertTrue(cancellation.body().contains("\"previousStatus\":\"CONFIRMED\""));
+        assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":1"));
+
+        var customerSchedule = send("/api/appointments?status=CANCELLED", "CUSTOMER");
+        assertEquals(200, customerSchedule.statusCode());
+        assertTrue(customerSchedule.body().contains("\"id\":" + bookingId + ","));
+        assertTrue(customerSchedule.body().contains("\"status\":\"CANCELLED\""));
+
+        var staffSchedule = send("/api/schedules/employees?view=DAY&date=" + appointmentDate, "EMPLOYEE");
+        assertEquals(200, staffSchedule.statusCode());
+        assertTrue(staffSchedule.body().contains("\"id\":" + bookingId + ","));
+        assertTrue(staffSchedule.body().contains("\"status\":\"CANCELLED\""));
+
+        var history = send(appointmentPath + "/history", "OWNER");
+        assertEquals(200, history.statusCode());
+        assertTrue(history.body().contains("\"version\":0"));
+        assertTrue(history.body().contains("\"version\":1"));
+        assertTrue(history.body().contains("\"reason\":\"" + reason + "\""));
+        assertEquals(409, sendCancellation(bookingId, "OWNER", reason).statusCode());
+        assertEquals(200, sendCancellation(bookingIds.get(1), "OWNER", reason).statusCode());
+    }
+
+    @Test
+    void failedHistoryInsertRollsBackStatusSoSlotRemainsOccupied() throws Exception {
+        LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+        long bookingId = fillSlot(startsAt).getFirst();
+
+        // An oversized actor fails the history insert after the appointment update has been flushed.
+        var owner = new UsernamePasswordAuthenticationToken("x".repeat(161), null,
+                List.of(new SimpleGrantedAuthority("ROLE_OWNER")));
+        assertThrows(DataIntegrityViolationException.class,
+                () -> cancellationService.cancel(bookingId, "Customer requested cancellation", owner));
+
+        assertEquals(AppointmentStatus.CONFIRMED, appointments.findById(bookingId).orElseThrow().getStatus());
+        assertEquals(List.of(0L), history.findAllByAppointmentIdOrderByAppointmentVersionAsc(bookingId).stream()
+                .map(AppointmentStatusHistory::getAppointmentVersion).toList());
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+    }
+
+    private List<Long> fillSlot(LocalDateTime startsAt) throws Exception {
+        for (int booking = 0; booking < 3; booking++) {
+            assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+        }
+        return jdbc.queryForList(
+                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
+    }
+
+    private void deleteBookings(UUID appointmentCustomerId) {
+        jdbc.update("""
+                DELETE FROM appointment_status_history WHERE appointment_id IN
+                    (SELECT id FROM appointment_bookings WHERE customer_id = ?)
+                """, appointmentCustomerId);
+        jdbc.update("DELETE FROM appointment_bookings WHERE customer_id = ?", appointmentCustomerId);
+    }
+
+    private HttpResponse<String> sendCancellation(long id, String roleToken, String reason) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + "/api/appointments/" + id + "/cancellation"))
+                .header("Authorization", "Bearer " + roleToken)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"reason\":\"" + reason + "\"}"))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private void insertCustomerAppointment(
+            UUID appointmentCustomerId, UUID appointmentVehicleId, String vehicleLabel,
+            LocalDateTime startsAt) {
+        jdbc.update(
+                """
+                INSERT INTO appointment_bookings
+                    (service_id, employee_id, customer_id, vehicle_id, vehicle_label, vehicle_type, starts_at, ends_at, status)
+                VALUES (?, ?, ?, ?, ?, 'CAR', ?, ?, 'CONFIRMED')
+                """,
+                serviceId,
+                employeeId,
+                appointmentCustomerId,
+                appointmentVehicleId,
+                vehicleLabel,
+                startsAt,
+                startsAt.plusMinutes(30));
     }
 
     private HttpResponse<String> send(String path, String roleToken) throws Exception {
