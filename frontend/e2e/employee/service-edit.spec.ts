@@ -243,6 +243,7 @@ test('SLH-22 owner replaces and removes a service image visible to customers', a
         const edit = page.getByRole('dialog', { name: 'Edit service' });
         const openEditor = async () => {
             await ownerCard.click();
+            await expect(details.getByRole('group', { name: 'Language' })).toHaveCount(0);
             await details.getByRole('button', { name: 'Edit', exact: true }).click();
             await expect(edit).toBeVisible();
         };
@@ -258,6 +259,8 @@ test('SLH-22 owner replaces and removes a service image visible to customers', a
         };
 
         await openEditor();
+        await expect(edit.getByRole('group', { name: 'Language' })).toHaveCount(0);
+        await expect(edit.locator('.upload-area').getByRole('button')).toHaveCount(0);
         const preview = edit.getByAltText('Preview of the uploaded service image');
         await expect(preview).toHaveAttribute('src', originalImageUrl);
         const [picker] = await Promise.all([

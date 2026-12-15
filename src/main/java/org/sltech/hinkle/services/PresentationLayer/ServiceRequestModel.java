@@ -22,7 +22,7 @@ public class ServiceRequestModel {
     private boolean autoTranslate;
 
     private static final int MAX_IMAGE_BYTES = 1024 * 1024;
-    public static final int MAX_IMAGE_URL_LENGTH = 23 + 4 * ((MAX_IMAGE_BYTES + 2) / 3);
+    static final int MAX_IMAGE_URL_LENGTH = 23 + 4 * ((MAX_IMAGE_BYTES + 2) / 3);
 
     @NotBlank(message = "Service name is required")
     @Size(max = 255)
@@ -79,7 +79,7 @@ public class ServiceRequestModel {
         return isValidImageDataUrl(imageDataUrl);
     }
 
-    public static boolean isValidImageDataUrl(String imageDataUrl) {
+    static boolean isValidImageDataUrl(String imageDataUrl) {
         if (imageDataUrl == null || imageDataUrl.length() > MAX_IMAGE_URL_LENGTH) return true;
         boolean png = imageDataUrl.startsWith("data:image/png;base64,");
         if (!png && !imageDataUrl.startsWith("data:image/jpeg;base64,")) return false;

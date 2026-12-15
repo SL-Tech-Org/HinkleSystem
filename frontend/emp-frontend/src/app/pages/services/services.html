@@ -84,7 +84,9 @@
                     {{ editing() ? i18n.serviceText(editing()!, 'name') : i18n.translate('Add a new service to your catalog.') }}
                 </p>
             </div>
-            <lib-language-switch />
+            @if (!editing()) {
+                <lib-language-switch />
+            }
             <button
                     type="button"
                     class="close-button"
@@ -105,23 +107,25 @@
                 </div>
 
                 <fieldset class="form-fields" [disabled]="saving()">
-                    <div class="upload-area">
+                    <div class="image-field">
                         <label for="service-image">
                             {{ i18n.translate('Service image (optional)') }}
                         </label>
 
-                        @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
-                            <img
-                                    [src]="image"
-                                    [alt]="i18n.translate('Preview of the uploaded service image')"
-                                    class="image-preview"
-                            />
-                        } @else {
-                            <div class="upload-placeholder">
-                                {{ i18n.translate('Upload a service image') }}
-                                <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small>
-                            </div>
-                        }
+                        <div class="upload-area">
+                            @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
+                                <img
+                                        [src]="image"
+                                        [alt]="i18n.translate('Preview of the uploaded service image')"
+                                        class="image-preview"
+                                />
+                            } @else {
+                                <div class="upload-placeholder">
+                                    {{ i18n.translate('Upload a service image') }}
+                                    <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small>
+                                </div>
+                            }
+                        </div>
 
                         <div class="image-actions">
                             <button type="button" class="secondary-button choose-image" id="choose-service-image"
@@ -592,7 +596,6 @@
     >
         <header class="modal-header">
             <h2 id="service-details-heading">{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : i18n.translate('Service details') }}</h2>
-            <lib-language-switch />
             <button
                     type="button"
                     class="close-button"
