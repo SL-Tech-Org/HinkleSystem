@@ -139,7 +139,7 @@ async function openDiscountPage(page: Page): Promise<void> {
     await page.goto('/owner-portal/discounts');
 
     await expect(
-        page.getByRole('heading', { name: 'Discounts' })
+        page.getByRole('heading', { name: 'Your Discounts' })
     ).toBeVisible();
 }
 
