@@ -27,7 +27,7 @@ public class Discount {
 
     private BigDecimal percentageOff;
 
-    @Length(min=5 , max=200)
+    @Length(min=3 , max=200)
     private String description;
 
     private LocalDate startDate;

@@ -30,18 +30,32 @@ public class ServiceExceptionHandler {
                 .body(Map.of("status", 400, "message", "Validation failed", "errors", errors));
     }
 
+//    @ExceptionHandler(HttpMessageNotReadableException.class)
+//    public ResponseEntity<Map<String, Object>> handleInvalidJson() {
+//        return ResponseEntity.badRequest()
+//                .body(
+//                        Map.of(
+//                                "status",
+//                                400,
+//                                "message",
+//                                "Invalid service request",
+//                                "errors",
+//                                Map.of(
+//                                        "request",
+//                                        "Check the required fields, vehicle type, cleaning method and numeric values.")));
+//    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidJson() {
+    public ResponseEntity<Map<String, Object>> handleInvalidJson(
+            HttpMessageNotReadableException exception) {
+
+        exception.printStackTrace();
+
         return ResponseEntity.badRequest()
-                .body(
-                        Map.of(
-                                "status",
-                                400,
-                                "message",
-                                "Invalid service request",
-                                "errors",
-                                Map.of(
-                                        "request",
-                                        "Check the required fields, vehicle type, cleaning method and numeric values.")));
+                .body(Map.of(
+                        "status", 400,
+                        "message", "Invalid request body",
+                        "details", exception.getMostSpecificCause().getMessage()
+                ));
     }
 }

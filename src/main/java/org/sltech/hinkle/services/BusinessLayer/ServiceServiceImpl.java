@@ -165,15 +165,18 @@ public class ServiceServiceImpl implements ServiceService {
         discount.setEndDate(requestModel.getEndDate());
         discount.setActive(true);
 
-        List<Service> services = getServicesForDiscount(requestModel.getServiceIds(), null);
+        List<Service> services =
+                getServicesForDiscount(requestModel.getServiceIds(), null);
 
-        discount.setServices(services);
-        discountRepository.save(discount);
 
-        services.forEach(service -> service.setDiscount(discount));
+        Discount savedDiscount = discountRepository.saveAndFlush(discount);
+
+        services.forEach(service -> service.setDiscount(savedDiscount));
+        savedDiscount.setServices(services);
+
         repository.saveAll(services);
 
-        return discountMapper.toDiscountResponse(discount);
+        return discountMapper.toDiscountResponse(savedDiscount);
     }
 
     @Override
