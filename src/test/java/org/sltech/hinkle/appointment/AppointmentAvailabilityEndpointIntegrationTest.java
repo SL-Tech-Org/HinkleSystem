@@ -261,6 +261,10 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         } finally {
             gate.countDown();
             executor.shutdownNow();
+        }
+    }
+
+    @Test
     void customersCanRetrieveOnlyTheirOwnSavedAppointments() throws Exception {
         UUID secondCustomerId = UUID.randomUUID();
         UUID secondVehicleId = UUID.randomUUID();
@@ -336,6 +340,9 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertFalse(occupiedSlot.path("available").asBoolean());
         assertEquals(0, occupiedSlot.path("availableCapacity").asInt());
         assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+    }
+
+    @Test
     void staffCancellationUpdatesSchedulesAndHistoryAndReleasesCapacityOnlyAfterSuccess() throws Exception {
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
         List<Long> bookingIds = fillSlot(startsAt);
