@@ -60,6 +60,11 @@ public class ServiceServiceImpl implements ServiceService {
     public ServiceDetailsResponseModel updateService(
             UUID serviceId, ServiceUpdateRequestModel request) {
         Service service = getServiceForUpdate(serviceId);
+        if (request.isRemoveImage()) {
+            service.setImageDataUrl(null);
+        } else if (request.getImageDataUrl() != null) {
+            service.setImageDataUrl(request.getImageDataUrl());
+        }
         service.setSummary(request.getSummary().strip());
         service.setDescription(request.getDescription().strip());
         service.setMinDuration(request.getMinDuration());

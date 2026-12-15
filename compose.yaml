@@ -3,10 +3,12 @@ services:
     image: libretranslate/libretranslate:v1.9.6
     environment:
       LT_LOAD_ONLY: en,fr
+      ARGOS_PACKAGES_DIR: /home/libretranslate/.local/packages
     ports:
       - "127.0.0.1:5000:5000"
     volumes:
-      - translation-models:/home/libretranslate/.local/share/argos-translate
+      # The image already owns this directory, including when Docker initializes a new volume.
+      - translation-models:/home/libretranslate/.local
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/languages')"]
       interval: 10s

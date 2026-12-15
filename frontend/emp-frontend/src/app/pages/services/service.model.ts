@@ -50,6 +50,8 @@ export type UpdateServiceRequest = Pick<
     maxDuration: number | null;
     autoTranslate?: boolean;
     englishOverrides?: EnglishContent;
+    imageDataUrl?: string;
+    removeImage?: boolean;
 };
 
 export interface ServiceResponse {

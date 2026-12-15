@@ -84,7 +84,9 @@
                     {{ editing() ? i18n.serviceText(editing()!, 'name') : i18n.translate('Add a new service to your catalog.') }}
                 </p>
             </div>
-            <lib-language-switch />
+            @if (!editing()) {
+                <lib-language-switch />
+            }
             <button
                     type="button"
                     class="close-button"
@@ -105,13 +107,13 @@
                 </div>
 
                 <fieldset class="form-fields" [disabled]="saving()">
-                    @if (!editing()) {
-                        <div class="upload-area">
-                            <label for="service-image">
-                                {{ i18n.translate('Service image (optional)') }}
-                            </label>
+                    <div class="image-field">
+                        <label for="service-image">
+                            {{ i18n.translate('Service image (optional)') }}
+                        </label>
 
-                            @if (imageDataUrl(); as image) {
+                        <div class="upload-area">
+                            @if (imageDataUrl() || (!imageRemoved() && editing()?.imageUrl); as image) {
                                 <img
                                         [src]="image"
                                         [alt]="i18n.translate('Preview of the uploaded service image')"
@@ -123,35 +125,40 @@
                                     <small>{{ i18n.translate('JPG or PNG, maximum 1 MB') }}</small>
                                 </div>
                             }
+                        </div>
 
-                            <button type="button" class="secondary-button" id="choose-service-image"
-                                    data-validation-field="imageDataUrl" (click)="imageInput.click()">
+                        <div class="image-actions">
+                            <button type="button" class="secondary-button choose-image" id="choose-service-image"
+                                    #chooseImageButton data-validation-field="imageDataUrl" (click)="imageInput.click()">
                                 {{ i18n.translate('Choose image file') }}
                             </button>
-                            <input
+                            @if (imageDataUrl() || imageError() || imageLoading() || (!imageRemoved() && editing()?.imageUrl)) {
+                                <button type="button" class="secondary-button remove-image"
+                                        (click)="removeImage(); chooseImageButton.focus()" data-action="remove-service-image">
+                                    {{ i18n.translate('Remove image') }}
+                                </button>
+                            }
+                        </div>
+
+                        <input
                                 hidden
                                 #imageInput
                                 id="service-image"
                                 type="file"
                                 accept="image/jpeg,image/png"
                                 (change)="onImageSelected($event)"
-                            />
+                        />
 
-                            @if (imageLoading()) {
-                                <p role="status">{{ i18n.translate('Reading image...') }}</p>
-                            }
+                        @if (imageLoading()) {
+                            <p role="status">{{ i18n.translate('Reading image...') }}</p>
+                        }
 
-                            @if (imageError()) {
-                                <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
-                            }
+                        @if (imageError()) {
+                            <p class="error" role="alert">{{ i18n.translate(imageError()) }}</p>
+                        }
+                    </div>
 
-                            @if (imageDataUrl() || imageError() || imageLoading()) {
-                                <button type="button" class="secondary-button" (click)="removeImage()" data-action="remove-service-image">
-                                    {{ i18n.translate('Remove image') }}
-                                </button>
-                            }
-                        </div>
-
+                    @if (!editing()) {
                         <h3>{{ i18n.translate('French service content') }}</h3>
                         <label for="service-name">{{ i18n.translate('Service name *') }}</label>
                         <input
@@ -589,7 +596,6 @@
     >
         <header class="modal-header">
             <h2 id="service-details-heading">{{ selectedService() ? i18n.serviceText(selectedService()!, 'name') : i18n.translate('Service details') }}</h2>
-            <lib-language-switch />
             <button
                     type="button"
                     class="close-button"

@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.sltech.hinkle.services.BusinessLayer.ServiceService;
 import org.sltech.hinkle.services.PresentationLayer.ServiceDetailsResponseModel;
-import org.sltech.hinkle.appointment.AppointmentBookingService;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentBookingService;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
