@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.BusinessLayer;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -13,6 +13,8 @@ import java.util.UUID;
 
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
+import org.sltech.hinkle.appointment.*;
+import org.sltech.hinkle.appointment.DataAccessLayer.*;
 import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;

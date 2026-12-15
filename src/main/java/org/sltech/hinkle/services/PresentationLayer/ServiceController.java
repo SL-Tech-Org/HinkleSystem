@@ -70,6 +70,7 @@ public class ServiceController {
                         : MediaType.IMAGE_JPEG;
         return ResponseEntity.ok()
                 .contentType(type)
+                .cacheControl(CacheControl.noStore())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(Base64.getDecoder().decode(data.substring(data.indexOf(',') + 1)));
     }

@@ -177,3 +177,121 @@ test('owner can recover from a rejected edit and failed deactivation', async ({ 
     await expect(details.getByRole('button', { name: 'Deactivate', exact: true })).toBeEnabled();
     await expect(details.getByRole('button', { name: 'Reactivate', exact: true })).toHaveCount(0);
 });
+
+test('SLH-22 owner replaces and removes a service image visible to customers', async ({
+    page, browser, isMobile, storageState
+}) => {
+    test.setTimeout(90_000);
+
+    const name = `SLH-22 ${randomUUID()}`;
+    await loginAs(page, 'OWNER');
+    await expect(page).toHaveURL(/\/owner-portal\/?$/, { timeout: 15_000 });
+    const [catalogRequest] = await Promise.all([
+        page.waitForRequest(request => new URL(request.url()).pathname === '/api/services/manage'),
+        page.goto('/owner-portal/services')
+    ]);
+    const ownerHeaders = { Authorization: await catalogRequest.headerValue('authorization') ?? '' };
+
+    const [original, replacement] = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 2;
+        const context = canvas.getContext('2d')!;
+        return ['#245c99', '#af3535'].map(color => {
+            context.fillStyle = color;
+            context.fillRect(0, 0, 2, 2);
+            return canvas.toDataURL('image/png');
+        });
+    });
+
+    const created = await page.request.post('/api/services', {
+        headers: ownerHeaders,
+        data: {
+            name, summary: 'Nettoyage des jantes', description: 'Nettoyage minutieux des jantes',
+            minDuration: 30, maxDuration: 45, inclusions: [],
+            prices: [{ vehicleType: 'CAR', methodType: 'BY_HAND', pricingType: 'FIXED', amount: 20, currency: 'CAD' }],
+            imageDataUrl: original, autoTranslate: true,
+            englishOverrides: { name, summary: 'Rim cleaning', description: 'Detailed rim cleaning', inclusions: [] }
+        }
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    const { serviceId, imageUrl: originalImageUrl } = await created.json();
+    expect(originalImageUrl).toBeTruthy();
+    const servicePath = `/api/services/${serviceId}`;
+    const guest = await browser.newContext({
+        baseURL: 'http://localhost:4200',
+        storageState,
+        viewport: page.viewportSize() ?? undefined,
+        isMobile,
+        hasTouch: isMobile
+    });
+
+    try {
+        const customer = await guest.newPage();
+        await customer.goto('/services');
+        const publicCard = customer.locator('.service-card').filter({
+            has: customer.getByRole('heading', { name, exact: true })
+        });
+        const publicImage = publicCard.getByRole('img', { name, exact: true });
+        await expect(publicImage).toHaveAttribute('src', originalImageUrl);
+        const originalResponse = await guest.request.get(originalImageUrl);
+        expect(originalResponse.ok()).toBe(true);
+        expect(await originalResponse.body()).toEqual(Buffer.from(original.split(',')[1], 'base64'));
+
+        await page.reload();
+        const ownerCard = page.getByRole('button', { name, exact: true });
+        const details = page.getByRole('dialog', { name, exact: true });
+        const edit = page.getByRole('dialog', { name: 'Edit service' });
+        const openEditor = async () => {
+            await ownerCard.click();
+            await expect(details.getByRole('group', { name: 'Language' })).toHaveCount(0);
+            await details.getByRole('button', { name: 'Edit', exact: true }).click();
+            await expect(edit).toBeVisible();
+        };
+        const save = async () => {
+            const [response] = await Promise.all([
+                page.waitForResponse(item => item.request().method() === 'PUT' &&
+                    new URL(item.url()).pathname === servicePath),
+                edit.getByRole('button', { name: 'Save changes', exact: true }).click()
+            ]);
+            expect(response.status(), await response.text()).toBe(200);
+            await expect(edit).toBeHidden();
+            return response.json();
+        };
+
+        await openEditor();
+        await expect(edit.getByRole('group', { name: 'Language' })).toHaveCount(0);
+        await expect(edit.locator('.upload-area').getByRole('button')).toHaveCount(0);
+        const preview = edit.getByAltText('Preview of the uploaded service image');
+        await expect(preview).toHaveAttribute('src', originalImageUrl);
+        const [picker] = await Promise.all([
+            page.waitForEvent('filechooser'),
+            edit.getByRole('button', { name: 'Choose image file' }).click()
+        ]);
+        const replacementBytes = Buffer.from(replacement.split(',')[1], 'base64');
+        await picker.setFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: replacementBytes });
+        await expect(preview).toHaveAttribute('src', replacement);
+        const { imageUrl: replacementImageUrl } = await save();
+        expect(replacementImageUrl).toBeTruthy();
+        expect(replacementImageUrl).not.toBe(originalImageUrl);
+
+        await customer.reload();
+        await expect(publicImage).toHaveAttribute('src', replacementImageUrl);
+        await publicImage.scrollIntoViewIfNeeded();
+        await expect.poll(() => publicImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(2);
+        const replacedResponse = await guest.request.get(replacementImageUrl);
+        expect(replacedResponse.ok()).toBe(true);
+        expect(await replacedResponse.body()).toEqual(replacementBytes);
+
+        await openEditor();
+        await edit.getByRole('button', { name: 'Remove image' }).click();
+        await expect(preview).toHaveCount(0);
+        expect((await save()).imageUrl).toBeNull();
+
+        await customer.reload();
+        await expect(publicImage).toHaveAttribute('src', '/images/service-placeholder.svg');
+        expect((await guest.request.get(`${servicePath}/image`)).status()).toBe(404);
+    } finally {
+        await guest.close();
+        await page.request.patch(`${servicePath}/deactivate`, { headers: ownerHeaders });
+    }
+});

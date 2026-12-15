@@ -1,5 +1,7 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.BusinessLayer;
 
+import org.sltech.hinkle.appointment.*;
+import org.sltech.hinkle.appointment.DataAccessLayer.*;
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
 import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
 import org.sltech.hinkle.appointment.dto.ServiceOption;

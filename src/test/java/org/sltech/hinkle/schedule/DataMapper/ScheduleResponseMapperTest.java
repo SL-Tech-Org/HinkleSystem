@@ -2,7 +2,7 @@ package org.sltech.hinkle.schedule.DataMapper;
 
 import org.junit.jupiter.api.Test;
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
-import org.sltech.hinkle.appointment.AppointmentBooking;
+import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBooking;
 import org.sltech.hinkle.appointment.AppointmentStatus;
 import org.sltech.hinkle.services.DataAccessLayer.Service;
 import org.sltech.hinkle.services.DataAccessLayer.VehicleType;

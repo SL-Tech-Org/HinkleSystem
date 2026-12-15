@@ -158,7 +158,8 @@ test('owner creates a service and a guest sees the saved image and duration', as
 
         await image.scrollIntoViewIfNeeded();
 
-        await expect(image).toHaveAttribute('src', `/api/services/${saved.serviceId}/image`);
+        expect(new URL(saved.imageUrl, publicPage.url()).pathname).toBe(`/api/services/${saved.serviceId}/image`);
+        await expect(image).toHaveAttribute('src', saved.imageUrl);
 
         await expect
             .poll(() =>

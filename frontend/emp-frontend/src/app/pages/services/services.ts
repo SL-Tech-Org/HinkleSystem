@@ -111,6 +111,7 @@ export class Services implements OnInit {
     });
     readonly catalogError = signal('');
     readonly imageDataUrl = signal<string | null>(null);
+    readonly imageRemoved = signal(false);
     readonly imageError = signal('');
     readonly imageLoading = signal(false);
     private imageReadVersion = 0;
@@ -406,6 +407,7 @@ export class Services implements OnInit {
         const version = ++this.imageReadVersion;
         this.imageError.set('');
         this.imageDataUrl.set(null);
+        this.imageRemoved.set(false);
         this.imageLoading.set(false);
         if (!['image/jpeg', 'image/png'].includes(file.type)) {
             this.imageError.set('Please select a JPG or PNG image.');
@@ -447,6 +449,7 @@ export class Services implements OnInit {
     removeImage(): void {
         this.imageReadVersion++;
         this.imageDataUrl.set(null);
+        this.imageRemoved.set(this.editing() !== null);
         this.imageError.set('');
         this.imageLoading.set(false);
         if (this.imageInput) this.imageInput.nativeElement.value = '';
@@ -462,6 +465,7 @@ export class Services implements OnInit {
         this.prices.clear();
         this.prices.push(this.newPrice());
         this.removeImage();
+        this.imageRemoved.set(false);
         this.submitted.set(false);
         this.errorMessage.set('');
         this.validationMessages.set([]);
@@ -543,6 +547,10 @@ export class Services implements OnInit {
             }))
         };
         const editing = this.editing();
+        if (editing) {
+            if (this.imageRemoved()) fields.removeImage = true;
+            else if (this.imageDataUrl()) fields.imageDataUrl = this.imageDataUrl()!;
+        }
         const request = editing
             ? this.api.updateService(editing.serviceId, fields)
             : this.api.createService({
