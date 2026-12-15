@@ -1,0 +1,62 @@
+name: Accessibility audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse:
+    name: Lighthouse (${{ matrix.site }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - site: customer
+            app: custFrontend
+          - site: staff
+            app: empFrontend
+    env:
+      LIGHTHOUSE_SITE: ${{ matrix.site }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build shared library
+        working-directory: frontend
+        run: npm run build:shared
+
+      - name: Build ${{ matrix.site }} site
+        working-directory: frontend
+        run: npx ng build ${{ matrix.app }}
+
+      - name: Install Lighthouse CI
+        run: npm install --global @lhci/cli@0.16.x
+
+      - name: Audit public pages
+        run: lhci collect --config=./lighthouserc.js
+
+      - name: Check accessibility score
+        run: lhci assert --config=./lighthouserc.js
+
+      - name: Save Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-${{ matrix.site }}
+          path: .lighthouseci/
+          if-no-files-found: warn
+          retention-days: 14
