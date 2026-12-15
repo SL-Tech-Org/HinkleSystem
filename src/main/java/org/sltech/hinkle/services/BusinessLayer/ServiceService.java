@@ -1,5 +1,7 @@
 package org.sltech.hinkle.services.BusinessLayer;
 
+import org.sltech.hinkle.services.DataAccessLayer.Discount;
+import org.sltech.hinkle.services.DataAccessLayer.DiscountRepository;
 import org.sltech.hinkle.services.PresentationLayer.*;
 
 import java.util.List;
@@ -19,4 +21,13 @@ public interface ServiceService {
     List<ServiceDetailsResponseModel> getAllServicesForOwner();
 
     String getServiceImage(UUID serviceId);
+
+
+    List<DiscountResponseModel> getAllDiscounts();
+    void setDiscountActive(UUID discountId, boolean active);
+    DiscountResponseModel createDiscount(DiscountRequestModel requestModel);
+    DiscountResponseModel getDiscountById(UUID discountId);
+    DiscountResponseModel updateDiscount(UUID discountId, DiscountRequestModel requestModel);
+    void deleteDiscount(UUID discountId);
+
 }

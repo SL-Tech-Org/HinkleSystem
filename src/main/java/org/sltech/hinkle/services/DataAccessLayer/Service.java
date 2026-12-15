@@ -69,4 +69,9 @@ public class Service {
     public void removeServicePrice(ServicePrice price) {
         if (servicePrices.remove(price)) price.setService(null);
     }
+
+    @ManyToOne
+    @JoinColumn(name = "discount_id")
+    private Discount discount;
+
 }

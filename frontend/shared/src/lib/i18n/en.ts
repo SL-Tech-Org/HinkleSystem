@@ -217,4 +217,5 @@ export const en: typeof fr = {
     employeeCreateError: 'Unable to create the employee account. Check the details and try again.',
     firstInvalid: 'First name must be between 1 and 15 characters.',
     lastInvalid: 'Last name must be between 1 and 15 characters.',
+    discounts: 'Discounts',
 };

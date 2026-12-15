@@ -1,0 +1,327 @@
+:host {
+    display: block;
+    color: #172b46;
+}
+
+.discounts-page {
+    max-width: 1400px;
+    margin: auto;
+    padding: 0 24px 24px;
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+h1 {
+    font-size: 32px;
+}
+
+h2 {
+    font-size: 22px;
+    margin-bottom: 18px;
+}
+
+.page-heading,
+.card-actions,
+.modal-header,
+.dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.page-heading {
+    margin-bottom: 30px;
+}
+
+.muted {
+    color: #5b687b;
+    font-size: 14px;
+    margin-top: 5px;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.primary-button,
+.secondary-button,
+.delete-button {
+    border: 1px solid #002147;
+    border-radius: 8px;
+    padding: 11px 18px;
+    font-weight: 600;
+}
+
+.primary-button {
+    background: #002147;
+    color: white;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: #123f70;
+}
+
+.secondary-button {
+    background: white;
+    color: #002147;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #edf3fa;
+}
+
+.delete-button {
+    background: white;
+    color: #a12323;
+    border-color: #a12323;
+}
+
+.delete-button:hover:not(:disabled) {
+    background: #fff0f0;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #4386c9;
+    outline-offset: 2px;
+}
+
+.discount-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 20px;
+}
+
+.discount-card {
+    background: white;
+    border: 1px solid #dbe3eb;
+    border-radius: 13px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px #0021470a;
+}
+
+.card-body {
+    padding: 20px;
+    display: grid;
+    gap: 12px;
+}
+
+.discount-badge {
+    width: fit-content;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: #e3f3e9;
+    color: #145c33;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.card-body h3 {
+    font-size: 19px;
+}
+
+.card-body ul {
+    padding-inline-start: 22px;
+    margin-top: 6px;
+}
+
+.card-actions {
+    justify-content: flex-end;
+    padding: 14px 20px;
+    border-top: 1px solid #e5ebf1;
+}
+
+.empty-state {
+    padding: 55px 20px;
+    text-align: center;
+    background: white;
+    border: 1px solid #dbe3eb;
+    border-radius: 13px;
+}
+
+.empty-state h3 {
+    font-size: 20px;
+    margin-bottom: 8px;
+}
+
+.discount-dialog {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(650px, calc(100% - 32px));
+    max-height: min(800px, calc(100dvh - 32px));
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    color: #172b46;
+    background: white;
+    box-shadow: 0 24px 80px #0005;
+}
+
+.discount-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.discount-dialog::backdrop {
+    background: rgb(8 27 50 / 67%);
+}
+
+.discount-dialog form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.modal-header,
+.dialog-actions {
+    flex: 0 0 auto;
+    padding: 16px 24px;
+    background: white;
+}
+
+.modal-header {
+    border-bottom: 1px solid #e0e6ee;
+}
+
+.modal-header h2 {
+    margin: 0;
+}
+
+.close-button {
+    border: 0;
+    background: none;
+    color: #536172;
+    font-size: 30px;
+    padding: 4px 8px;
+}
+
+.dialog-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 20px 24px;
+}
+
+.dialog-actions {
+    justify-content: flex-end;
+    border-top: 1px solid #e0e6ee;
+}
+
+.form-fields {
+    display: grid;
+    gap: 16px;
+    border: 0;
+    padding: 0;
+    margin: 0;
+}
+
+.form-fields label,
+.service-selection legend {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-fields input:not([type="checkbox"]),
+.form-fields textarea {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid #c9d4e1;
+    border-radius: 7px;
+    padding: 10px 12px;
+    font: inherit;
+    color: #172b46;
+    background: white;
+}
+
+.form-fields textarea {
+    resize: vertical;
+}
+
+.two-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.service-selection {
+    display: grid;
+    gap: 10px;
+    border: 1px solid #dbe3eb;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.checkbox-row {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    font-weight: 400 !important;
+    margin: 0 !important;
+}
+
+.checkbox-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: #002147;
+}
+
+.error,
+.success {
+    padding: 10px;
+    border-radius: 6px;
+}
+
+.error {
+    background: #fff0f0;
+    color: #a12323;
+}
+
+.success {
+    background: #e7f6ec;
+    color: #195c37;
+    margin-bottom: 14px;
+}
+
+@media (max-width: 600px) {
+    .discounts-page {
+        padding: 0 14px 14px;
+    }
+
+    .page-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .two-columns {
+        grid-template-columns: 1fr;
+    }
+
+    .discount-dialog {
+        width: calc(100% - 20px);
+        max-height: calc(100dvh - 20px);
+    }
+
+    .modal-header,
+    .dialog-body,
+    .dialog-actions {
+        padding-inline: 16px;
+    }
+
+    .dialog-actions {
+        flex-wrap: wrap;
+    }
+}
