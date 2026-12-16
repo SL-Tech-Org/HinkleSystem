@@ -35,7 +35,7 @@ type PriceForm = FormGroup<{
 }>;
 const nonBlank = Validators.pattern(/\S/);
 const durationValidators = [
-    Validators.min(1),
+    Validators.min(15),
     Validators.max(2147483647),
     Validators.pattern(/^\d+$/)
 ];

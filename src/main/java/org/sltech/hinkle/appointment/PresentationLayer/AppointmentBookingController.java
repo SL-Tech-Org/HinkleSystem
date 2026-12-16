@@ -1,6 +1,8 @@
 package org.sltech.hinkle.appointment.PresentationLayer;
 
 import jakarta.validation.Valid;
+import org.sltech.hinkle.appointment.dto.*;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.sltech.hinkle.appointment.BusinessLayer.AppointmentBookingService;
 import org.sltech.hinkle.appointment.BusinessLayer.AppointmentCancellationService;
 import org.sltech.hinkle.appointment.AppointmentStatus;
@@ -19,9 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.time.LocalDate;
-import org.sltech.hinkle.appointment.dto.CustomerAppointmentResponse;
+
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
+
+import org.springframework.web.bind.annotation.PatchMapping;
 
 @RestController
 @RequestMapping("/api/appointments")
@@ -59,5 +63,21 @@ public class AppointmentBookingController {
     @GetMapping("/{id}/history")
     public List<AppointmentHistoryResponse> history(@PathVariable long id, Authentication user) {
         return cancellations.history(id, user);
+    }
+
+    @PatchMapping("/{id}/reschedule")
+    public AppointmentResponse rescheduleAppointment(@PathVariable long id, @Valid @RequestBody RescheduleAppointmentRequest request) {
+
+        return bookings.rescheduleAppointment(id, request);
+    }
+
+    @GetMapping("/{id}/reschedule/availability")
+    public AvailabilityResponse getReschedulingAvailability(
+            @PathVariable long id,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date) {
+
+        return bookings.getReschedulingAvailability(id, date);
     }
 }

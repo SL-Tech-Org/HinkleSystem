@@ -216,7 +216,7 @@
                             <input
                                     id="min-duration"
                                     type="number"
-                                    min="1"
+                                    min="15"
                                     step="1"
                                     formControlName="minDuration"
                                     data-validation-field="minDuration"
@@ -230,7 +230,7 @@
                             <input
                                     id="max-duration"
                                     type="number"
-                                    min="1"
+                                    min="15"
                                     step="1"
                                     formControlName="maxDuration"
                                     data-validation-field="maxDuration"
@@ -246,7 +246,7 @@
                             !durationRangeValid())
                             ) {
                         <small class="error">
-                            {{ i18n.translate('Enter positive whole minutes; maximum must be at least the minimum.') }}
+                            {{ i18n.translate('Enter at least 15 whole minutes. The maximum must be at least the minimum.') }}
                         </small>
                     }
 

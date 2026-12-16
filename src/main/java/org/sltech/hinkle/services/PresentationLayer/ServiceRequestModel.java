@@ -2,6 +2,7 @@ package org.sltech.hinkle.services.PresentationLayer;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.sltech.hinkle.services.DataAccessLayer.Service;
 
 import lombok.*;
 
@@ -36,11 +37,11 @@ public class ServiceRequestModel {
     private String description;
 
     @NotNull(message = "Minimum duration is required")
-    @Positive
+    @Min(Service.MIN_DURATION_MINUTES)
     private Integer minDuration;
 
     @NotNull(message = "Maximum duration is required")
-    @Positive
+    @Min(Service.MIN_DURATION_MINUTES)
     private Integer maxDuration;
 
     @NotNull

@@ -32,6 +32,7 @@ interface AppointmentBlock {
     start: number;
     end: number;
     lane: number;
+    laneCount: number;
 }
 
 interface CalendarDay {
@@ -124,8 +125,24 @@ function positionAppointments(
             const freeLane = laneEnds.findIndex(laneEnd => laneEnd <= block.start);
             const lane = freeLane === -1 ? laneEnds.length : freeLane;
             laneEnds[lane] = block.end;
-            return { ...block, lane };
+            return { ...block, lane, laneCount: 1 };
         });
+
+    // Reclaim the full column between independent groups of overlapping appointments.
+    for (let first = 0; first < blocks.length;) {
+        let next = first + 1;
+        let end = blocks[first].end;
+        let laneCount = 1;
+        while (next < blocks.length && blocks[next].start < end) {
+            end = Math.max(end, blocks[next].end);
+            laneCount = Math.max(laneCount, blocks[next].lane + 1);
+            next++;
+        }
+        for (let index = first; index < next; index++) {
+            blocks[index].laneCount = laneCount;
+        }
+        first = next;
+    }
 
     return { blocks, laneCount: Math.max(1, laneEnds.length) };
 }
@@ -544,6 +561,15 @@ export class WorkSchedule {
 
     readonly timedColumns = computed(() => {
         return `2.8rem repeat(${this.days().length}, minmax(0, 1fr))`;
+    });
+
+    readonly weekMinimumWidth = computed(() => {
+        if (this.view() !== 'WEEK') return null;
+
+        const days = this.days();
+        const maxLanes = Math.max(1, ...days.map(day => day.laneCount));
+        const minimumDayWidth = Math.max(3.25, maxLanes * 1.2);
+        return `${2.8 + days.length * minimumDayWidth}rem`;
     });
 
     appointmentLabel(appointment: Appointment): string {

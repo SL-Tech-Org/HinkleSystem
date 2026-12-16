@@ -157,7 +157,7 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
     "Enter a description.": "Entrez une description.",
     "Minimum duration (minutes)": "Durée minimale (minutes)",
     "Maximum duration (minutes)": "Durée maximale (minutes)",
-    "Enter positive whole minutes; maximum must be at least the minimum.": "Entrez des minutes entières positives. La durée maximale doit être supérieure ou égale à la durée minimale.",
+    "Enter at least 15 whole minutes. The maximum must be at least the minimum.": "Entrez au moins 15 minutes entières. La durée maximale doit être supérieure ou égale à la durée minimale.",
     "Included services": "Services inclus",
     "Type to search the catalog or enter your own included service.": "Recherchez dans le catalogue ou saisissez un service inclus.",
     "Remove": "Retirer",
@@ -300,4 +300,40 @@ export const interfaceFrench: Readonly<Record<string, string>> = {
 "Your appointment has been cancelled.": "Votre rendez-vous a été annulé.",
 "Could not cancel the appointment. Please try again.": "Impossible d’annuler le rendez-vous. Veuillez réessayer.",
 "Cancelling…": "Annulation en cours…",
+
+    // Customer appointment rescheduling
+    "Reschedule": "Reporter",
+    "Reschedule appointment": "Reporter le rendez-vous",
+    "Choose a new date and time for your appointment.": "Choisissez une nouvelle date et une nouvelle heure pour votre rendez-vous.",
+    "Current appointment": "Rendez-vous actuel",
+    "New appointment date": "Nouvelle date du rendez-vous",
+    "Available times": "Heures disponibles",
+    "Refresh availability": "Actualiser les disponibilités",
+    "Loading available times…": "Chargement des heures disponibles…",
+    "Select a date to view available times.": "Sélectionnez une date pour consulter les heures disponibles.",
+    "No available replacement times for this date.": "Aucune nouvelle plage horaire disponible à cette date.",
+    "New appointment": "Nouveau rendez-vous",
+    "Your original appointment will only be updated once the new time is confirmed.": "Votre rendez-vous initial sera modifié uniquement après la confirmation de la nouvelle heure.",
+    "Confirm rescheduling": "Confirmer le report",
+    "Rescheduling…": "Report en cours…",
+    "Dismiss message": "Fermer le message",
+    "Close": "Fermer",
+
+// Rescheduling restrictions
+    "Cancelled appointments cannot be rescheduled.": "Les rendez-vous annulés ne peuvent pas être reportés.",
+    "Past appointments cannot be rescheduled.": "Les rendez-vous passés ne peuvent pas être reportés.",
+    "This appointment cannot be rescheduled.": "Ce rendez-vous ne peut pas être reporté.",
+    "Appointments must be rescheduled at least 24 hours in advance.": "Les rendez-vous doivent être reportés au moins 24 heures à l’avance.",
+
+// Rescheduling validation and errors
+    "Please select a date that is not in the past.": "Veuillez sélectionner une date qui n’est pas passée.",
+    "Please select a valid replacement date and time.": "Veuillez sélectionner une nouvelle date et une heure valides.",
+    "You are not authorized to reschedule this appointment.": "Vous n’êtes pas autorisé à reporter ce rendez-vous.",
+    "This appointment could not be found.": "Ce rendez-vous est introuvable.",
+    "This appointment or replacement time is no longer available. Please review the available times.": "Ce rendez-vous ne peut plus être reporté ou la plage horaire sélectionnée n’est plus disponible. Veuillez consulter les heures disponibles.",
+    "Your appointment could not be rescheduled. Please try again.": "Impossible de reporter votre rendez-vous. Veuillez réessayer.",
+
+// Rescheduling confirmation
+    "Your appointment has been successfully rescheduled.": "Votre rendez-vous a été reporté avec succès.",
+    "Scroll to choose an available time.": "Faites défiler pour choisir une heure disponible.",
 };
