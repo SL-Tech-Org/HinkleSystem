@@ -4,6 +4,20 @@ import { RouterLink } from '@angular/router';
 import { OfferedServiceService } from '../home/services/offered-service.service';
 import { ServiceSummary, Discount } from '../home/services/service.model';
 
+export function getBusinessDate(): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Toronto',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).formatToParts(new Date());
+
+    const get = (type: string) =>
+        parts.find(part => part.type === type)?.value ?? '';
+
+    return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
 @Component({
     selector: 'app-service-catalog',
     standalone: true,
@@ -28,22 +42,6 @@ export class ServiceCatalog implements OnInit {
     ngOnInit(): void {
         this.loadServices();
     }
-
-   // loadServices(): void {
-    //     this.loading.set(true);
-    //     this.errorKey.set(null);
-
-    //     this.offeredService.getAllActiveServices().subscribe({
-    //         next: (services) => {
-    //             this.services.set(services);
-    //             this.loading.set(false);
-    //         },
-    //         error: () => {
-    //             this.errorKey.set('catalogError');
-    //             this.loading.set(false);
-    //         }
-    //     });
-    // }
 
     loadServices(): void {
     this.loading.set(true);
@@ -70,14 +68,8 @@ export class ServiceCatalog implements OnInit {
         }
     });
 }
-
 getServiceDiscount(serviceId: string): Discount | undefined {
-    const today = new Date();
-    const todayString = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, '0'),
-        String(today.getDate()).padStart(2, '0')
-    ].join('-');
+    const todayString = getBusinessDate();
 
     return this.discounts().find(discount =>
         discount.active &&
@@ -107,5 +99,8 @@ discountLabel(discount: Discount): string {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
         // This converts a service name such as Engine Cleaning into engine-cleaning for the endpoints
+        
       }
+
+      
 }

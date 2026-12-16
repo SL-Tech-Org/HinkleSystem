@@ -7,6 +7,7 @@ import { DiscountRequest, DiscountResponse } from './discount.model';
 import { ServiceManagementService } from '../services/service-management.service';
 import { ServiceResponse } from '../services/service.model';
 import { HostListener } from '@angular/core';
+import  { finalize } from 'rxjs';
 
 @Component({
     selector: 'app-discounts',
@@ -276,26 +277,39 @@ getServiceNames(serviceIds: string[] | null | undefined): string[] {
 
 
 toggleDiscountStatus(discount: DiscountResponse): void {
-    const active = !discount.active;
+if (this.togglingDiscountId() !== null) return;
 
-    this.togglingDiscountId.set(discount.discountId);
+const active = !discount.active;
 
-    this.api.setDiscountActive(discount.discountId, active)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
- next: () => {
-    this.togglingDiscountId.set(null);
-    this.successMessage.set('Discount status updated.');
+this.errorMessage.set('');
+this.successMessage.set('');
+this.togglingDiscountId.set(discount.discountId);
 
-    this.discounts.update(discounts =>
-        discounts.map(item =>
-            item.discountId === discount.discountId
-                ? { ...item, active }
-                : item
-        )
-    );
-},
-        });
+this.api.setDiscountActive(discount.discountId, active)
+    .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.togglingDiscountId.set(null))
+    )
+    .subscribe({
+        next: () => {
+            this.successMessage.set('Discount status updated.');
+
+            this.discounts.update(discounts =>
+                discounts.map(item =>
+                    item.discountId === discount.discountId
+                        ? { ...item, active }
+                        : item
+                )
+            );
+        },
+        error: (err) => {
+            this.errorMessage.set(
+                err.status === 409
+                    ? 'A service already has an active discount.'
+                    : 'Unable to update discount status. Please try again.'
+            );
+        }
+    });
 }
 
 
