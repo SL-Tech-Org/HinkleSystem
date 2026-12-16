@@ -410,13 +410,15 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         long bookingId = fillSlot(startsAt).getFirst();
 
         assertEquals(403, sendStatus(bookingId, "CUSTOMER", "PENDING").statusCode());
-        assertEquals(409, sendStatus(bookingId, "EMPLOYEE", "COMPLETED").statusCode());
 
         assertEquals(200, sendStatus(bookingId, "EMPLOYEE", "PENDING").statusCode());
         assertEquals(AppointmentStatus.PENDING, appointments.findById(bookingId).orElseThrow().getStatus());
         assertEquals(200, sendStatus(bookingId, "OWNER", "CONFIRMED").statusCode());
         assertEquals(AppointmentStatus.CONFIRMED, appointments.findById(bookingId).orElseThrow().getStatus());
-        assertEquals(List.of(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED),
+        assertEquals(200, sendStatus(bookingId, "EMPLOYEE", "COMPLETED").statusCode());
+        assertEquals(AppointmentStatus.COMPLETED, appointments.findById(bookingId).orElseThrow().getStatus());
+        assertEquals(List.of(AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING,
+                        AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED),
                 history.findAllByAppointmentIdOrderByAppointmentVersionAsc(bookingId).stream()
                         .map(AppointmentStatusHistory::getNewStatus).toList());
     }

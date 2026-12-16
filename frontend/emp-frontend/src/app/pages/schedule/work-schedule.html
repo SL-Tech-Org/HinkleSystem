@@ -236,8 +236,7 @@
                     <label for="appointment-status">{{ text().changeStatus }}</label>
                     <select id="appointment-status" [value]="selectedStatus()" (change)="changeStatusSelection($event)">
                         @for (status of editableStatuses; track status) {
-                            <option [value]="status"
-                                    [disabled]="status === 'COMPLETED' && current.appointment.endsAt > nowInToronto()">
+                            <option [value]="status">
                                 {{ text().statuses[status] }}
                             </option>
                         }

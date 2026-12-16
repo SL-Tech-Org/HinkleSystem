@@ -62,6 +62,23 @@ class AppointmentStatusServiceTest {
     }
 
     @Test
+    void employeeCanMarkAnAppointmentCompletedBeforeItsScheduledEnd() {
+        when(appointments.findByIdForUpdate(42L)).thenReturn(Optional.of(booking));
+        when(history.saveAndFlush(any(AppointmentStatusHistory.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        var employee = new UsernamePasswordAuthenticationToken("employee-1", null,
+                List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE")));
+
+        var result = statusService.updateStatus(42L, AppointmentStatus.COMPLETED, employee);
+
+        assertEquals(AppointmentStatus.COMPLETED, booking.getStatus());
+        assertEquals(AppointmentStatus.CONFIRMED, result.previousStatus());
+        assertEquals(AppointmentStatus.COMPLETED, result.newStatus());
+        assertEquals("employee-1", result.changedBy());
+        verify(appointments).flush();
+    }
+
+    @Test
     void customersCannotUpdateAppointmentStatus() {
         var customer = new UsernamePasswordAuthenticationToken("customer-1", null,
                 List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));

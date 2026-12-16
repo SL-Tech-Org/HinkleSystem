@@ -51,12 +51,6 @@ public class AppointmentStatusService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Appointment already has that status.");
         }
-        if (newStatus == AppointmentStatus.COMPLETED
-                && booking.getEndsAt().isAfter(LocalDateTime.now(BUSINESS_TIME_ZONE))) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "An appointment cannot be completed before it ends.");
-        }
-
         return saveStatusChange(booking, newStatus, "Status updated by staff", user.getName());
     }
 

@@ -5,7 +5,7 @@ const staffUid = 'schedule-test-employee';
 const email = 'employee@example.invalid';
 const schedulePath = '/employee-portal/schedule';
 const cancellationPath = '**/api/appointments/1/cancellation';
-type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+type BookingStatus = 'CONFIRMED' | 'PENDING' | 'COMPLETED' | 'CANCELLED';
 
 async function openWorkSchedule(page: Page) {
     const today = new Date('2026-12-14T15:00:00Z');
@@ -440,10 +440,10 @@ test('employee can update a booking status on desktop and mobile', async ({ page
     await appointment.click();
     const details = appointmentDetails(page);
     await expect(details.locator('.status-badge')).toHaveText('Confirmed');
-    await details.getByLabel('Update status').selectOption('PENDING');
+    await details.getByLabel('Update status').selectOption('COMPLETED');
     await details.getByRole('button', { name: 'Save status' }).click();
 
-    await expect.poll(() => statusBody?.status).toBe('PENDING');
-    await expect(details.locator('.status-badge')).toHaveText('Pending');
-    await expect(appointment).toHaveAttribute('data-status', 'PENDING');
+    await expect.poll(() => statusBody?.status).toBe('COMPLETED');
+    await expect(details.locator('.status-badge')).toHaveText('Completed');
+    await expect(appointment).toHaveAttribute('data-status', 'COMPLETED');
 });
