@@ -535,6 +535,7 @@ export class WorkSchedule {
         if (!this.canOpenDetails()) return;
 
         this.openingButton = button;
+        this.selectedStatus.set(appointment.status);
         this.loadDetails(appointment.id);
         this.dialog().nativeElement.showModal();
     }

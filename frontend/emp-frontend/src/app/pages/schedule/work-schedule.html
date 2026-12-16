@@ -234,9 +234,9 @@
             @if (canUpdateStatus(current)) {
                 <div class="status-editor">
                     <label for="appointment-status">{{ text().changeStatus }}</label>
-                    <select id="appointment-status" [value]="selectedStatus()" (change)="changeStatusSelection($event)">
+                    <select id="appointment-status" (change)="changeStatusSelection($event)">
                         @for (status of editableStatuses; track status) {
-                            <option [value]="status">
+                            <option [value]="status" [selected]="status === selectedStatus()">
                                 {{ text().statuses[status] }}
                             </option>
                         }

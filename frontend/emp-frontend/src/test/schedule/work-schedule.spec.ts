@@ -294,6 +294,9 @@ describe('Work Schedule', () => {
         fixture.detectChanges();
 
         const statusSelect = dialog.querySelector<HTMLSelectElement>('#appointment-status')!;
+        expect(statusSelect.value).toBe('CONFIRMED');
+        expect(dialog.querySelector<HTMLButtonElement>('.save-status')?.disabled).toBe(true);
+
         statusSelect.value = 'PENDING';
         statusSelect.dispatchEvent(new Event('change'));
         fixture.detectChanges();
