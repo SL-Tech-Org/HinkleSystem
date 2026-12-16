@@ -5,7 +5,7 @@ const staffUid = 'schedule-test-employee';
 const email = 'employee@example.invalid';
 const schedulePath = '/employee-portal/schedule';
 const cancellationPath = '**/api/appointments/1/cancellation';
-type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+type BookingStatus = 'CONFIRMED' | 'PENDING' | 'COMPLETED' | 'CANCELLED';
 
 async function openWorkSchedule(page: Page) {
     const today = new Date('2026-12-14T15:00:00Z');
@@ -416,7 +416,7 @@ test('failed cancellation leaves the booking in its occupied slot on desktop', {
     await page.keyboard.press('Escape');
     await expect(confirmation).toBeHidden();
     await expect(cancel).toBeFocused();
-    await expect(details.getByText('Confirmed', { exact: true })).toBeVisible();
+    await expect(details.locator('.status-badge')).toHaveText('Confirmed');
     await details.getByRole('button', { name: 'Close', exact: true }).click();
 
     await expect(appointment).toHaveAttribute('data-status', 'CONFIRMED');
@@ -450,6 +450,39 @@ test('mobile confirmation fits the screen and keeping the appointment sends no r
     await confirmation.getByRole('button', { name: 'Keep appointment' }).tap();
 
     await expect(confirmation).toBeHidden();
-    await expect(details.getByText('Confirmed', { exact: true })).toBeVisible();
+    await expect(details.locator('.status-badge')).toHaveText('Confirmed');
     expect(cancellationRequests).toBe(0);
+});
+
+test('employee can update a booking status on desktop and mobile', async ({ page }) => {
+        const appointment = await mockSingleBooking(page);
+    let statusBody: { status: BookingStatus } | undefined;
+    let scheduleStatus: BookingStatus = 'CONFIRMED';
+    const scheduledAppointment = booking(1, staffUid, 'Exterior Wash', '09:00', '10:00');
+
+    await page.route('**/api/schedules/employees?*', route => route.fulfill({ json: {
+        today: friday, selected: friday, from: '2026-12-14', to: '2026-12-21',
+        timeZone: 'America/Toronto', appointments: [{ ...scheduledAppointment, status: scheduleStatus }], shifts: []
+    } }));
+
+    await page.route('**/api/appointments/1/status', async route => {
+        statusBody = route.request().postDataJSON() as { status: BookingStatus };
+        scheduleStatus = statusBody.status;
+        return route.fulfill({ json: {
+            previousStatus: 'CONFIRMED', newStatus: statusBody.status, version: 1,
+            reason: 'Status updated by staff', changedBy: staffUid,
+            changedAt: '2026-12-18T15:00:00Z'
+        } });
+    });
+
+    await openWorkSchedule(page);
+    await appointment.click();
+    const details = appointmentDetails(page);
+    await expect(details.locator('.status-badge')).toHaveText('Confirmed');
+    await details.getByLabel('Update status').selectOption('COMPLETED');
+    await details.getByRole('button', { name: 'Save status' }).click();
+
+    await expect.poll(() => statusBody?.status).toBe('COMPLETED');
+    await expect(details.locator('.status-badge')).toHaveText('Completed');
+    await expect(appointment).toHaveAttribute('data-status', 'COMPLETED');
 });

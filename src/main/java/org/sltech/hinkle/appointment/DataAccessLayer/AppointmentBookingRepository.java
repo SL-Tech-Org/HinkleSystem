@@ -17,6 +17,12 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from AppointmentBooking a where a.id = :id")
     Optional<AppointmentBooking> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AppointmentBooking a where a.endsAt <= :cutoff and a.status in :statuses")
+    List<AppointmentBooking> findAllPastAppointmentsForUpdate(
+            @Param("cutoff") LocalDateTime cutoff,
+            @Param("statuses") Collection<AppointmentStatus> statuses);
     List<AppointmentBooking> findAllByCustomerIdOrderByStartsAtDesc(java.util.UUID customerId);
 
     List<AppointmentBooking> findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(

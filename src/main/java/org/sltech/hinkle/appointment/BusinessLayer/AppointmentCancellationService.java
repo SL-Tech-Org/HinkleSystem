@@ -108,7 +108,7 @@ public class AppointmentCancellationService {
 
         AppointmentStatus previousStatus = booking.getStatus();
 
-        booking.cancel();
+        booking.changeStatus(AppointmentStatus.CANCELLED);
         appointments.flush();
 
         AppointmentStatusHistory change = history.saveAndFlush(
@@ -119,7 +119,9 @@ public class AppointmentCancellationService {
                         booking.getVersion(),
                         trimmedReason,
                         user.getName(),
-                        Instant.now()));
+                        Instant.now()
+                )
+        );
 
         return AppointmentHistoryResponse.from(change);
     }
