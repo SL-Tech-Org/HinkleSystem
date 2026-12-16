@@ -82,15 +82,11 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         }
 
         customerId = UUID.randomUUID();
-        vehicleId = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Test', 'Customer', 'CUSTOMER')",
                 customerId,
                 "availability-test-CUSTOMER");
-        jdbc.update(
-                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Test vehicle', 'CAR', TRUE)",
-                vehicleId,
-                customerId);
+        vehicleId = createVehicle();
 
         String serviceName = "availability-test-" + UUID.randomUUID();
         serviceId = UUID.randomUUID();
@@ -136,7 +132,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     @AfterEach
     void cleanUp() {
         deleteBookings(customerId);
-        jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", vehicleId);
+        jdbc.update("DELETE FROM vehicle WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM customer WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
         jdbc.update("DELETE FROM offered_services WHERE service_id = ?", serviceId);
@@ -181,18 +177,36 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     void customerEmployeeAndOwnerCanBookAppointmentsLinkedToTheVehicleCustomer() throws Exception {
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
         for (String role : List.of("CUSTOMER", "EMPLOYEE", "OWNER")) {
-            HttpResponse<String> response = sendBooking(role, serviceId, vehicleId, startsAt);
+            UUID roleVehicleId = role.equals("CUSTOMER") ? vehicleId : createVehicle();
+            HttpResponse<String> response = sendBooking(role, serviceId, roleVehicleId, startsAt);
             assertEquals(201, response.statusCode(), role);
             assertTrue(response.body().contains("\"serviceId\":\"" + serviceId + "\""));
-            assertTrue(response.body().contains("\"vehicleId\":\"" + vehicleId + "\""));
+            assertTrue(response.body().contains("\"vehicleId\":\"" + roleVehicleId + "\""));
         }
         assertEquals(3, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ? AND vehicle_id = ? AND service_id = ? AND starts_at = ?",
+                "SELECT COUNT(*) FROM appointment_bookings WHERE customer_id = ? AND service_id = ? AND starts_at = ?",
                 Integer.class,
                 customerId,
-                vehicleId,
                 serviceId,
                 startsAt));
+    }
+
+    @Test
+    void sameVehicleCannotBookOrRescheduleToPartiallyOverlappingSlot() throws Exception {
+        jdbc.update(
+                "UPDATE business_hours SET closes_at = ? WHERE day_of_week = ? AND opens_at = ?",
+                businessOpensAt.plusMinutes(40), appointmentDate.getDayOfWeek().name(), businessOpensAt);
+        LocalDateTime occupiedStart = appointmentDate.atTime(businessOpensAt);
+        LocalDateTime overlappingStart = occupiedStart.plusMinutes(10);
+        LocalDateTime originalStart = getReplacementStart();
+        createCustomerBooking("CUSTOMER", vehicleId, occupiedStart);
+        long appointmentId = createCustomerBooking("CUSTOMER", vehicleId, originalStart);
+
+        assertEquals(2, getAvailableCapacity(overlappingStart));
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, overlappingStart).statusCode());
+        assertEquals(409, sendRescheduling(appointmentId, "CUSTOMER", overlappingStart).statusCode());
+        assertEquals(originalStart, appointments.findById(appointmentId).orElseThrow().getStartsAt());
+        assertEquals(201, sendBooking("CUSTOMER", serviceId, createVehicle(), overlappingStart).statusCode());
     }
 
     @Test
@@ -238,6 +252,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 employeeId,
                 startsAt,
                 startsAt.plusMinutes(30));
+        UUID secondVehicleId = createVehicle();
         var gate = new CountDownLatch(1);
         var executor = Executors.newFixedThreadPool(2);
 
@@ -248,7 +263,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             });
             var second = executor.submit(() -> {
                 gate.await();
-                return sendBooking("CUSTOMER", serviceId, vehicleId, startsAt);
+                return sendBooking("CUSTOMER", serviceId, secondVehicleId, startsAt);
             });
             gate.countDown();
 
@@ -405,10 +420,20 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     private List<Long> fillSlot(LocalDateTime startsAt) throws Exception {
         for (int booking = 0; booking < 3; booking++) {
-            assertEquals(201, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+            UUID bookingVehicleId = booking == 0 ? vehicleId : createVehicle();
+            assertEquals(201, sendBooking("CUSTOMER", serviceId, bookingVehicleId, startsAt).statusCode());
         }
         return jdbc.queryForList(
                 "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
+    }
+
+    private UUID createVehicle() {
+        UUID newVehicleId = UUID.randomUUID();
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Test vehicle', 'CAR', TRUE)",
+                newVehicleId,
+                customerId);
+        return newVehicleId;
     }
 
     private void deleteBookings(UUID appointmentCustomerId) {

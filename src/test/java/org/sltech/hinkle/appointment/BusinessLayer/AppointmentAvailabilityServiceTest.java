@@ -97,6 +97,18 @@ class AppointmentAvailabilityServiceTest {
     }
 
     @Test
+    void usesFifteenMinuteSlotsForLegacyServicesWithShorterDurations() {
+        service.setMinDuration(5);
+        service.setMaxDuration(10);
+
+        var result = availability.getAvailability(SERVICE_ID, futureDate);
+
+        assertEquals(15, result.durationMinutes());
+        var first = result.slots().getFirst();
+        assertEquals(first.startsAt().plusMinutes(15), first.endsAt());
+    }
+
+    @Test
     void usesSimultaneousBookingsRatherThanEveryBookingThatTouchesTheRequestedSlot() {
         ReflectionTestUtils.setField(service, "maxDuration", 60);
         when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))

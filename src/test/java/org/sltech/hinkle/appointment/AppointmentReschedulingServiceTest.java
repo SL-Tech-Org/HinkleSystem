@@ -2,7 +2,6 @@ package org.sltech.hinkle.appointment;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.*;
 
 import java.time.Clock;
@@ -20,11 +19,15 @@ import org.junit.jupiter.api.Test;
 
 import org.sltech.hinkle.Customer.DataAccessLayer.Customer;
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentAvailabilityService;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentBookingService;
+import org.sltech.hinkle.appointment.DataAccessLayer.*;
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
 import org.sltech.hinkle.appointment.dto.AvailabilitySlot;
 import org.sltech.hinkle.appointment.dto.RescheduleAppointmentRequest;
 import org.sltech.hinkle.security.OwnershipAuthorization;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
+import org.sltech.hinkle.vehicle.DataAccessLayer.Vehicle;
 import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 
 import org.springframework.http.HttpStatus;
@@ -366,6 +369,8 @@ class AppointmentReschedulingServiceTest {
                 overlappingStart.plusMinutes(30);
 
         mockAvailableSlot(overlappingStart, overlappingEnd);
+        when(appointments.findAllByVehicleId(VEHICLE_ID))
+                .thenReturn(List.of(booking));
 
         when(appointments
                 .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
@@ -409,7 +414,7 @@ class AppointmentReschedulingServiceTest {
                 APPOINTMENT_ID,
                 date);
 
-        assertSame(expected, result);
+        assertEquals(expected, result);
 
         verify(availability).getAvailability(
                 SERVICE_ID,
@@ -501,8 +506,10 @@ class AppointmentReschedulingServiceTest {
                                 true,
                                 1))));
 
-        EmployeeServiceCapacity capacity =
-                mock(EmployeeServiceCapacity.class);
+        when(vehicles.findLockedByVehicleId(VEHICLE_ID))
+                .thenReturn(Optional.of(mock(Vehicle.class)));
+
+        EmployeeServiceCapacity capacity = mock(EmployeeServiceCapacity.class);
 
         when(capacity.getEmployeeId()).thenReturn(EMPLOYEE_ID);
         when(capacity.getServiceId()).thenReturn(SERVICE_ID);

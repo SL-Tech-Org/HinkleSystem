@@ -18,6 +18,8 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Service {
+    public static final int MIN_DURATION_MINUTES = 15;
+
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name = "english_content")
     private org.sltech.hinkle.services.PresentationLayer.EnglishContent english;
@@ -60,6 +62,15 @@ public class Service {
 
     @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ServicePrice> servicePrices = new ArrayList<>();
+
+    // Older catalog rows can still contain durations below the current minimum.
+    public Integer getMinDuration() {
+        return minDuration == null ? null : Math.max(MIN_DURATION_MINUTES, minDuration);
+    }
+
+    public Integer getMaxDuration() {
+        return maxDuration == null ? null : Math.max(MIN_DURATION_MINUTES, maxDuration);
+    }
 
     public void addServicePrice(ServicePrice price) {
         servicePrices.add(price);

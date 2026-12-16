@@ -78,7 +78,7 @@ public class AppointmentBookingService {
                 Clock.systemUTC());
     }
 
-    AppointmentBookingService(
+    public AppointmentBookingService(
             AppointmentAvailabilityService availability,
             AppointmentBookingRepository appointments,
             EmployeeServiceCapacityRepository capacities,
@@ -137,6 +137,14 @@ public class AppointmentBookingService {
                 .findFirst()
                 .orElseThrow(AppointmentBookingService::unavailableSlot);
 
+        lockVehicle(vehicle.getVehicleId());
+
+        validateVehicleAvailability(
+                vehicle.getVehicleId(),
+                slot.startsAt(),
+                slot.endsAt(),
+                null);
+
         String employeeId = lockAndFindAvailableEmployee(
                 request.serviceId(), slot.startsAt(), slot.endsAt());
         AppointmentBooking appointment = appointments.saveAndFlush(new AppointmentBooking(
@@ -194,6 +202,14 @@ public class AppointmentBookingService {
                 .findFirst()
                 .orElseThrow(AppointmentBookingService::unavailableSlot);
 
+        lockVehicle(appointment.getVehicleId());
+
+        validateVehicleAvailability(
+                appointment.getVehicleId(),
+                slot.startsAt(),
+                slot.endsAt(),
+                appointment.getId());
+
         String employeeId = lockAndFindAvailableEmployee(
                 appointment.getServiceId(),
                 slot.startsAt(),
@@ -239,10 +255,35 @@ public class AppointmentBookingService {
         validateAppointmentOwnership(appointment);
         validateReschedulingEligibility(appointment);
 
-        return availability.getAvailability(
-                appointment.getServiceId(),
-                date,
-                appointment.getId());
+        AvailabilityResponse response = availability.getAvailability(appointment.getServiceId(), date, appointment.getId());
+
+        List<AppointmentBooking> vehicleBookings = appointments.findAllByVehicleId(appointment.getVehicleId());
+
+        List<AvailabilitySlot> filteredSlots = response.slots()
+                .stream()
+                .map(slot -> {
+                    if (slot.available() && hasVehicleConflict(
+                            vehicleBookings,
+                            slot.startsAt(),
+                            slot.endsAt(),
+                            appointment.getId())) {
+
+                        return new AvailabilitySlot(
+                                slot.startsAt(),
+                                slot.endsAt(),
+                                false,
+                                0);
+                    }
+
+                    return slot;
+                })
+                .toList();
+
+        return new AvailabilityResponse(
+                response.serviceId(),
+                response.date(),
+                response.durationMinutes(),
+                filteredSlots);
     }
 
     @Transactional(readOnly = true)
@@ -405,5 +446,39 @@ public class AppointmentBookingService {
                     HttpStatus.NOT_FOUND,
                     "Appointment not found.");
         }
+    }
+
+    private boolean hasVehicleConflict(List<AppointmentBooking> bookings, LocalDateTime startsAt, LocalDateTime endsAt, Long excludedAppointmentId) {
+        return bookings.stream()
+                .filter(appointment ->
+                        appointment.getStatus() != AppointmentStatus.CANCELLED)
+                .filter(appointment ->
+                        !Objects.equals(appointment.getId(), excludedAppointmentId))
+                .anyMatch(appointment ->
+                        appointment.getStartsAt().isBefore(endsAt)
+                                && appointment.getEndsAt().isAfter(startsAt));
+    }
+
+    private void validateVehicleAvailability(UUID vehicleId, LocalDateTime startsAt, LocalDateTime endsAt, Long excludedAppointmentId) {
+        List<AppointmentBooking> bookings =
+                appointments.findAllByVehicleId(vehicleId);
+
+        if (hasVehicleConflict(
+                bookings,
+                startsAt,
+                endsAt,
+                excludedAppointmentId)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This vehicle already has an appointment during the selected time.");
+        }
+    }
+
+    private void lockVehicle(UUID vehicleId) {
+        vehicles.findLockedByVehicleId(vehicleId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Vehicle not found."));
     }
 }

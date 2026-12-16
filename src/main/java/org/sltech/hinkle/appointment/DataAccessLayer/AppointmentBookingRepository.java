@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
 import org.sltech.hinkle.appointment.AppointmentStatus;
@@ -32,4 +33,5 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
             String employeeId,
             LocalDateTime rangeEnd,
             LocalDateTime rangeStart);
+    List<AppointmentBooking> findAllByVehicleId(UUID vehicleId);
 }

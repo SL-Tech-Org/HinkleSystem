@@ -50,7 +50,7 @@ public class AppointmentAvailabilityService {
                 Clock.systemUTC());
     }
 
-    AppointmentAvailabilityService(
+    public AppointmentAvailabilityService(
             ServiceRepository services,
             BusinessHoursRepository businessHours,
             EmployeeServiceCapacityRepository capacities,
