@@ -443,21 +443,27 @@ describe('Discounts', () => {
         expect(component.getServiceNames(null)).toEqual([]);
     });
 
-    it('should activate an inactive discount', () => {
-        component.discounts.set([discount]);
+it('should activate an inactive discount', () => {
+    const activeDiscount = {
+        ...discount,
+        active: false,
+        endDate: '2027-06-30'
+    };
 
-        component.toggleDiscountStatus(discount);
+    component.discounts.set([activeDiscount]);
 
-        expect(api.setDiscountActive).toHaveBeenCalledWith(
-            discount.discountId,
-            true
-        );
-        expect(component.togglingDiscountId()).toBeNull();
-        expect(component.discounts()[0].active).toBe(true);
-        expect(component.successMessage()).toBe(
-            'Discount status updated.'
-        );
-    });
+    component.toggleDiscountStatus(activeDiscount);
+
+    expect(api.setDiscountActive).toHaveBeenCalledWith(
+        activeDiscount.discountId,
+        true
+    );
+    expect(component.togglingDiscountId()).toBeNull();
+    expect(component.discounts()[0].active).toBe(true);
+    expect(component.successMessage()).toBe(
+        'Discount status updated.'
+    );
+});
 
     it('should deactivate an active discount', () => {
         const activeDiscount = { ...discount, active: true };
