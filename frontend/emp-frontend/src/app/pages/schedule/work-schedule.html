@@ -303,7 +303,7 @@
         @if (details(); as current) {
             @if (canCancel(current)) {
                 <button type="button" class="cancel-action" (click)="openCancellation(reasonInput)">
-                    {{ i18n.translate('Services') }}
+                    {{ text().cancelAppointment }}
                 </button>
             }
         }

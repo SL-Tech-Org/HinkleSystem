@@ -65,6 +65,7 @@ export const en: typeof fr = {
         views: { DAY: "Day", WEEK: "Week", MONTH: "Month" },
         statuses: { PENDING: "Pending", CONFIRMED: "Confirmed", COMPLETED: "Completed", CANCELLED: "Cancelled" },
         conflictLegend: "Scheduling conflict",
+        cancelAppointment: 'Cancel appointment',
     },
     toggleNavigation: "Toggle navigation",
     mainNavigation: "Main navigation",
@@ -239,6 +240,5 @@ export const en: typeof fr = {
     cancellationSuccess: 'Your appointment has been cancelled.',
     cancellationError: 'Could not cancel the appointment. Please try again.',
     cancelling: 'Cancelling…',
-    cancelAppointment: 'Cancel appointment',
     reschedule: 'Reschedule',
 };

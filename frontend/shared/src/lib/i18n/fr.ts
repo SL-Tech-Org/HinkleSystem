@@ -62,7 +62,8 @@ export const fr = {
         missing: "Indisponible",
         views: { DAY: "Jour", WEEK: "Semaine", MONTH: "Mois" },
         statuses: { PENDING: "En attente", CONFIRMED: "Confirmé", COMPLETED: "Terminé", CANCELLED: "Annulé" },
-        conflictLegend: "Conflit d’horaire"
+        conflictLegend: "Conflit d’horaire",
+        cancelAppointment: 'Annuler le rendez-vous',
     },
     toggleNavigation: "Afficher ou masquer le menu",
     mainNavigation: "Navigation principale",
@@ -238,6 +239,6 @@ export const fr = {
     cancellationSuccess: 'Votre rendez-vous a été annulé.',
     cancellationError: 'Impossible d’annuler le rendez-vous. Veuillez réessayer.',
     cancelling: 'Annulation en cours…',
-    cancelAppointment: 'Annuler le rendez-vous',
+   
     reschedule: 'Reporter',
 };
