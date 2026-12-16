@@ -425,6 +425,28 @@ class AppointmentReschedulingServiceTest {
     }
 
     @Test
+    void reschedulingAvailabilityBlocksVehicleOverlapButAllowsAnAdjacentSlot() {
+        LocalDate date = NEW_START.toLocalDate();
+        LocalDateTime adjacentStart = NEW_START.plusMinutes(40);
+        AppointmentBooking overlappingBooking = createBooking(CUSTOMER_ID, NEW_START.plusMinutes(10));
+        ReflectionTestUtils.setField(overlappingBooking, "id", 43L);
+        AppointmentBooking cancelledBooking = createBooking(CUSTOMER_ID, adjacentStart);
+        ReflectionTestUtils.setField(cancelledBooking, "id", 44L);
+        cancelledBooking.cancel();
+
+        AvailabilitySlot overlapping = new AvailabilitySlot(NEW_START, NEW_END, true, 2);
+        AvailabilitySlot adjacent = new AvailabilitySlot(adjacentStart, adjacentStart.plusMinutes(30), true, 2);
+        when(availability.getAvailability(SERVICE_ID, date, APPOINTMENT_ID))
+                .thenReturn(new AvailabilityResponse(SERVICE_ID, date, 30, List.of(overlapping, adjacent)));
+        when(appointments.findAllByVehicleId(VEHICLE_ID))
+                .thenReturn(List.of(overlappingBooking, cancelledBooking));
+
+        var result = service.getReschedulingAvailability(APPOINTMENT_ID, date);
+
+        assertEquals(List.of(new AvailabilitySlot(NEW_START, NEW_END, false, 0), adjacent), result.slots());
+    }
+
+    @Test
     void customerCannotRetrieveAnotherCustomersReschedulingAvailability() {
         AppointmentBooking anotherCustomersBooking =
                 createBooking(UUID.randomUUID(), ORIGINAL_START);
