@@ -175,7 +175,7 @@ export class MyAppointments {
     }
 
     isFutureAppointment(appointment: CustomerAppointment): boolean {
-        return this.parseLocalDateTime(appointment.startsAt).getTime() > Date.now()
+        return this.appointmentTimestamp(appointment.startsAt) > Date.now()
             && appointment.status !== 'CANCELLED';
     }
 
@@ -186,6 +186,13 @@ export class MyAppointments {
 
         const appointmentTime = this.parseLocalDateTime(appointment.startsAt).getTime();
         const hoursRemaining = (appointmentTime - Date.now()) / (1000 * 60 * 60);
+        const remainingMs =
+            this.appointmentTimestamp(appointment.startsAt) - Date.now();
+
+        this.cancellationTooLate.set(
+            remainingMs < MyAppointments.RESCHEDULING_NOTICE_MS
+        );
+
 
         this.cancellationTooLate.set(hoursRemaining < 24);
         this.cancellationReason.set('');
@@ -215,44 +222,50 @@ export class MyAppointments {
     }
 
     confirmCancellation(): void {
-    const appointment = this.selectedCancellationAppointment();
-    const reason = this.getCancellationReason();
+        const appointment = this.selectedCancellationAppointment();
+        const reason = this.getCancellationReason();
 
-    if (!appointment || !reason || this.cancellationTooLate()) {
-        return;
-    }
+        if (!appointment || !reason) {
+            return;
+        }
 
-    this.cancellationSubmitting.set(true);
-    this.cancellationError.set('');
-    this.cancellationSuccess.set('');
+        if (this.appointmentTimestamp(appointment.startsAt) - Date.now()
+            < MyAppointments.RESCHEDULING_NOTICE_MS) {
+            this.cancellationTooLate.set(true);
+            return;
+        }
 
-    this.api.cancelAppointment(appointment.id, reason)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-            next: () => {
-                this.cancellationSubmitting.set(false);
-                this.cancellationSuccess.set('Your appointment has been cancelled.');
+        this.cancellationSubmitting.set(true);
+        this.cancellationError.set('');
+        this.cancellationSuccess.set('');
 
-                this.closeCancellationModal();
-                this.loadAppointments();
-            },
-            error: (failure: unknown) => {
-                this.cancellationSubmitting.set(false);
+        this.api.cancelAppointment(appointment.id, reason)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    this.cancellationSubmitting.set(false);
+                    this.cancellationSuccess.set('Your appointment has been cancelled.');
 
-                if (failure instanceof HttpErrorResponse) {
-                    if (failure.status === 403) {
-                        this.cancellationError.set('You are not authorized to cancel this appointment.');
-                    } else if (failure.status === 409) {
-                        this.cancellationError.set('This appointment can no longer be cancelled online.');
+                    this.closeCancellationModal();
+                    this.loadAppointments();
+                },
+                error: (failure: unknown) => {
+                    this.cancellationSubmitting.set(false);
+
+                    if (failure instanceof HttpErrorResponse) {
+                        if (failure.status === 403) {
+                            this.cancellationError.set('You are not authorized to cancel this appointment.');
+                        } else if (failure.status === 409) {
+                            this.cancellationError.set('This appointment can no longer be cancelled online.');
+                        } else {
+                            this.cancellationError.set('Could not cancel the appointment. Please try again.');
+                        }
                     } else {
                         this.cancellationError.set('Could not cancel the appointment. Please try again.');
                     }
-                } else {
-                    this.cancellationError.set('Could not cancel the appointment. Please try again.');
-                }
-            },
-        });
-}
+                },
+            });
+    }
     isUpcomingAppointment(appointment: CustomerAppointment): boolean {
         return this.appointmentTimestamp(appointment.startsAt) > Date.now();
     }

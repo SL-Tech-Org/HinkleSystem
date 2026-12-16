@@ -531,6 +531,23 @@ describe('appointment cancellation', () => {
         expect(component.otherCancellationReason()).toBe('');
     });
 });
+it('uses Toronto time for the cancellation cutoff', () => {
+// 11:00 a.m. in Toronto during July
+vi.spyOn(Date, 'now').mockReturnValue(
+Date.parse('2030-07-15T15:00:00Z')
+);
 
+const component = fixture.componentInstance;
+
+component.openCancellationModal(
+    makeAppointment(10, '2030-07-16T10:59:59')
+);
+expect(component.cancellationTooLate()).toBe(true);
+
+component.openCancellationModal(
+    makeAppointment(11, '2030-07-16T11:00:00')
+);
+expect(component.cancellationTooLate()).toBe(false);
+});
 });
 
