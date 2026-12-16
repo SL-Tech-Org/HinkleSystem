@@ -9,63 +9,66 @@
                 <p class="subtitle">{{ i18n.translate('Review your appointments and booking details.') }}</p>
             </div>
         </header>
+        @if (cancellationSuccess()) {
+        <p class="message" role="status">
+            {{ i18n.translate(cancellationSuccess()) }}
+        </p>
+        }
 
         @if (successMessage()) {
-            <div class="success-panel" role="status">
-                {{ i18n.translate(successMessage()) }}
+        <div class="success-panel" role="status">
+            {{ i18n.translate(successMessage()) }}
 
-                <button
-                        type="button"
-                        class="dismiss-message"
-                        [attr.aria-label]="i18n.translate('Dismiss message')"
-                        (click)="successMessage.set('')">
-                    &times;
-                </button>
-            </div>
+            <button type="button" class="dismiss-message" [attr.aria-label]="i18n.translate('Dismiss message')"
+                (click)="successMessage.set('')">
+                &times;
+            </button>
+        </div>
         }
 
         @if (loading()) {
-            <p class="message" role="status">{{ i18n.translate('Loading your appointments…') }}</p>
+        <p class="message" role="status">
+            {{ i18n.translate('Loading your appointments…') }}
+        </p>
         }
 
         @if (profileMissing()) {
-            <section class="message error-panel" aria-labelledby="profile-required-heading">
-                <h2 id="profile-required-heading">{{ i18n.translate('Customer profile required') }}</h2>
-                <p role="status">{{ i18n.translate(error()) }}</p>
-                <a class="secondary profile-link" routerLink="/customer-portal/vehicles">
-                    {{ i18n.translate('Complete your profile') }}
-                </a>
-            </section>
+        <section class="message error-panel" aria-labelledby="profile-required-heading">
+            <h2 id="profile-required-heading">
+                {{ i18n.translate('Customer profile required') }}
+            </h2>
+            <p role="status">{{ i18n.translate(error()) }}</p>
+            <a class="secondary profile-link" routerLink="/customer-portal/vehicles">
+                {{ i18n.translate('Complete your profile') }}
+            </a>
+        </section>
         } @else if (error()) {
-            <section class="message error-panel">
-                <p role="alert">{{ i18n.translate(error()) }}</p>
-                <button type="button" class="secondary" (click)="loadAppointments()">
-                    {{ i18n.translate('Retry') }}
-                </button>
-            </section>
+        <section class="message error-panel">
+            <p role="alert">{{ i18n.translate(error()) }}</p>
+            <button type="button" class="secondary" (click)="loadAppointments()">
+                {{ i18n.translate('Retry') }}
+            </button>
+        </section>
         }
 
         @if (!loading() && !error()) {
-            <section class="appointment-section" aria-labelledby="today-heading">
-                <h2 id="today-heading">{{ i18n.translate('Today') }}</h2>
-                <ng-container
-                    [ngTemplateOutlet]="appointmentList"
-                    [ngTemplateOutletContext]="{ $implicit: todaysAppointments() }" />
-            </section>
+        <section class="appointment-section" aria-labelledby="today-heading">
+            <h2 id="today-heading">{{ i18n.translate('Today') }}</h2>
+            <ng-container [ngTemplateOutlet]="appointmentList"
+                [ngTemplateOutletContext]="{ $implicit: todaysAppointments() }" />
+        </section>
 
-            <section class="appointment-section" aria-labelledby="upcoming-heading">
-                <h2 id="upcoming-heading">{{ i18n.translate('Upcoming') }}</h2>
-                <ng-container
-                    [ngTemplateOutlet]="appointmentList"
-                    [ngTemplateOutletContext]="{ $implicit: upcomingAppointments() }" />
-            </section>
+        <section class="appointment-section" aria-labelledby="upcoming-heading">
+            <h2 id="upcoming-heading">{{ i18n.translate('Upcoming') }}</h2>
+            <ng-container [ngTemplateOutlet]="appointmentList"
+                [ngTemplateOutletContext]="{ $implicit: upcomingAppointments() }" />
+        </section>
 
-            <section class="appointment-section" aria-labelledby="past-heading">
-                <h2 id="past-heading">{{ i18n.translate('Past') }}</h2>
-                <ng-container
-                    [ngTemplateOutlet]="appointmentList"
-                    [ngTemplateOutletContext]="{ $implicit: pastAppointments() }" />
-            </section>
+        <section class="appointment-section" aria-labelledby="past-heading">
+            <h2 id="past-heading">{{ i18n.translate('Past') }}</h2>
+            <ng-container [ngTemplateOutlet]="appointmentList"
+                [ngTemplateOutletContext]="{ $implicit: pastAppointments() }" />
+        </section>
         }
     </div>
 </main>
@@ -73,265 +76,389 @@
 <lib-public-footer />
 
 <ng-template #appointmentList let-items>
-        <ul class="appointment-list">
-            @for (appointment of items; track appointment.id) {
-                <li class="appointment-card">
-                    <div class="card-heading">
-                        <div>
-                            <h3>{{ serviceName(appointment) }}</h3>
-                            <p class="date-line">{{ dateLabel(appointment.startsAt) }}</p>
-                        </div>
-                        <span class="status" [class.cancelled]="appointment.status === 'CANCELLED'">
-                            {{ statusLabel(appointment.status) }}
-                        </span>
-                    </div>
+    <ul class="appointment-list">
+        @for (appointment of items; track appointment.id) {
+        <li class="appointment-card">
+            <div class="card-heading">
+                <div>
+                    <h3>{{ serviceName(appointment) }}</h3>
+                    <p class="date-line">{{ dateLabel(appointment.startsAt) }}</p>
+                </div>
+                <span class="status" [class.cancelled]="appointment.status === 'CANCELLED'">
+                    {{ statusLabel(appointment.status) }}
+                </span>
+            </div>
 
-                    <dl class="details">
-                        <div>
-                            <dt>{{ i18n.translate('Time') }}</dt>
-                            <dd>{{ timeLabel(appointment.startsAt) }} – {{ timeLabel(appointment.endsAt) }}</dd>
-                        </div>
-                        <div>
-                            <dt>{{ i18n.translate('Vehicle') }}</dt>
-                            <dd>{{ appointment.vehicleLabel }}</dd>
-                        </div>
-                        @if (appointment.vehicleType) {
-                            <div>
-                                <dt>{{ i18n.translate('Vehicle type') }}</dt>
-                                <dd>{{ vehicleTypeLabel(appointment.vehicleType) }}</dd>
-                            </div>
-                        }
-                        <div>
-                            <dt>{{ i18n.translate('Appointment details') }}</dt>
-                            <dd>{{ i18n.translate('Booking number') }} {{ appointment.id }}</dd>
-                        </div>
-                    </dl>
-                    @if (isUpcomingAppointment(appointment)
-                    && appointment.status !== 'CANCELLED') {
+            <dl class="details">
+                <div>
+                    <dt>{{ i18n.translate('Time') }}</dt>
+                    <dd>{{ timeLabel(appointment.startsAt) }} – {{ timeLabel(appointment.endsAt) }}</dd>
+                </div>
+                <div>
+                    <dt>{{ i18n.translate('Vehicle') }}</dt>
+                    <dd>{{ appointment.vehicleLabel }}</dd>
+                </div>
+                @if (appointment.vehicleType) {
+                <div>
+                    <dt>{{ i18n.translate('Vehicle type') }}</dt>
+                    <dd>{{ vehicleTypeLabel(appointment.vehicleType) }}</dd>
+                </div>
+                }
+                <div>
+                    <dt>{{ i18n.translate('Appointment details') }}</dt>
+                    <dd>{{ i18n.translate('Booking number') }} {{ appointment.id }}</dd>
+                </div>
+            </dl>
+            @if (isUpcomingAppointment(appointment)
+            && appointment.status !== 'CANCELLED') {
 
-                        <div class="appointment-actions">
-                            <button
-                                    type="button"
-                                    class="secondary reschedule-button"
-                                    [disabled]="!canReschedule(appointment)"
-                                    (click)="openRescheduleModal(appointment)">
-                                {{ i18n.translate('Reschedule') }}
-                            </button>
+            <div class="appointment-actions">
+                <button type="button" class="secondary reschedule-button" [disabled]="!canReschedule(appointment)"
+                    (click)="openRescheduleModal(appointment)">
+                    {{ i18n.translate('Reschedule') }}
+                </button>
 
-                            @if (!canReschedule(appointment)) {
-                                <p class="restriction-message">
-                                    {{ i18n.translate(reschedulingRestriction(appointment)) }}
-                                </p>
-                            }
-                        </div>
-                    }
-                </li>
-            } @empty {
-                <li class="empty-message">{{ i18n.translate('No appointments in this section.') }}</li>
+                <button type="button" class="cancel-appointment-button" (click)="openCancellationModal(appointment)">
+                    {{ text().cancelAppointments }}
+                </button>
+
+                @if (!canReschedule(appointment)) {
+                <p class="restriction-message">
+                    {{ i18n.translate(reschedulingRestriction(appointment)) }}
+                </p>
+                }
+            </div>
             }
-        </ul>
+        </li>
+        } @empty {
+        <li class="empty-message">{{ i18n.translate('No appointments in this section.') }}</li>
+        }
+    </ul>
 </ng-template>
 
 @if (selectedAppointment(); as appointment) {
-    <div class="reschedule-overlay">
+<div class="reschedule-overlay">
 
-        <section
-                class="reschedule-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="reschedule-title"
-                (keydown.escape)="closeRescheduleModal()">
+    <section class="reschedule-modal" role="dialog" aria-modal="true" aria-labelledby="reschedule-title"
+        (keydown.escape)="closeRescheduleModal()">
 
-            <header class="reschedule-header">
-                <div>
-                    <h2 id="reschedule-title">
-                        {{ i18n.translate('Reschedule appointment') }}
-                    </h2>
+        <header class="reschedule-header">
+            <div>
+                <h2 id="reschedule-title">
+                    {{ i18n.translate('Reschedule appointment') }}
+                </h2>
 
-                    <p>
-                        {{ i18n.translate('Choose a new date and time for your appointment.') }}
-                    </p>
-                </div>
-
-                <button
-                        type="button"
-                        class="close-modal"
-                        [disabled]="rescheduling()"
-                        [attr.aria-label]="i18n.translate('Close')"
-                        (click)="closeRescheduleModal()">
-                    &times;
-                </button>
-            </header>
-
-            <div class="reschedule-body">
-
-                <!-- Current appointment information -->
-                <section class="current-appointment">
-                    <h3>
-                        {{ i18n.translate('Current appointment') }}
-                    </h3>
-
-                    <dl class="reschedule-details">
-                        <div>
-                            <dt>{{ i18n.translate('Service') }}</dt>
-                            <dd>{{ serviceName(appointment) }}</dd>
-                        </div>
-
-                        <div>
-                            <dt>{{ i18n.translate('Vehicle') }}</dt>
-                            <dd>{{ appointment.vehicleLabel }}</dd>
-                        </div>
-
-                        <div>
-                            <dt>{{ i18n.translate('Date') }}</dt>
-                            <dd>{{ dateLabel(appointment.startsAt) }}</dd>
-                        </div>
-
-                        <div>
-                            <dt>{{ i18n.translate('Time') }}</dt>
-                            <dd>
-                                {{ timeLabel(appointment.startsAt) }}
-                                –
-                                {{ timeLabel(appointment.endsAt) }}
-                            </dd>
-                        </div>
-                    </dl>
-                </section>
-
-                <!-- Replacement date -->
-                <div class="reschedule-date-field">
-                    <label for="reschedule-date">
-                        {{ i18n.translate('New appointment date') }}
-                    </label>
-
-                    <input
-                        #dateInput
-                        id="reschedule-date"
-                        type="date"
-                        [value]="selectedDate()"
-                        [min]="minimumReschedulingDate()"
-                        [disabled]="rescheduling()"
-                        (change)="onRescheduleDateChange(dateInput.value)"
-                    />
-                </div>
-
-                <!-- Replacement time -->
-                <section
-                        class="replacement-times"
-                        aria-labelledby="replacement-times-heading">
-
-                    <div class="replacement-times-heading">
-                        <h3 id="replacement-times-heading">
-                            {{ i18n.translate('Available times') }}
-                        </h3>
-                    </div>
-
-                    @if (availabilityLoading()) {
-                        <p class="availability-message" role="status">
-                            {{ i18n.translate('Loading available times…') }}
-                        </p>
-                    } @else if (!selectedDate()) {
-                        <p class="availability-message">
-                            {{ i18n.translate('Select a date to view available times.') }}
-                        </p>
-                    } @else if (
-                        availableSlots().length === 0
-                        && !reschedulingError()
-                            ) {
-                        <p class="availability-message">
-                            {{ i18n.translate('No available replacement times for this date.') }}
-                        </p>
-                    } @else if (availableSlots().length > 0) {
-                        <div class="replacement-slot-grid">
-                            <div class="time-wheel-container">
-                                <p class="time-wheel-hint">
-                                    {{ i18n.translate('Scroll to choose an available time.') }}
-                                </p>
-
-                                <div class="time-wheel">
-                                    <div class="time-wheel-highlight"></div>
-
-                                    <div
-                                        #timeWheel
-                                        class="time-wheel-options"
-                                        role="group"
-                                        [attr.aria-label]="i18n.translate('Available times')"
-                                        (scroll)="onTimeWheelScroll(timeWheel)">
-
-                                        @for (slot of availableSlots(); track slot.startsAt) {
-                                            <button
-                                                    type="button"
-                                                    class="time-wheel-option"
-                                                    [class.selected]="isSelectedSlot(slot)"
-                                                    [attr.aria-pressed]="isSelectedSlot(slot)"
-                                                    [disabled]="rescheduling()"
-                                                    (click)="selectWheelSlot(slot, timeWheel, $index)">
-
-                                                {{ timeLabel(slot.startsAt) }}
-
-                                            </button>
-                                        }
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    }
-                </section>
-
-                <!-- Selected replacement appointment -->
-                @if (selectedSlot(); as slot) {
-                    <section
-                            class="replacement-summary"
-                            aria-live="polite">
-
-                        <h3>
-                            {{ i18n.translate('New appointment') }}
-                        </h3>
-
-                        <p>{{ dateLabel(slot.startsAt) }}</p>
-
-                        <strong>
-                            {{ timeLabel(slot.startsAt) }}
-                            –
-                            {{ timeLabel(slot.endsAt) }}
-                        </strong>
-
-                        <p class="confirmation-note">
-                            {{ i18n.translate('Your original appointment will only be updated once the new time is confirmed.') }}
-                        </p>
-                    </section>
-                }
-
-                <!-- Rescheduling errors -->
-                @if (reschedulingError()) {
-                    <div class="rescheduling-error" role="alert">
-                        {{ i18n.translate(reschedulingError()) }}
-                    </div>
-                }
+                <p>
+                    {{ i18n.translate('Choose a new date and time for your appointment.') }}
+                </p>
             </div>
 
-            <footer class="reschedule-footer">
-                <button
-                        type="button"
-                        class="secondary"
-                        [disabled]="rescheduling()"
-                        (click)="closeRescheduleModal()">
-                    {{ i18n.translate('Cancel') }}
-                </button>
+            <button type="button" class="close-modal" [disabled]="rescheduling()"
+                [attr.aria-label]="i18n.translate('Close')" (click)="closeRescheduleModal()">
+                &times;
+            </button>
+        </header>
 
-                <button
-                        type="button"
-                        class="confirm-reschedule"
-                        [disabled]="!canConfirmRescheduling()"
-                        (click)="confirmRescheduling()">
+        <div class="reschedule-body">
 
-                    @if (rescheduling()) {
-                        {{ i18n.translate('Rescheduling…') }}
-                    } @else {
-                        {{ i18n.translate('Confirm rescheduling') }}
-                    }
-                </button>
-            </footer>
-        </section>
+            <!-- Current appointment information -->
+            <section class="current-appointment">
+                <h3>
+                    {{ i18n.translate('Current appointment') }}
+                </h3>
+
+                <dl class="reschedule-details">
+                    <div>
+                        <dt>{{ i18n.translate('Service') }}</dt>
+                        <dd>{{ serviceName(appointment) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Vehicle') }}</dt>
+                        <dd>{{ appointment.vehicleLabel }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Date') }}</dt>
+                        <dd>{{ dateLabel(appointment.startsAt) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Time') }}</dt>
+                        <dd>
+                            {{ timeLabel(appointment.startsAt) }}
+                            –
+                            {{ timeLabel(appointment.endsAt) }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- Replacement date -->
+            <div class="reschedule-date-field">
+                <label for="reschedule-date">
+                    {{ i18n.translate('New appointment date') }}
+                </label>
+
+                <input #dateInput id="reschedule-date" type="date" [value]="selectedDate()"
+                    [min]="minimumReschedulingDate()" [disabled]="rescheduling()"
+                    (change)="onRescheduleDateChange(dateInput.value)" />
+            </div>
+
+            <!-- Replacement time -->
+            <section class="replacement-times" aria-labelledby="replacement-times-heading">
+
+                <div class="replacement-times-heading">
+                    <h3 id="replacement-times-heading">
+                        {{ i18n.translate('Available times') }}
+                    </h3>
+                </div>
+
+                @if (availabilityLoading()) {
+                <p class="availability-message" role="status">
+                    {{ i18n.translate('Loading available times…') }}
+                </p>
+                } @else if (!selectedDate()) {
+                <p class="availability-message">
+                    {{ i18n.translate('Select a date to view available times.') }}
+                </p>
+                } @else if (
+                availableSlots().length === 0
+                && !reschedulingError()
+                ) {
+                <p class="availability-message">
+                    {{ i18n.translate('No available replacement times for this date.') }}
+                </p>
+                } @else if (availableSlots().length > 0) {
+                <div class="replacement-slot-grid">
+                    <div class="time-wheel-container">
+                        <p class="time-wheel-hint">
+                            {{ i18n.translate('Scroll to choose an available time.') }}
+                        </p>
+
+                        <div class="time-wheel">
+                            <div class="time-wheel-highlight"></div>
+
+                            <div #timeWheel class="time-wheel-options" role="group"
+                                [attr.aria-label]="i18n.translate('Available times')"
+                                (scroll)="onTimeWheelScroll(timeWheel)">
+
+                                @for (slot of availableSlots(); track slot.startsAt) {
+                                <button type="button" class="time-wheel-option" [class.selected]="isSelectedSlot(slot)"
+                                    [attr.aria-pressed]="isSelectedSlot(slot)" [disabled]="rescheduling()"
+                                    (click)="selectWheelSlot(slot, timeWheel, $index)">
+
+                                    {{ timeLabel(slot.startsAt) }}
+
+                                </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                }
+            </section>
+
+            <!-- Selected replacement appointment -->
+            @if (selectedSlot(); as slot) {
+            <section class="replacement-summary" aria-live="polite">
+
+                <h3>
+                    {{ i18n.translate('New appointment') }}
+                </h3>
+
+                <p>{{ dateLabel(slot.startsAt) }}</p>
+
+                <strong>
+                    {{ timeLabel(slot.startsAt) }}
+                    –
+                    {{ timeLabel(slot.endsAt) }}
+                </strong>
+
+                <p class="confirmation-note">
+                    {{ i18n.translate('Your original appointment will only be updated once the new time is confirmed.')
+                    }}
+                </p>
+            </section>
+            }
+
+            <!-- Rescheduling errors -->
+            @if (reschedulingError()) {
+            <div class="rescheduling-error" role="alert">
+                {{ i18n.translate(reschedulingError()) }}
+            </div>
+            }
+        </div>
+
+        <footer class="reschedule-footer">
+            <button type="button" class="secondary" [disabled]="rescheduling()" (click)="closeRescheduleModal()">
+                {{ i18n.translate('Cancel') }}
+            </button>
+
+            <button type="button" class="confirm-reschedule" [disabled]="!canConfirmRescheduling()"
+                (click)="confirmRescheduling()">
+
+                @if (rescheduling()) {
+                {{ i18n.translate('Rescheduling…') }}
+                } @else {
+                {{ i18n.translate('Confirm rescheduling') }}
+                }
+            </button>
+        </footer>
+    </section>
+</div>
+}
+@if (selectedCancellationAppointment(); as appointment) {
+<div class="cancellation-overlay">
+    <section class="cancellation-modal" role="dialog" aria-modal="true" aria-labelledby="cancellation-title"
+        (keydown.escape)="closeCancellationModal()">
+
+        <!-- <header class="cancellation-header">
+            <div>
+
+                <h2 id="cancellation-title">{{ text().cancellationTitle }}</h2>
+<p>{{ text().cancellationDescription }}</p>
+                <p>
+                    {{ i18n.translate('Are you sure you want to cancel this appointment?') }}
+                </p>
+            </div>
+
+            <button type="button" class="close-modal" [attr.aria-label]="i18n.translate('Close')"
+                (click)="closeCancellationModal()">
+                &times;
+            </button>
+        </header> -->
+
+        <header class="cancellation-header">
+    <div>
+        <h2 id="cancellation-title">{{ text().cancellationTitle }}</h2>
+        <p>{{ text().cancellationDescription }}</p>
     </div>
+
+    <button
+        type="button"
+        class="close-modal"
+        [attr.aria-label]="i18n.translate('Close')"
+        (click)="closeCancellationModal()">
+        &times;
+    </button>
+</header>
+
+        <div class="cancellation-body">
+            @if (cancellationError()) {
+            <p class="message error-panel" role="alert">
+                {{ i18n.translate(cancellationError()) }}
+            </p>
+            }
+            <section class="current-appointment">
+                <h3>{{ i18n.translate('Appointment details') }}</h3>
+
+                <dl class="reschedule-details">
+                    <div>
+                        <dt>{{ i18n.translate('Service') }}</dt>
+                        <dd>{{ serviceName(appointment) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Date') }}</dt>
+                        <dd>{{ dateLabel(appointment.startsAt) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Time') }}</dt>
+                        <dd>
+                            {{ timeLabel(appointment.startsAt) }}
+                            –
+                            {{ timeLabel(appointment.endsAt) }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt>{{ i18n.translate('Vehicle') }}</dt>
+                        <dd>{{ appointment.vehicleLabel }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            @if (cancellationTooLate()) {
+            <div class="late-cancellation-message" role="alert">
+                <h3>
+                    {{ i18n.translate('Cancellation by phone required') }}
+                </h3>
+
+                <p>
+                    {{ i18n.translate('Online cancellation is unavailable less than 24 hours before your appointment.')
+                    }}
+                </p>
+
+                <p>
+                    {{ i18n.translate('Please call the owner to cancel your appointment:') }}
+                </p>
+
+                <a href="tel:+14504436165" class="owner-phone">
+                    1 450-443-6165
+                </a>
+            </div>
+            } @else {
+            <!-- <fieldset class="cancellation-reasons">
+                <legend>
+                    {{ i18n.translate('Please tell us why you are cancelling.') }}
+                </legend>
+
+                @for (reason of cancellationReasons; track reason) {
+                <label class="cancellation-reason">
+                    <input type="radio" name="cancellationReason" [value]="reason"
+                        [checked]="cancellationReason() === reason" (change)="selectCancellationReason(reason)" />
+
+       <p>{{ text().cancellationReasonPrompt }}</p>
+                </label>
+                }
+            </fieldset> -->
+            <fieldset class="cancellation-reasons">
+    <legend>{{ text().cancellationReasonPrompt }}</legend>
+
+    @for (reason of cancellationReasons; track reason) {
+        <label class="cancellation-reason">
+            <input
+                type="radio"
+                name="cancellationReason"
+                [value]="reason"
+                [checked]="cancellationReason() === reason"
+                (change)="selectCancellationReason(reason)" />
+
+            {{ i18n.translate(reason) }}
+        </label>
+    }
+</fieldset>
+
+            @if (cancellationReason() === 'Other') {
+            <div class="other-reason-field">
+                <label for="other-cancellation-reason">
+                    {{ i18n.translate('Please specify your reason.') }}
+                </label>
+
+                <textarea id="other-cancellation-reason" rows="3" maxlength="500" [value]="otherCancellationReason()"
+                    (input)="otherCancellationReason.set($any($event.target).value)">
+                            </textarea>
+            </div>
+            }
+            }
+        </div>
+
+        <footer class="cancellation-footer">
+            <button type="button" class="secondary" (click)="closeCancellationModal()">
+                {{ i18n.translate('Keep appointment') }}
+            </button>
+
+            @if (!cancellationTooLate()) {
+            <button type="button" class="confirm-cancellation"
+                [disabled]="!getCancellationReason() || cancellationSubmitting()" (click)="confirmCancellation()">
+                {{ cancellationSubmitting()
+                ? i18n.translate('Cancelling…')
+                : i18n.translate('Confirm cancellation') }}
+            </button>
+            }
+        </footer>
+    </section>
+</div>
 }

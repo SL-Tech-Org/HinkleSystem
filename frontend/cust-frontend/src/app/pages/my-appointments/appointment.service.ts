@@ -15,6 +15,15 @@ export class CustomerAppointmentService {
         return this.http.get<CustomerAppointment[]>(this.endpoint);
     }
 
+
+    cancelAppointment(id: number, reason: string): Observable<unknown> {
+        return this.http.post<unknown>(
+            `/api/appointments/${id}/cancellation`,
+            { reason }
+        );
+    }
+
+
     getReschedulingAvailability( appointmentId: number, date: string ): Observable<AvailabilityResponse> {
         const params = new HttpParams().set('date', date);
 

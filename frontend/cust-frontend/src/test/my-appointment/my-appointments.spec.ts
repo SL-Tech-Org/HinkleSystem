@@ -13,6 +13,7 @@ describe('MyAppointments', () => {
         getMyAppointments: vi.fn(),
         getReschedulingAvailability: vi.fn(),
         rescheduleAppointment: vi.fn(),
+        cancelAppointment: vi.fn(),
     };
     function localDate(offset: number, time: string): string {
         const date = new Date();
@@ -368,4 +369,185 @@ describe('MyAppointments', () => {
         expect(fixture.nativeElement.querySelector('a[routerLink="/customer-portal/vehicles"]')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('.error-panel button')).toBeNull();
     });
+
+
+describe('appointment cancellation', () => {
+    it('opens the cancellation modal for an eligible future appointment', () => {
+        const component = fixture.componentInstance;
+        const appointment = makeAppointment(10, localDate(2, '11:00'));
+
+        component.openCancellationModal(appointment);
+        fixture.detectChanges();
+
+        expect(component.selectedCancellationAppointment()).toEqual(appointment);
+        expect(component.cancellationTooLate()).toBe(false);
+        expect(fixture.nativeElement.querySelector('.cancellation-modal')).not.toBeNull();
+    });
+
+    it('does not open the cancellation modal for a past appointment', () => {
+        const component = fixture.componentInstance;
+        const appointment = makeAppointment(10, localDate(-1, '09:00'));
+
+        component.openCancellationModal(appointment);
+
+        expect(component.selectedCancellationAppointment()).toBeNull();
+    });
+
+    it('requires cancellation by phone within 24 hours', () => {
+        vi.spyOn(Date, 'now').mockReturnValue(
+            new Date(2030, 6, 15, 9, 0, 0).getTime()
+        );
+
+        const component = fixture.componentInstance;
+        const appointment = makeAppointment(10, '2030-07-15T20:00:00');
+
+        component.openCancellationModal(appointment);
+        fixture.detectChanges();
+
+        expect(component.cancellationTooLate()).toBe(true);
+        expect(fixture.nativeElement.textContent).toContain(
+            'Online cancellation is unavailable less than 24 hours'
+        );
+        expect(fixture.nativeElement.querySelector('.confirm-cancellation')).toBeNull();
+    });
+
+    it('does not allow cancellation of an already cancelled appointment', () => {
+        const component = fixture.componentInstance;
+        const appointment = {
+            ...makeAppointment(10, localDate(2, '11:00')),
+            status: 'CANCELLED',
+        };
+
+        component.openCancellationModal(appointment);
+
+        expect(component.selectedCancellationAppointment()).toBeNull();
+    });
+
+    it('returns the selected predefined cancellation reason', () => {
+        const component = fixture.componentInstance;
+
+        component.selectCancellationReason('I can no longer make it.');
+
+        expect(component.getCancellationReason()).toBe('I can no longer make it.');
+    });
+
+    it('trims a custom cancellation reason', () => {
+        const component = fixture.componentInstance;
+
+        component.selectCancellationReason('Other');
+        component.otherCancellationReason.set('  Personal reasons  ');
+
+        expect(component.getCancellationReason()).toBe('Personal reasons');
+    });
+
+    it('clears the custom reason when another reason is selected', () => {
+        const component = fixture.componentInstance;
+
+        component.selectCancellationReason('Other');
+        component.otherCancellationReason.set('Personal reasons');
+
+        component.selectCancellationReason('I can no longer make it.');
+
+        expect(component.otherCancellationReason()).toBe('');
+        expect(component.getCancellationReason()).toBe('I can no longer make it.');
+    });
+
+    it('does not submit cancellation without an appointment or reason', () => {
+        const component = fixture.componentInstance;
+
+        component.confirmCancellation();
+
+        expect(api.cancelAppointment).not.toHaveBeenCalled();
+
+        component.openCancellationModal(
+            makeAppointment(10, localDate(2, '11:00'))
+        );
+
+        component.confirmCancellation();
+
+        expect(api.cancelAppointment).not.toHaveBeenCalled();
+    });
+
+    it('cancels the appointment successfully and reloads appointments', () => {
+        const component = fixture.componentInstance;
+        const appointment = makeAppointment(10, localDate(2, '11:00'));
+
+        api.cancelAppointment.mockReturnValue(of({}));
+
+        component.openCancellationModal(appointment);
+        component.selectCancellationReason('I can no longer make it.');
+        component.confirmCancellation();
+        fixture.detectChanges();
+
+        expect(api.cancelAppointment).toHaveBeenCalledWith(
+            appointment.id,
+            'I can no longer make it.'
+        );
+        expect(component.cancellationSubmitting()).toBe(false);
+        expect(component.selectedCancellationAppointment()).toBeNull();
+        expect(component.cancellationSuccess()).toBe(
+            'Your appointment has been cancelled.'
+        );
+        expect(api.getMyAppointments).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        [403, 'You are not authorized to cancel this appointment.'],
+        [409, 'This appointment can no longer be cancelled online.'],
+        [500, 'Could not cancel the appointment. Please try again.'],
+    ])('displays the correct error when cancellation fails with status %i',
+        (status, expectedMessage) => {
+            const component = fixture.componentInstance;
+            const appointment = makeAppointment(10, localDate(2, '11:00'));
+
+            api.cancelAppointment.mockReturnValue(
+                throwError(() => new HttpErrorResponse({ status }))
+            );
+
+            component.openCancellationModal(appointment);
+            component.selectCancellationReason('I can no longer make it.');
+            component.confirmCancellation();
+            fixture.detectChanges();
+
+            expect(component.cancellationSubmitting()).toBe(false);
+            expect(component.cancellationError()).toBe(expectedMessage);
+            expect(component.selectedCancellationAppointment()).toEqual(appointment);
+        }
+    );
+
+    it('closes the cancellation modal and resets its selected reason', () => {
+        const component = fixture.componentInstance;
+
+        component.openCancellationModal(
+            makeAppointment(10, localDate(2, '11:00'))
+        );
+        component.selectCancellationReason('Other');
+        component.otherCancellationReason.set('Personal reasons');
+
+        component.closeCancellationModal();
+
+        expect(component.selectedCancellationAppointment()).toBeNull();
+        expect(component.cancellationReason()).toBe('');
+        expect(component.otherCancellationReason()).toBe('');
+    });
 });
+it('uses Toronto time for the cancellation cutoff', () => {
+// 11:00 a.m. in Toronto during July
+vi.spyOn(Date, 'now').mockReturnValue(
+Date.parse('2030-07-15T15:00:00Z')
+);
+
+const component = fixture.componentInstance;
+
+component.openCancellationModal(
+    makeAppointment(10, '2030-07-16T10:59:59')
+);
+expect(component.cancellationTooLate()).toBe(true);
+
+component.openCancellationModal(
+    makeAppointment(11, '2030-07-16T11:00:00')
+);
+expect(component.cancellationTooLate()).toBe(false);
+});
+});
+

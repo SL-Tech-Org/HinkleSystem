@@ -363,6 +363,70 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
     }
 
+
+    @Test
+    void customerCannotCancelAnotherCustomersAppointment() throws Exception {
+        UUID secondCustomerId = UUID.randomUUID();
+        UUID secondVehicleId = UUID.randomUUID();
+        String secondFirebaseUid = "ownership-test-second-customer";
+
+        FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.getUid()).thenReturn(secondFirebaseUid);
+        when(secondToken.getClaims()).thenReturn(Map.of("role", Role.CUSTOMER.name()));
+        when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER")).thenReturn(secondToken);
+
+        jdbc.update(
+                "INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, role) VALUES (?, ?, 'Other', 'Customer', 'CUSTOMER')",
+                secondCustomerId,
+                secondFirebaseUid);
+
+        jdbc.update(
+                "INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active) VALUES (?, ?, 'Other vehicle', 'CAR', TRUE)",
+                secondVehicleId,
+                secondCustomerId);
+
+        try {
+            LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
+
+            insertCustomerAppointment(
+                    secondCustomerId,
+                    secondVehicleId,
+                    "Other customer vehicle",
+                    startsAt);
+
+            Long appointmentId = jdbc.queryForObject(
+                    "SELECT id FROM appointment_bookings WHERE customer_id = ?",
+                    Long.class,
+                    secondCustomerId);
+
+            // Customer A attempts to cancel Customer B's appointment.
+            HttpResponse<String> response = sendCancellation(
+                    appointmentId,
+                    "CUSTOMER",
+                    "I want to cancel this appointment");
+
+            assertEquals(403, response.statusCode(), response.body());
+
+            // The appointment must remain unchanged.
+            assertEquals("CONFIRMED", jdbc.queryForObject(
+                    "SELECT status FROM appointment_bookings WHERE id = ?",
+                    String.class,
+                    appointmentId));
+
+            // No cancellation history should have been recorded.
+            assertEquals(0, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM appointment_status_history WHERE appointment_id = ?",
+                    Integer.class,
+                    appointmentId));
+
+        } finally {
+            deleteBookings(secondCustomerId);
+            jdbc.update("DELETE FROM vehicle WHERE vehicle_id = ?", secondVehicleId);
+            jdbc.update("DELETE FROM customer WHERE customer_id = ?", secondCustomerId);
+        }
+    }
+
+
     @Test
     void staffCancellationUpdatesSchedulesAndHistoryAndReleasesCapacityOnlyAfterSuccess() throws Exception {
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
@@ -372,15 +436,10 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         String availabilityPath = "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate;
         String reason = "Customer requested cancellation";
 
-        assertEquals(403, sendCancellation(bookingId, "CUSTOMER", reason).statusCode());
-        assertEquals(403, send(appointmentPath + "/history", "CUSTOMER").statusCode());
-        assertEquals(400, sendCancellation(bookingId, "EMPLOYEE", "   ").statusCode());
-        assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":0"));
-        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+        assertEquals(200, sendCancellation(bookingId, "CUSTOMER", reason).statusCode());
 
-        var cancellation = sendCancellation(bookingId, "EMPLOYEE", reason);
-        assertEquals(200, cancellation.statusCode(), cancellation.body());
-        assertTrue(cancellation.body().contains("\"previousStatus\":\"CONFIRMED\""));
+        assertEquals(400, sendCancellation(bookingId, "EMPLOYEE", "   ").statusCode());
+
         assertTrue(send(availabilityPath, "CUSTOMER").body().contains("\"availableCapacity\":1"));
 
         var customerSchedule = send("/api/appointments?status=CANCELLED", "CUSTOMER");

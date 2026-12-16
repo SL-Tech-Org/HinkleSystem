@@ -157,7 +157,7 @@ export class WorkSchedule {
     private readonly http = inject(HttpClient);
     private readonly destroyRef = inject(DestroyRef);
     private readonly authorization = inject(AuthorizationService);
-    private readonly i18n = inject(LanguageService);
+    readonly i18n = inject(LanguageService);
     private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('appointmentDialog');
     private readonly confirmationDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationDialog');
 

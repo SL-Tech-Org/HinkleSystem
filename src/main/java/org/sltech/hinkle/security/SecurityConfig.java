@@ -130,7 +130,7 @@ public class SecurityConfig {
                                                 HttpMethod.PATCH, "/api/appointments/*/status")
                                         .hasRole("EMPLOYEE")
                                         .requestMatchers(HttpMethod.POST, "/api/appointments/*/cancellation")
-                                        .hasRole("EMPLOYEE")
+                                        .hasAnyRole("EMPLOYEE","OWNER","CUSTOMER")
                                         .requestMatchers(HttpMethod.GET, "/api/appointments/*/history")
                                         .hasRole("EMPLOYEE")
 
