@@ -237,6 +237,26 @@
                     }
                 </dd>
             </dl>
+            @if (canUpdateStatus(current)) {
+                <div class="status-editor">
+                    <label for="appointment-status">{{ text().changeStatus }}</label>
+                    <select id="appointment-status" (change)="changeStatusSelection($event)">
+                        @for (status of editableStatuses; track status) {
+                            <option [value]="status" [selected]="status === selectedStatus()">
+                                {{ text().statuses[status] }}
+                            </option>
+                        }
+                    </select>
+                    <button type="button" class="save-status"
+                            [disabled]="statusUpdating() || selectedStatus() === current.appointment.status"
+                            (click)="saveStatus()">
+                        {{ text()[statusUpdating() ? 'savingStatus' : 'saveStatus'] }}
+                    </button>
+                </div>
+                @if (statusUpdateFailed()) {
+                    <p class="alert" role="alert">{{ text().statusUpdateFailed }}</p>
+                }
+            }
         } @else {
             <section class="history-panel" [attr.aria-label]="text().historyTab">
                 @if (historyLoading()) {
