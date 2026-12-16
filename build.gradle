@@ -131,6 +131,8 @@ sonar {
         property 'sonar.sources', 'src/main/java,frontend/cust-frontend/src,frontend/emp-frontend/src,frontend/shared/src,frontend/src'
         property 'sonar.tests', 'src/test/java'
         property 'sonar.exclusions', 'frontend/**/*.spec.ts'
+        property 'sonar.cpd.exclusions',
+            'frontend/shared/src/lib/i18n/en.ts,frontend/shared/src/lib/i18n/fr.ts'
         property 'sonar.coverage.jacoco.xmlReportPaths', 'build/reports/jacoco/test/jacocoTestReport.xml'
         property 'sonar.javascript.lcov.reportPaths', 'frontend/sonar-coverage/*.info'
     }
