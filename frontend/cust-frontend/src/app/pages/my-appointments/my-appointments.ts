@@ -184,8 +184,6 @@ export class MyAppointments {
             return;
         }
 
-        const appointmentTime = this.parseLocalDateTime(appointment.startsAt).getTime();
-        const hoursRemaining = (appointmentTime - Date.now()) / (1000 * 60 * 60);
         const remainingMs =
             this.appointmentTimestamp(appointment.startsAt) - Date.now();
 
@@ -193,8 +191,6 @@ export class MyAppointments {
             remainingMs < MyAppointments.RESCHEDULING_NOTICE_MS
         );
 
-
-        this.cancellationTooLate.set(hoursRemaining < 24);
         this.cancellationReason.set('');
         this.otherCancellationReason.set('');
         this.selectedCancellationAppointment.set(appointment);
