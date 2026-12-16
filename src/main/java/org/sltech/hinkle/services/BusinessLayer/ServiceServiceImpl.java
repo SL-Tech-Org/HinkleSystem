@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -143,12 +145,29 @@ public class ServiceServiceImpl implements ServiceService {
     }
 
 
-    @Override
-    public List<DiscountResponseModel> getAllDiscounts() {
-        return discountRepository.findAll().stream()
-                .map(discountMapper::toDiscountResponse)
-                .toList();
-    }
+//    @Override
+//    public List<DiscountResponseModel> getAllDiscounts() {
+//        return discountRepository.findAll().stream()
+//                .map(discountMapper::toDiscountResponse)
+//                .toList();
+//    }
+@Override
+@Transactional
+public List<DiscountResponseModel> getAllDiscounts() {
+    List<Discount> discounts = discountRepository.findAll();
+
+    LocalDate today = LocalDate.now(ZoneId.of("America/Toronto"));
+
+    discounts.stream()
+            .filter(Discount::isActive)
+            .filter(discount -> discount.getEndDate() != null)
+            .filter(discount -> discount.getEndDate().isBefore(today))
+            .forEach(discount -> discount.setActive(false));
+
+    return discounts.stream()
+            .map(discountMapper::toDiscountResponse)
+            .toList();
+}
 
     @Override
     public DiscountResponseModel getDiscountById(UUID discountId) {
@@ -241,6 +260,14 @@ public class ServiceServiceImpl implements ServiceService {
             List<Service> services = lockServices(serviceIds);
             validateNoActiveDiscount(services, discount);
         }
+
+        if (active && discount.getEndDate().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Expired discounts cannot be activated. Update the end date first."
+            );
+        }
+
 
         discount.setActive(active);
     }

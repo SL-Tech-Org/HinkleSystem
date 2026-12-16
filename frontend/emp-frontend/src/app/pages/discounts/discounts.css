@@ -204,23 +204,24 @@ textarea:focus-visible {
 }
 
 .toggle-button {
-    border: 1px solid #a12323;
+    border: 1px solid #002147;
     border-radius: 8px;
-    background: #a12323;
-    color: white;
+    background: white;
+    color: #002147;
 }
 
 .toggle-button:hover:not(:disabled) {
-    background: #821b1b;
+    background: #edf3fa;
 }
 
 .toggle-button.activate-button {
-    border-color: #198754;
-    background: #198754;
+    border-color: #002147;
+    background: #002147;
+    color: white;
 }
 
 .toggle-button.activate-button:hover:not(:disabled) {
-    background: #146c43;
+    background: #123f70;
 }
 
 /* Empty state */

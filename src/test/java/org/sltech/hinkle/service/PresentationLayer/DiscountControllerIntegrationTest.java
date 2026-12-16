@@ -99,14 +99,14 @@ class DiscountControllerIntegrationTest {
 
         // Update discount
         String updatedRequest = """
-                {
-                    "percentageOff": 20.00,
-                    "description": "Updated promotion",
-                    "startDate": "2026-06-01",
-                    "endDate": "2026-06-30",
-                    "serviceIds": ["%s"]
-                }
-                """.formatted(serviceId);
+        {
+            "percentageOff": 20.00,
+            "description": "Updated promotion",
+            "startDate": "2026-06-01",
+            "endDate": "2027-06-30",
+            "serviceIds": ["%s"]
+        }
+        """.formatted(serviceId);
 
         mockMvc.perform(put("/api/services/discounts/{discountId}", discountId)
                         .contentType(MediaType.APPLICATION_JSON)

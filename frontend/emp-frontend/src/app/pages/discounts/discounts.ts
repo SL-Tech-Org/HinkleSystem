@@ -277,23 +277,21 @@ getServiceNames(serviceIds: string[] | null | undefined): string[] {
 
 
 toggleDiscountStatus(discount: DiscountResponse): void {
-if (this.togglingDiscountId() !== null) return;
+    const active = !discount.active;
 
-const active = !discount.active;
+    if (active && this.isExpired(discount)) {
+        this.errorMessage.set(
+            'Update the end date before reactivating this discount.'
+        );
+        return;
+    }
 
-this.errorMessage.set('');
-this.successMessage.set('');
-this.togglingDiscountId.set(discount.discountId);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.togglingDiscountId.set(discount.discountId);
 
-this.api.setDiscountActive(discount.discountId, active)
-    .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.togglingDiscountId.set(null))
-    )
-    .subscribe({
+    this.api.setDiscountActive(discount.discountId, active).subscribe({
         next: () => {
-            this.successMessage.set('Discount status updated.');
-
             this.discounts.update(discounts =>
                 discounts.map(item =>
                     item.discountId === discount.discountId
@@ -301,16 +299,25 @@ this.api.setDiscountActive(discount.discountId, active)
                         : item
                 )
             );
+
+            this.togglingDiscountId.set(null);
         },
-        error: (err) => {
-            this.errorMessage.set(
-                err.status === 409
-                    ? 'A service already has an active discount.'
-                    : 'Unable to update discount status. Please try again.'
-            );
+        error: () => {
+            this.errorMessage.set('Could not update the discount status.');
+            this.togglingDiscountId.set(null);
         }
     });
 }
 
+isExpired(discount: DiscountResponse): boolean {
+    const today = new Date();
+    const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, '0'),
+        String(today.getDate()).padStart(2, '0')
+    ].join('-');
+
+    return discount.endDate < todayString;
+}
 
 }

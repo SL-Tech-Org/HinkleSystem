@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -406,7 +407,11 @@ public class ServiceServiceImplTest {
 
     @Test
     void setDiscountActive_shouldActivateDiscount() {
-        when(discountRepository.findById(discountId)).thenReturn(Optional.of(discount));
+        discount.setActive(false);
+        discount.setEndDate(LocalDate.now().plusDays(7));
+
+        when(discountRepository.findById(discountId))
+                .thenReturn(Optional.of(discount));
 
         serviceService.setDiscountActive(discountId, true);
 
