@@ -315,7 +315,6 @@ button:disabled {
     cursor: pointer;
 }
 
-
 .cancellation-reason input { accent-color: var(--navy); }
 
 .other-reason-field {
@@ -447,9 +446,9 @@ button:disabled {
     font-size: 13px;
 }
 
+/* Simplified time wheel */
 .time-wheel {
     --wheel-item-height: 44px;
-    position: relative;
     width: 100%;
     max-width: 280px;
     height: calc(var(--wheel-item-height) * 5);
@@ -458,7 +457,6 @@ button:disabled {
 }
 
 .time-wheel-options {
-
     box-sizing: border-box;
     height: 100%;
     padding-block: calc(var(--wheel-item-height) * 2);
@@ -471,7 +469,6 @@ button:disabled {
 .time-wheel-options::-webkit-scrollbar { display: none; }
 
 .time-wheel-option {
-    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -483,49 +480,16 @@ button:disabled {
     color: var(--muted);
     font: inherit;
     font-size: 17px;
-    font-weight: 500;
     cursor: pointer;
     scroll-snap-align: center;
 }
 
-.time-wheel-highlight {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    left: 0;
-    height: var(--wheel-item-height);
-    transform: translateY(-50%);
-    border: 1px solid #c3d4e8;
-    border-radius: 8px;
-    background: #e8eff8;
-    pointer-events: none;
-}
+.time-wheel-highlight { display: none; }
 
 .time-wheel-option.selected {
     color: var(--navy);
     font-size: 20px;
     font-weight: 700;
-}
-
-.time-wheel::before,
-.time-wheel::after {
-    position: absolute;
-    z-index: 2;
-    right: 0;
-    left: 0;
-    height: 44px;
-    content: '';
-    pointer-events: none;
-}
-
-.time-wheel::before {
-    top: 0;
-    background: linear-gradient(to bottom, var(--surface), transparent);
-}
-
-.time-wheel::after {
-    bottom: 0;
-    background: linear-gradient(to top, var(--surface), transparent);
 }
 
 .replacement-summary {
