@@ -65,6 +65,7 @@ export const fr = {
         conflictLegend: "Conflit d’horaire",
         cancelAppointment: 'Annuler le rendez-vous',
     },
+    cancelAppointments:'Annuler le rendez-vous',
     toggleNavigation: "Afficher ou masquer le menu",
     mainNavigation: "Navigation principale",
     portalNavigation: "Navigation du portail",

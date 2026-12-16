@@ -67,6 +67,7 @@ export const en: typeof fr = {
         conflictLegend: "Scheduling conflict",
         cancelAppointment: 'Cancel appointment',
     },
+    cancelAppointments: 'Cancel appointment',
     toggleNavigation: "Toggle navigation",
     mainNavigation: "Main navigation",
     portalNavigation: "Portal navigation",
