@@ -137,11 +137,9 @@
     <section class="cancellation-modal" role="dialog" aria-modal="true" aria-labelledby="cancellation-title"
         (keydown.escape)="closeCancellationModal()">
 
-        <header class="cancellation-header">
+        <!-- <header class="cancellation-header">
             <div>
-                <!-- <h2 id="cancellation-title">
-                    {{ i18n.translate('Cancel appointment') }}
-                </h2> -->
+
                 <h2 id="cancellation-title">{{ text().cancellationTitle }}</h2>
 <p>{{ text().cancellationDescription }}</p>
                 <p>
@@ -153,7 +151,22 @@
                 (click)="closeCancellationModal()">
                 &times;
             </button>
-        </header>
+        </header> -->
+
+        <header class="cancellation-header">
+    <div>
+        <h2 id="cancellation-title">{{ text().cancellationTitle }}</h2>
+        <p>{{ text().cancellationDescription }}</p>
+    </div>
+
+    <button
+        type="button"
+        class="close-modal"
+        [attr.aria-label]="i18n.translate('Close')"
+        (click)="closeCancellationModal()">
+        &times;
+    </button>
+</header>
 
         <div class="cancellation-body">
             @if (cancellationError()) {
@@ -211,7 +224,7 @@
                 </a>
             </div>
             } @else {
-            <fieldset class="cancellation-reasons">
+            <!-- <fieldset class="cancellation-reasons">
                 <legend>
                     {{ i18n.translate('Please tell us why you are cancelling.') }}
                 </legend>
@@ -224,12 +237,28 @@
        <p>{{ text().cancellationReasonPrompt }}</p>
                 </label>
                 }
-            </fieldset>
+            </fieldset> -->
+            <fieldset class="cancellation-reasons">
+    <legend>{{ text().cancellationReasonPrompt }}</legend>
+
+    @for (reason of cancellationReasons; track reason) {
+        <label class="cancellation-reason">
+            <input
+                type="radio"
+                name="cancellationReason"
+                [value]="reason"
+                [checked]="cancellationReason() === reason"
+                (change)="selectCancellationReason(reason)" />
+
+            {{ i18n.translate(reason) }}
+        </label>
+    }
+</fieldset>
 
             @if (cancellationReason() === 'Other') {
             <div class="other-reason-field">
                 <label for="other-cancellation-reason">
-                    {{ i18n.translate('Please specify your reason') }}
+                    {{ i18n.translate('Please specify your reason.') }}
                 </label>
 
                 <textarea id="other-cancellation-reason" rows="3" maxlength="500" [value]="otherCancellationReason()"
