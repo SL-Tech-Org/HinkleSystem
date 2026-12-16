@@ -107,10 +107,6 @@ select:focus-visible {
 }
 [data-status="CANCELLED"] { --status-bg: #eceef2; --status-color: #67748a; }
 
-:is(.week, .week-legend) [data-status="CONFIRMED"] {
-    --status-bg: #dcf2e5;
-}
-
 :is(.week, .week-legend) [data-status="CANCELLED"] {
     --status-bg: #e9edf1;
 }
