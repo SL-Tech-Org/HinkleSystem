@@ -1,5 +1,5 @@
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { loginAs, requireTestCredentials } from '../helpers/rbac';
 
@@ -10,12 +10,12 @@ function futureDate(days: number): string {
     }).format(date);
 }
 
-test('customer cancels an upcoming appointment and sees the saved status after reloading', async ({ page }) => {
-    test.setTimeout(90_000);
+async function createUpcomingAppointment(page: Page): Promise<number> {
     requireTestCredentials('CUSTOMER');
 
     const identity = page.waitForRequest(request =>
-        request.url().endsWith('/api/auth/current-user') && request.method() === 'GET');
+        request.url().endsWith('/api/auth/current-user')
+        && request.method() === 'GET');
 
     await loginAs(page, 'CUSTOMER');
 
@@ -24,7 +24,9 @@ test('customer cancels an upcoming appointment and sees the saved status after r
 
     const headers = { Authorization: authorization! };
 
-    const vehicles = await page.request.get('/api/customers/me/vehicles', { headers });
+    const vehicles = await page.request.get('/api/customers/me/vehicles', {
+        headers,
+    });
 
     if (vehicles.status() === 404) {
         const profile = await page.request.post('/api/customers/register', {
@@ -35,6 +37,7 @@ test('customer cancels an upcoming appointment and sees the saved status after r
                 phoneNumber: '5145550100',
             },
         });
+
         expect(profile.ok()).toBe(true);
     } else {
         expect(vehicles.ok()).toBe(true);
@@ -44,6 +47,7 @@ test('customer cancels an upcoming appointment and sees the saved status after r
         '/api/appointments/availability/services',
         { headers },
     );
+
     expect(serviceResponse.ok()).toBe(true);
 
     const services: Array<{ id: string }> = await serviceResponse.json();
@@ -97,15 +101,30 @@ test('customer cancels an upcoming appointment and sees the saved status after r
 
     const { id } = await booking.json();
 
+    return id;
+}
+
+function appointmentCard(page: Page, id: number) {
+    const upcoming = page.locator('.appointment-section').filter({
+        has: page.getByRole('heading', {
+            name: 'Upcoming',
+            exact: true,
+        }),
+    });
+
+    return upcoming.locator('.appointment-card').filter({
+        hasText: new RegExp(`Booking number\\s*#?${id}\\b`),
+    });
+}
+
+test('customer cancels an upcoming appointment and sees the saved status after reloading', async ({ page }) => {
+    test.setTimeout(90_000);
+
+    const id = await createUpcomingAppointment(page);
+
     await page.goto('/customer-portal/appointments');
 
-    const upcoming = page.locator('.appointment-section').filter({
-        has: page.getByRole('heading', { name: 'Upcoming', exact: true }),
-    });
-
-    const card = upcoming.locator('.appointment-card').filter({
-        hasText: new RegExp(`Booking number ${id}\\b`),
-    });
+    const card = appointmentCard(page, id);
 
     await expect(card).toBeVisible();
     await expect(card).toContainText('Confirmed');
@@ -131,9 +150,11 @@ test('customer cancels an upcoming appointment and sees the saved status after r
 
     await expect(dialog).toBeHidden();
 
-    await expect(page.getByRole('status')).toContainText(
-        'Your appointment has been cancelled.',
-    );
+    await expect(
+        page.getByText('Your appointment has been cancelled.', {
+            exact: true,
+        }),
+    ).toBeVisible();
 
     await page.reload();
 
@@ -146,21 +167,14 @@ test('customer cancels an upcoming appointment and sees the saved status after r
 
 test('customer can cancel an appointment with a custom reason', async ({ page }) => {
     test.setTimeout(90_000);
-    requireTestCredentials('CUSTOMER');
 
-    // Use the same appointment creation setup from the first test.
-    // Create a new appointment and keep its ID in `id`.
+    const id = await createUpcomingAppointment(page);
 
-    // After creating the appointment:
     await page.goto('/customer-portal/appointments');
 
-    const upcoming = page.locator('.appointment-section').filter({
-        has: page.getByRole('heading', { name: 'Upcoming', exact: true }),
-    });
+    const card = appointmentCard(page, id);
 
-    const card = upcoming.locator('.appointment-card').filter({
-        hasText: new RegExp(`Booking number ${id}\\b`),
-    });
+    await expect(card).toBeVisible();
 
     await card.getByRole('button', {
         name: 'Cancel appointment',
@@ -189,25 +203,20 @@ test('customer can cancel an appointment with a custom reason', async ({ page })
     });
 
     await page.reload();
+
     await expect(card).toContainText('Cancelled');
 });
 
 test('customer can close cancellation without cancelling the appointment', async ({ page }) => {
     test.setTimeout(90_000);
-    requireTestCredentials('CUSTOMER');
 
-    // Use the same appointment creation setup from the first test.
-    // Create a new appointment and keep its ID in `id`.
+    const id = await createUpcomingAppointment(page);
 
     await page.goto('/customer-portal/appointments');
 
-    const upcoming = page.locator('.appointment-section').filter({
-        has: page.getByRole('heading', { name: 'Upcoming', exact: true }),
-    });
+    const card = appointmentCard(page, id);
 
-    const card = upcoming.locator('.appointment-card').filter({
-        hasText: new RegExp(`Booking number ${id}\\b`),
-    });
+    await expect(card).toBeVisible();
 
     await card.getByRole('button', {
         name: 'Cancel appointment',
