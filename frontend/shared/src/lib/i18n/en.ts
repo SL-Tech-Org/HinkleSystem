@@ -235,6 +235,6 @@ export const en: typeof fr = {
     cancellationSuccess: 'Your appointment has been cancelled.',
     cancellationError: 'Could not cancel the appointment. Please try again.',
     cancelling: 'Cancelling…',
-cancelAppointment: 'Cancel appointment',
-reschedule: 'Reschedule',
+    cancelAppointment: 'Cancel appointment',
+    reschedule: 'Reschedule',
 };
