@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.persistence.LockModeType;
 import org.sltech.hinkle.appointment.AppointmentStatus;
@@ -16,6 +17,12 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from AppointmentBooking a where a.id = :id")
     Optional<AppointmentBooking> findByIdForUpdate(@Param("id") Long id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AppointmentBooking a where a.endsAt <= :cutoff and a.status in :statuses")
+    List<AppointmentBooking> findAllPastAppointmentsForUpdate(
+            @Param("cutoff") LocalDateTime cutoff,
+            @Param("statuses") Collection<AppointmentStatus> statuses);
     List<AppointmentBooking> findAllByCustomerIdOrderByStartsAtDesc(java.util.UUID customerId);
 
     List<AppointmentBooking> findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
@@ -32,4 +39,5 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
             String employeeId,
             LocalDateTime rangeEnd,
             LocalDateTime rangeStart);
+    List<AppointmentBooking> findAllByVehicleId(UUID vehicleId);
 }

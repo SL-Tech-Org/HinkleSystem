@@ -9,7 +9,7 @@ import {
     AppointmentAvailabilityService,
     AppointmentConfirmation,
     ServiceOption,
-} from './appointment-availability.service';
+} from '../../app/pages/appointment-availability/appointment-availability.service';
 
 describe('AppointmentAvailabilityService', () => {
     let service: AppointmentAvailabilityService;

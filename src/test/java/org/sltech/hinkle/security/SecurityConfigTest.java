@@ -32,6 +32,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import java.time.LocalDate;
+import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 @Import(SecurityConfigTest.TestEndpoints.class)
@@ -77,6 +80,14 @@ class SecurityConfigTest {
                                 "Exterior hand wash",
                                 "Complete exterior cleaning",
                                 List.of("Wheel cleaning")));
+
+        when(appointmentBookingService.getReschedulingAvailability(
+                1L, LocalDate.of(2030, 5, 6)))
+                .thenReturn(new AvailabilityResponse(
+                        SERVICE_ID,
+                        LocalDate.of(2030, 5, 6),
+                        30,
+                        List.of()));
     }
 
     @ParameterizedTest(name = "{0} {1} as {2} should return {3}")
@@ -188,6 +199,18 @@ class SecurityConfigTest {
                 Arguments.of("PUT", "/api/appointments/1", "EMPLOYEE", 200),
                 Arguments.of("PUT", "/api/appointments/1", "OWNER", 200),
 
+                // Customer appointment rescheduling
+                Arguments.of("PATCH", "/api/appointments/1/reschedule", null, 401),
+                Arguments.of("PATCH", "/api/appointments/1/reschedule", "CUSTOMER", 400),
+                Arguments.of("PATCH", "/api/appointments/1/reschedule", "EMPLOYEE", 403),
+                Arguments.of("PATCH", "/api/appointments/1/reschedule", "OWNER", 403),
+
+                // Customer rescheduling availability
+                Arguments.of("GET", "/api/appointments/1/reschedule/availability?date=2030-05-06", null, 401),
+                Arguments.of("GET", "/api/appointments/1/reschedule/availability?date=2030-05-06", "CUSTOMER", 200),
+                Arguments.of("GET", "/api/appointments/1/reschedule/availability?date=2030-05-06", "EMPLOYEE", 403),
+                Arguments.of("GET", "/api/appointments/1/reschedule/availability?date=2030-05-06", "OWNER", 403),
+
                 // Appointment cancellation
                 Arguments.of("DELETE", "/api/appointments/1", null, 401),
                 Arguments.of("DELETE", "/api/appointments/1", "CUSTOMER", 200),
@@ -196,8 +219,8 @@ class SecurityConfigTest {
 
                 // Appointment status
                 Arguments.of("PATCH", "/api/appointments/1/status", "CUSTOMER", 403),
-                Arguments.of("PATCH", "/api/appointments/1/status", "EMPLOYEE", 200),
-                Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 200),
+                Arguments.of("PATCH", "/api/appointments/1/status", "EMPLOYEE", 404),
+                Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 404),
 
                 // Appointment assignment
                 Arguments.of("PUT", "/api/appointments/1/employees", "CUSTOMER", 403),
@@ -256,10 +279,14 @@ class SecurityConfigTest {
 
     private int sendRequest(String method, String path, String token) throws Exception {
 
-        HttpRequest.Builder builder =
-                HttpRequest.newBuilder()
-                        .uri(URI.create("http://localhost:" + port + path))
-                        .method(method, HttpRequest.BodyPublishers.noBody());
+        HttpRequest.Builder builder = HttpRequest.newBuilder()
+                .uri(URI.create("http://localhost:" + port + path));
+        if ("PATCH".equals(method) && path.endsWith("/status")) {
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString("{\"status\":\"PENDING\"}"));
+        } else {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        }
 
         if ("POST".equals(method)) builder.header("Content-Type", "application/json");
         if (token != null) {

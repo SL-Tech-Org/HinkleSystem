@@ -39,7 +39,7 @@
     }
 
     @if (schedule(); as currentSchedule) {
-        <ul class="calendar-legend">
+        <ul class="calendar-legend" [class.week-legend]="view() === 'WEEK'">
             @for (status of statuses; track status) {
                 <li>
                     <span class="legend-swatch" [attr.data-status]="status" aria-hidden="true"></span>
@@ -98,92 +98,98 @@
                 }
             </div>
         } @else {
-            <div class="calendar timed" [class.week]="view() === 'WEEK'"
-                 [style.grid-template-columns]="timedColumns()">
-                <div class="time-axis" aria-hidden="true">
-                    <div class="day-heading"></div>
-                    <div class="hours">
-                        @for (hour of timeline().hours; track hour) {
-                            <span class="hour-line" [style.top.%]="timelinePercent(hour - timeline().start)">
-                                <span class="hour-label" [class.closing-hour]="hour === closingMinutes">
-                                    {{ hourLabel(hour) }}
-                                </span>
-                            </span>
-                        }
-                    </div>
-                </div>
-
-                @for (day of days(); track day.date) {
-                    <section class="calendar-day">
-                        <h3 class="day-heading"
-                            [attr.aria-current]="day.date === currentSchedule.today ? 'date' : null">
-                            @if (view() === 'WEEK') {
-                                <button type="button" [attr.aria-label]="dayLabel(day)"
-                                        (click)="openDay(day.date)">
-                                    {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
-                                </button>
-                            } @else {
-                                {{ dateLabel(day.date, { weekday: 'long', day: 'numeric' }) }}
-                            }
-                        </h3>
-                        <div class="timeline">
+            <div [class.week-scroll]="view() === 'WEEK'">
+                <div class="calendar timed" [class.week]="view() === 'WEEK'"
+                     [style.min-width]="weekMinimumWidth()"
+                     [style.grid-template-columns]="timedColumns()">
+                    <div class="time-axis" aria-hidden="true">
+                        <div class="day-heading"></div>
+                        <div class="hours">
                             @for (hour of timeline().hours; track hour) {
-                                <span class="hour-line" aria-hidden="true"
-                                      [style.top.%]="timelinePercent(hour - timeline().start)"></span>
-                            }
-                            @if (opensAt(day.date) > timeline().start) {
-                                <span class="closed-hours" aria-hidden="true"
-                                      [style.height.%]="timelinePercent(opensAt(day.date) - timeline().start)">
+                                <span class="hour-line" [style.top.%]="timelinePercent(hour - timeline().start)">
+                                    <span class="hour-label" [class.closing-hour]="hour === closingMinutes">
+                                        {{ hourLabel(hour) }}
+                                    </span>
                                 </span>
-                            }
-                            @if (isFriday(day.date)) {
-                                <span class="closed-hours" aria-hidden="true"
-                                      [style.top.%]="timelinePercent(breakStartMinutes - timeline().start)"
-                                      [style.height.%]="timelinePercent(breakEndMinutes - breakStartMinutes)">
-                                </span>
-                            }
-
-                            @for (block of day.blocks; track block.item.id) {
-                                @let label = appointmentLabel(block.item);
-                                <div class="event-slot"
-                                     [class.compact]="block.end - block.start < 40"
-                                     [style.top.%]="timelinePercent(block.start - timeline().start)"
-                                     [style.height.%]="timelinePercent(block.end - block.start)"
-                                     [style.left.%]="block.lane * 100 / day.laneCount"
-                                     [style.width.%]="100 / day.laneCount">
-                                    @if (canOpenDetails()) {
-                                        <button #card type="button" class="appointment"
-                                                [class.conflict]="block.item.conflict"
-                                                [attr.data-status]="block.item.status"
-                                                [attr.title]="label" [attr.aria-label]="label"
-                                                (click)="openDetails(block.item, card)">
-                                            <ng-container [ngTemplateOutlet]="appointmentText"
-                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
-                                        </button>
-                                    } @else {
-                                        <div class="appointment" [class.conflict]="block.item.conflict"
-                                             [attr.data-status]="block.item.status"
-                                             [attr.title]="label" [attr.aria-label]="label" role="group">
-                                            <ng-container [ngTemplateOutlet]="appointmentText"
-                                                          [ngTemplateOutletContext]="{ $implicit: block.item }" />
-                                        </div>
-                                    }
-                                </div>
-                            } @empty {
-                                <p class="day-note">{{ text().noAppointments }}</p>
                             }
                         </div>
-                    </section>
-                }
+                    </div>
+
+                    @for (day of days(); track day.date) {
+                        <section class="calendar-day">
+                            <h3 class="day-heading"
+                                [attr.aria-current]="day.date === currentSchedule.today ? 'date' : null">
+                                @if (view() === 'WEEK') {
+                                    <button type="button" [attr.aria-label]="dayLabel(day)"
+                                            (click)="openDay(day.date)">
+                                        {{ dateLabel(day.date, { weekday: 'short', day: 'numeric' }) }}
+                                    </button>
+                                } @else {
+                                    {{ dateLabel(day.date, { weekday: 'long', day: 'numeric' }) }}
+                                }
+                            </h3>
+                            <div class="timeline">
+                                @for (hour of timeline().hours; track hour) {
+                                    <span class="hour-line" aria-hidden="true"
+                                          [style.top.%]="timelinePercent(hour - timeline().start)"></span>
+                                }
+                                @if (opensAt(day.date) > timeline().start) {
+                                    <span class="closed-hours" aria-hidden="true"
+                                          [style.height.%]="timelinePercent(opensAt(day.date) - timeline().start)">
+                                    </span>
+                                }
+                                @if (isFriday(day.date)) {
+                                    <span class="closed-hours" aria-hidden="true"
+                                          [style.top.%]="timelinePercent(breakStartMinutes - timeline().start)"
+                                          [style.height.%]="timelinePercent(breakEndMinutes - breakStartMinutes)">
+                                    </span>
+                                }
+
+                                @for (block of day.blocks; track block.item.id) {
+                                    @let label = appointmentLabel(block.item);
+                                    @let laneCount = view() === 'WEEK' ? block.laneCount : day.laneCount;
+                                    <div class="event-slot"
+                                         [class.compact]="block.end - block.start < 40"
+                                         [style.top.%]="timelinePercent(block.start - timeline().start)"
+                                         [style.height.%]="timelinePercent(block.end - block.start)"
+                                         [style.left.%]="block.lane * 100 / laneCount"
+                                         [style.width.%]="100 / laneCount">
+                                        @if (canOpenDetails()) {
+                                            <button #card type="button" class="appointment"
+                                                    [class.conflict]="block.item.conflict"
+                                                    [attr.data-status]="block.item.status"
+                                                    [attr.title]="label" [attr.aria-label]="label"
+                                                    (click)="openDetails(block.item, card)">
+                                                <ng-container [ngTemplateOutlet]="appointmentText"
+                                                              [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                            </button>
+                                        } @else {
+                                            <div class="appointment" [class.conflict]="block.item.conflict"
+                                                 [attr.data-status]="block.item.status"
+                                                 [attr.title]="label" [attr.aria-label]="label" role="group">
+                                                <ng-container [ngTemplateOutlet]="appointmentText"
+                                                              [ngTemplateOutletContext]="{ $implicit: block.item }" />
+                                            </div>
+                                        }
+                                    </div>
+                                } @empty {
+                                    @if (view() === 'DAY') {
+                                        <p class="day-note">{{ text().noAppointments }}</p>
+                                    }
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
             </div>
         }
     }
 </section>
 
 <ng-template #appointmentText let-appointment>
-    <span class="appointment-time">{{ dateLabel(appointment.startsAt, { hour: 'numeric', minute: '2-digit' }) }}</span>
     <strong class="appointment-service">{{ serviceName(appointment) }}</strong>
     <span class="appointment-staff">{{ staffName(appointment.employeeId) }}</span>
+    <span class="appointment-time">{{ dateLabel(appointment.startsAt, { hour: 'numeric', minute: '2-digit' }) }}</span>
     @if (appointment.status === 'CANCELLED') {
         <span class="appointment-status">{{ statusLabel(appointment) }}</span>
     }
@@ -231,6 +237,26 @@
                     }
                 </dd>
             </dl>
+            @if (canUpdateStatus(current)) {
+                <div class="status-editor">
+                    <label for="appointment-status">{{ text().changeStatus }}</label>
+                    <select id="appointment-status" (change)="changeStatusSelection($event)">
+                        @for (status of editableStatuses; track status) {
+                            <option [value]="status" [selected]="status === selectedStatus()">
+                                {{ text().statuses[status] }}
+                            </option>
+                        }
+                    </select>
+                    <button type="button" class="save-status"
+                            [disabled]="statusUpdating() || selectedStatus() === current.appointment.status"
+                            (click)="saveStatus()">
+                        {{ text()[statusUpdating() ? 'savingStatus' : 'saveStatus'] }}
+                    </button>
+                </div>
+                @if (statusUpdateFailed()) {
+                    <p class="alert" role="alert">{{ text().statusUpdateFailed }}</p>
+                }
+            }
         } @else {
             <section class="history-panel" [attr.aria-label]="text().historyTab">
                 @if (historyLoading()) {

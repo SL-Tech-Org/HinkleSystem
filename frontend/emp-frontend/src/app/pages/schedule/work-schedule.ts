@@ -8,7 +8,7 @@ import { Subscription } from 'rxjs';
 import { AuthorizationService, LanguageService, Role } from 'shared';
 
 type View = 'DAY' | 'WEEK' | 'MONTH';
-type Status = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
+type Status = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 
 interface Interval {
     employeeId: string;
@@ -32,6 +32,7 @@ interface AppointmentBlock {
     start: number;
     end: number;
     lane: number;
+    laneCount: number;
 }
 
 interface CalendarDay {
@@ -124,8 +125,24 @@ function positionAppointments(
             const freeLane = laneEnds.findIndex(laneEnd => laneEnd <= block.start);
             const lane = freeLane === -1 ? laneEnds.length : freeLane;
             laneEnds[lane] = block.end;
-            return { ...block, lane };
+            return { ...block, lane, laneCount: 1 };
         });
+
+    // Reclaim the full column between independent groups of overlapping appointments.
+    for (let first = 0; first < blocks.length;) {
+        let next = first + 1;
+        let end = blocks[first].end;
+        let laneCount = 1;
+        while (next < blocks.length && blocks[next].start < end) {
+            end = Math.max(end, blocks[next].end);
+            laneCount = Math.max(laneCount, blocks[next].lane + 1);
+            next++;
+        }
+        for (let index = first; index < next; index++) {
+            blocks[index].laneCount = laneCount;
+        }
+        first = next;
+    }
 
     return { blocks, laneCount: Math.max(1, laneEnds.length) };
 }
@@ -153,7 +170,11 @@ export class WorkSchedule {
 
     readonly text = computed(() => this.i18n.text().schedule);
     readonly views: View[] = ['DAY', 'WEEK', 'MONTH'];
-    readonly statuses: Status[] = ['CONFIRMED', 'PENDING', 'CANCELLED'];
+    readonly statuses: Status[] = ['CONFIRMED', 'PENDING', 'COMPLETED', 'CANCELLED'];
+    readonly editableStatuses: Status[] = ['PENDING', 'CONFIRMED', 'COMPLETED'];
+    readonly selectedStatus = signal<Status>('CONFIRMED');
+    readonly statusUpdating = signal(false);
+    readonly statusUpdateFailed = signal(false);
     readonly view = signal<View>('WEEK');
     // Null means the initial staff selection has not been made yet.
     readonly selectedStaff = signal<string | null>(null);
@@ -332,12 +353,57 @@ export class WorkSchedule {
             user?.role === Role.EMPLOYEE;
     }
 
+    canUpdateStatus({ appointment }: AppointmentDetails): boolean {
+        return this.canOpenDetails()
+            && appointment.status !== 'CANCELLED'
+            && appointment.status !== 'COMPLETED';
+    }
+
+    changeStatusSelection(event: Event): void {
+        const status = (event.target as HTMLSelectElement).value as Status;
+        this.selectedStatus.set(status);
+        this.statusUpdateFailed.set(false);
+    }
+
+    saveStatus(): void {
+        const details = this.details();
+        const status = this.selectedStatus();
+        if (!details || !this.canUpdateStatus(details) || status === details.appointment.status
+                || this.statusUpdating()) {
+            return;
+        }
+
+        this.statusUpdating.set(true);
+        this.statusUpdateFailed.set(false);
+        this.http.patch<AppointmentHistory>(
+            '/api/appointments/' + details.appointment.id + '/status', { status })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: () => {
+                    const updated = {
+                        ...details,
+                        appointment: { ...details.appointment, status }
+                    };
+                    this.details.set(updated);
+                    this.statusUpdating.set(false);
+                    this.history.set([]);
+                    this.historyLoaded.set(false);
+                    this.load();
+                    if (this.detailTab() === 'history') this.openHistory();
+                },
+                error: () => {
+                    this.statusUpdating.set(false);
+                    this.statusUpdateFailed.set(true);
+                }
+            });
+    }
+
     canCancel({ appointment, customer }: AppointmentDetails): boolean {
         return this.canOpenDetails() && customer !== null && appointment.status !== 'CANCELLED' &&
             appointment.startsAt > this.nowInToronto();
     }
 
-    private nowInToronto(): string {
+    nowInToronto(): string {
         const parts = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
             hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
@@ -486,6 +552,7 @@ export class WorkSchedule {
         if (!this.canOpenDetails()) return;
 
         this.openingButton = button;
+        this.selectedStatus.set(appointment.status);
         this.loadDetails(appointment.id);
         this.dialog().nativeElement.showModal();
     }
@@ -508,6 +575,9 @@ export class WorkSchedule {
             .subscribe({
                 next: details => {
                     this.details.set(details);
+                    this.selectedStatus.set(details.appointment.status);
+                    this.statusUpdateFailed.set(false);
+                    this.statusUpdating.set(false);
                     this.loadingDetails.set(false);
                 },
                 error: () => {
@@ -544,6 +614,15 @@ export class WorkSchedule {
 
     readonly timedColumns = computed(() => {
         return `2.8rem repeat(${this.days().length}, minmax(0, 1fr))`;
+    });
+
+    readonly weekMinimumWidth = computed(() => {
+        if (this.view() !== 'WEEK') return null;
+
+        const days = this.days();
+        const maxLanes = Math.max(1, ...days.map(day => day.laneCount));
+        const minimumDayWidth = Math.max(3.25, maxLanes * 1.2);
+        return `${2.8 + days.length * minimumDayWidth}rem`;
     });
 
     appointmentLabel(appointment: Appointment): string {

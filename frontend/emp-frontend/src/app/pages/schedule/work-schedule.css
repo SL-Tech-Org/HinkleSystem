@@ -101,7 +101,20 @@ select:focus-visible {
 
 [data-status="PENDING"] { --status-bg: #fff2ce; --status-color: #996110; }
 [data-status="CONFIRMED"] { --status-bg: #e2eefc; --status-color: #3570ad; }
+[data-status="COMPLETED"] {
+    --status-bg: #e8f5e9;
+    --status-color: #2e7d32;
+}
 [data-status="CANCELLED"] { --status-bg: #eceef2; --status-color: #67748a; }
+
+:is(.week, .week-legend) [data-status="CANCELLED"] {
+    --status-bg: #e9edf1;
+}
+
+.week-legend .legend-swatch:not(.conflict-swatch),
+.week .appointment {
+    border-inline-start: 0;
+}
 
 .alert {
     margin: .35rem 0;
@@ -126,6 +139,24 @@ select:focus-visible {
 .calendar-day {
     min-width: 0;
     border-inline-start: 1px solid var(--calendar-line);
+}
+
+.week-scroll {
+    overflow-x: auto;
+}
+
+.week {
+    overflow: visible;
+}
+
+.week .time-axis {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
+    overflow: clip;
+    background: white;
 }
 
 .day-heading,
@@ -197,11 +228,23 @@ select:focus-visible {
     pointer-events: none;
 }
 
+.week .closed-hours {
+    background: repeating-linear-gradient(
+        135deg,
+        #f0f3f6 0 5px,
+        #dce3eb 5px 7px
+    );
+}
+
 .event-slot {
     position: absolute;
     box-sizing: border-box;
     padding-inline: 1px;
     container-type: inline-size;
+}
+
+.week .event-slot {
+    container-type: size;
 }
 
 .appointment {
@@ -240,7 +283,12 @@ select:focus-visible {
     font-size: .62rem;
 }
 
-.compact .appointment-service {
+.timed:not(.week) .appointment-time {
+    order: -1;
+}
+
+.timed:not(.week) .compact .appointment-service,
+.week .compact .appointment-time {
     display: none;
 }
 
@@ -248,15 +296,59 @@ select:focus-visible {
     flex: 0 1 auto;
 }
 
+.week .appointment-service {
+    font-size: .68rem;
+    font-weight: 700;
+}
+
+.week .compact .appointment-service {
+    flex: 0 1 auto;
+}
+
+.week .compact .appointment-staff {
+    flex: 1 1 auto;
+}
+
+.week .appointment-time {
+    color: #465974;
+    font-size: .62rem;
+}
+
+@container (width > 3rem) and (min-height: 1.65rem) {
+    .week .compact .appointment {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0;
+    }
+
+    .week .compact .appointment-service,
+    .week .compact .appointment-staff {
+        display: block;
+        flex: 0 0 auto;
+    }
+}
+
+@container (max-width: 3rem) {
+    .week .appointment {
+        flex-direction: row;
+        align-items: flex-start;
+        padding-inline: .12rem;
+    }
+
+    .week .appointment > :not(.appointment-service) {
+        display: none;
+    }
+}
+
 @container (max-width: 4rem) {
-    .appointment-service,
+    .timed:not(.week) .appointment-service,
     .appointment-time {
         display: none;
     }
 }
 
 @container (max-width: 1.6rem) {
-    .appointment-staff {
+    .timed:not(.week) .appointment-staff {
         display: none;
     }
 }
@@ -356,10 +448,6 @@ select:focus-visible {
         order: -1;
         flex-basis: 100%;
         margin-inline: 0;
-    }
-
-    .week .day-note {
-        display: none;
     }
 
     .month-cell {

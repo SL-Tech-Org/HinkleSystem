@@ -48,7 +48,7 @@ public class AppointmentCancellationService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Past appointments cannot be cancelled.");
         }
         AppointmentStatus previousStatus = booking.getStatus();
-        booking.cancel();
+        booking.changeStatus(AppointmentStatus.CANCELLED);
         appointments.flush(); // Assign the new optimistic version before recording its history.
         AppointmentStatusHistory change = history.saveAndFlush(new AppointmentStatusHistory(
                 booking.getId(), previousStatus, AppointmentStatus.CANCELLED, booking.getVersion(),

@@ -160,7 +160,7 @@ describe('Work Schedule', () => {
         });
 
         expect(Array.from(dialog.querySelectorAll('button'), button => button.textContent?.trim()))
-            .toEqual(['Details', 'Version history', 'Close', 'Cancel appointment']);
+            .toEqual(['Details', 'Version history', 'Save status', 'Close', 'Cancel appointment']);
         dialog.dispatchEvent(new MouseEvent('click', { clientX: 40, clientY: 40 }));
         expect(dialog.open).toBe(true);
         dialog.dispatchEvent(new MouseEvent('click', { clientX: 1, clientY: 1 }));
@@ -282,6 +282,45 @@ describe('Work Schedule', () => {
         });
         fixture.detectChanges();
         expect(dialog.textContent).toContain('Cancel appointment');
+    });
+
+    it('lets staff update an appointment status and refreshes the schedule', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: { firstName: 'Alex', lastName: 'Demo' }, vehicle: null
+        });
+        fixture.detectChanges();
+
+        const statusSelect = dialog.querySelector<HTMLSelectElement>('#appointment-status')!;
+        expect(statusSelect.value).toBe('CONFIRMED');
+        expect(dialog.querySelector<HTMLButtonElement>('.save-status')?.disabled).toBe(true);
+
+        statusSelect.value = 'PENDING';
+        statusSelect.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+        dialog.querySelector<HTMLButtonElement>('.save-status')!.click();
+
+        const update = http.expectOne('/api/appointments/1/status');
+        expect(update.request.method).toBe('PATCH');
+        expect(update.request.body).toEqual({ status: 'PENDING' });
+        update.flush({
+            previousStatus: 'CONFIRMED', newStatus: 'PENDING', version: 1,
+            reason: 'Status updated by staff', changedBy: 'employee-uid',
+            changedAt: '2026-12-14T15:00:00Z'
+        });
+
+        const updatedAppointment = { ...appointments[0], status: 'PENDING' as const };
+        http.expectOne(request => request.url === path && request.params.get('view') === 'WEEK')
+            .flush({
+                today: date, selected: date, from: '2026-12-14', to: '2026-12-21',
+                appointments: [updatedAppointment], shifts: []
+            });
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('[data-status="PENDING"]')?.textContent).toContain('Pending');
+        expect(page.querySelector('button.appointment')?.getAttribute('data-status')).toBe('PENDING');
     });
 
     it('shows a cancelled appointment and its recorded reason', () => {
