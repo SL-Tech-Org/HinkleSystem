@@ -21,9 +21,7 @@
     margin: 0 auto;
 }
 
-.page-header {
-    margin-bottom: 34px;
-}
+.page-header { margin-bottom: 34px; }
 
 .eyebrow {
     margin: 0 0 8px;
@@ -59,9 +57,7 @@ h3 {
     line-height: 1.55;
 }
 
-.appointment-section {
-    margin-top: 34px;
-}
+.appointment-section { margin-top: 34px; }
 
 .appointment-list {
     display: grid;
@@ -111,9 +107,7 @@ h3 {
     margin-top: 18px;
 }
 
-.details div {
-    min-width: 0;
-}
+.details div { min-width: 0; }
 
 dt {
     margin-bottom: 5px;
@@ -145,20 +139,27 @@ dd {
     border-radius: 6px;
     background: #fef2f2;
     color: #991b1b;
-    padding: 18px 20px;
 }
 
+.error-panel { padding: 18px 20px; }
 
-.secondary {
+.secondary,
+.cancel-appointment-button {
     min-height: 42px;
     padding: 10px 18px;
     border: 1px solid var(--navy);
     border-radius: 4px;
     background: #fff;
-    color: var(--navy);
     cursor: pointer;
     font: inherit;
     font-weight: 600;
+}
+
+.secondary { color: var(--navy); }
+
+.cancel-appointment-button {
+    border-color: var(--danger);
+    color: var(--danger);
 }
 
 .profile-link {
@@ -167,9 +168,9 @@ dd {
     text-decoration: none;
 }
 
-.secondary:hover {
-    background: #f1f5fe;
-}
+.secondary:hover { background: #f1f5fe; }
+
+.cancel-appointment-button:hover { background: #fef2f2; }
 
 button:focus-visible {
     outline: 3px solid #729ddd;
@@ -181,7 +182,6 @@ button:disabled {
     opacity: 0.55;
 }
 
-
 .appointment-actions {
     display: flex;
     align-items: center;
@@ -192,29 +192,12 @@ button:disabled {
     border-top: 1px solid #edf0f3;
 }
 
-.cancel-appointment-button {
-    min-height: 42px;
-    padding: 10px 18px;
-    border: 1px solid var(--danger);
-    border-radius: 4px;
-    background: #fff;
-    color: var(--danger);
-    cursor: pointer;
-    font: inherit;
-    font-weight: 600;
-}
-
-.cancel-appointment-button:hover {
-    background: #fef2f2;
-}
-
 .restriction-message {
     margin: 0;
     color: var(--muted);
     font-size: 13px;
     line-height: 1.5;
 }
-
 
 .success-panel {
     display: flex;
@@ -246,7 +229,6 @@ button:disabled {
     color: var(--muted);
 }
 
-
 .cancellation-overlay,
 .reschedule-overlay {
     position: fixed;
@@ -272,9 +254,7 @@ button:disabled {
     box-shadow: 0 16px 48px rgb(0 21 45 / 20%);
 }
 
-.cancellation-modal {
-    max-width: 560px;
-}
+.cancellation-modal { max-width: 560px; }
 
 .cancellation-header,
 .reschedule-header {
@@ -287,9 +267,7 @@ button:disabled {
 }
 
 .cancellation-header h2,
-.reschedule-header h2 {
-    margin: 0 0 8px;
-}
+.reschedule-header h2 { margin: 0 0 8px; }
 
 .cancellation-header p,
 .reschedule-header p {
@@ -314,7 +292,6 @@ button:disabled {
     padding: 18px 24px;
     border-top: 1px solid var(--border);
 }
-
 
 .cancellation-reasons {
     display: grid;
@@ -368,9 +345,7 @@ button:disabled {
     font: inherit;
 }
 
-.other-reason-field textarea {
-    resize: vertical;
-}
+.other-reason-field textarea { resize: vertical; }
 
 .late-cancellation-message {
     margin-top: 24px;
@@ -387,9 +362,7 @@ button:disabled {
     font-size: 17px;
 }
 
-.late-cancellation-message p {
-    margin: 10px 0;
-}
+.late-cancellation-message p { margin: 10px 0; }
 
 .owner-phone {
     display: inline-block;
@@ -399,10 +372,11 @@ button:disabled {
     text-decoration: underline;
 }
 
-.confirm-cancellation {
+.confirm-cancellation,
+.confirm-reschedule {
     min-height: 44px;
     padding: 10px 20px;
-    border: 1px solid var(--danger);
+    border: 1px solid;
     border-radius: 4px;
     background: var(--danger);
     color: #fff;
@@ -411,10 +385,14 @@ button:disabled {
     font-weight: 600;
 }
 
-.confirm-cancellation:hover:not(:disabled) {
-    background: #991b1b;
+.confirm-reschedule {
+    border-color: var(--navy);
+    background: var(--navy);
 }
 
+.confirm-cancellation:hover:not(:disabled) { background: #991b1b; }
+
+.confirm-reschedule:hover:not(:disabled) { background: #00366e; }
 
 .current-appointment {
     padding: 18px;
@@ -452,9 +430,7 @@ button:disabled {
     margin-bottom: 14px;
 }
 
-.replacement-times-heading h3 {
-    margin: 0;
-}
+.replacement-times-heading h3 { margin: 0; }
 
 .availability-message {
     padding: 16px;
@@ -464,7 +440,6 @@ button:disabled {
     font-size: 14px;
     line-height: 1.5;
 }
-
 
 .time-wheel-container {
     padding: 16px;
@@ -501,9 +476,7 @@ button:disabled {
     overscroll-behavior-y: contain;
 }
 
-.time-wheel-options::-webkit-scrollbar {
-    display: none;
-}
+.time-wheel-options::-webkit-scrollbar { display: none; }
 
 .time-wheel-option {
     position: relative;
@@ -563,8 +536,6 @@ button:disabled {
     background: linear-gradient(to top, var(--surface), transparent);
 }
 
-/* Replacement summary */
-
 .replacement-summary {
     margin-top: 24px;
     padding: 18px;
@@ -574,9 +545,7 @@ button:disabled {
     color: var(--navy);
 }
 
-.replacement-summary p {
-    margin: 6px 0;
-}
+.replacement-summary p { margin: 6px 0; }
 
 .confirmation-note {
     padding-top: 10px;
@@ -592,31 +561,9 @@ button:disabled {
     line-height: 1.5;
 }
 
-.confirm-reschedule {
-    min-height: 44px;
-    padding: 10px 20px;
-    border: 1px solid var(--navy);
-    border-radius: 4px;
-    background: var(--navy);
-    color: #fff;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 600;
-}
-
-.confirm-reschedule:hover:not(:disabled) {
-    background: #00366e;
-}
-
-
 @media (max-width: 640px) {
-    .appointments-page {
-        padding: 30px 16px 48px;
-    }
-
-    .appointment-card {
-        padding: 18px;
-    }
+    .appointments-page { padding: 30px 16px 48px; }
+    .appointment-card { padding: 18px; }
 
     .details,
     .reschedule-details {
@@ -624,9 +571,7 @@ button:disabled {
         gap: 14px;
     }
 
-    .card-heading {
-        flex-direction: column;
-    }
+    .card-heading { flex-direction: column; }
 
     .appointment-actions {
         align-items: stretch;
@@ -634,31 +579,21 @@ button:disabled {
     }
 
     .cancellation-overlay,
-    .reschedule-overlay {
-        padding: 12px;
-    }
+    .reschedule-overlay { padding: 12px; }
 
     .cancellation-modal,
-    .reschedule-modal {
-        max-height: 95dvh;
-    }
+    .reschedule-modal { max-height: 95dvh; }
 
     .cancellation-header,
     .cancellation-body,
     .cancellation-footer,
     .reschedule-header,
     .reschedule-body,
-    .reschedule-footer {
-        padding: 18px;
-    }
+    .reschedule-footer { padding: 18px; }
 
     .cancellation-footer,
-    .reschedule-footer {
-        flex-direction: column-reverse;
-    }
+    .reschedule-footer { flex-direction: column-reverse; }
 
     .cancellation-footer button,
-    .reschedule-footer button {
-        width: 100%;
-    }
+    .reschedule-footer button { width: 100%; }
 }
