@@ -422,11 +422,6 @@ button:disabled {
 }
 
 .replacement-times-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-bottom: 14px;
 }
 
@@ -466,7 +461,7 @@ button:disabled {
 }
 
 .time-wheel-options {
-    position: relative;
+    /* position: relative; */
     box-sizing: border-box;
     height: 100%;
     padding-block: calc(var(--wheel-item-height) * 2);
