@@ -254,7 +254,7 @@ public class ServiceServiceImpl implements ServiceService {
 
         List<Service> services = lockServices(serviceIds);
 
-        if (currentDiscount == null || currentDiscount.isActive()) {
+        if (currentDiscount != null && currentDiscount.isActive()) {
             validateNoActiveDiscount(services, currentDiscount);
         }
 
