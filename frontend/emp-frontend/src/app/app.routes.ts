@@ -5,7 +5,7 @@ import { Dashboard } from './pages/dashboard/dashboard';
 import { Services } from './pages/services/services';
 import { Employees } from './pages/employees/employees';
 import { WorkSchedule } from './pages/schedule/work-schedule';
-
+import { Discounts } from './pages/discounts/discounts';
 
 export const routes: Routes = [
     {
@@ -90,7 +90,12 @@ export const routes: Routes = [
                 component: WorkSchedule,
                 data: { roles: [Role.OWNER] }
             },
-        
+            {
+                path: 'discounts',
+                component: Discounts,
+                data: { roles: [Role.OWNER] }
+            },
+
         ]
     }
 ];

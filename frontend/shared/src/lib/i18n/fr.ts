@@ -221,8 +221,6 @@ export const fr = {
     firstInvalid: 'First name must be between 1 and 15 characters.',
     lastInvalid: 'Last name must be between 1 and 15 characters.',
 
-
-
     cancellationTitle: 'Annuler ce rendez-vous ?',
     cancellationDescription: 'Voulez-vous vraiment annuler ce rendez-vous ?',
     cancellationReasonPrompt: 'Veuillez indiquer pourquoi vous annulez.',
@@ -240,6 +238,7 @@ export const fr = {
     cancellationSuccess: 'Votre rendez-vous a été annulé.',
     cancellationError: 'Impossible d’annuler le rendez-vous. Veuillez réessayer.',
     cancelling: 'Annulation en cours…',
-   
     reschedule: 'Reporter',
+    discounts: 'Rabais',
+    percentageOff: '% de réduction',
 };

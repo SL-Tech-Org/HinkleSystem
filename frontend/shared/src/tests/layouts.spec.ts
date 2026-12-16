@@ -203,7 +203,8 @@ describe('public and portal layouts', () => {
   { label: 'Dashboard', path: '/owner-portal' },
   { label: 'Work Schedule', path: '/owner-portal/schedule' },
   { label: 'Services', path: '/owner-portal/services' },
-  { label: 'Employees', path: '/owner-portal/employees' }
+  { label: 'Employees', path: '/owner-portal/employees' },
+  { label: 'Discounts', path: '/owner-portal/discounts' }
                     ]
                     : [{ label: 'Dashboard', path },  { label: 'Work Schedule', path: '/employee-portal/schedule' } ]
             );
@@ -217,7 +218,7 @@ describe('public and portal layouts', () => {
                 (link) => link.textContent?.trim()
             );
             expect(links).toEqual(value === Role.OWNER
-                ? ['Dashboard', 'Work Schedule', 'Services','Employees']
+                ? ['Dashboard', 'Work Schedule', 'Services','Employees','Discounts']
                 : ['Dashboard', 'Work Schedule']);
 
         }

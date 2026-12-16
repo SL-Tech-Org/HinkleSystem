@@ -49,17 +49,6 @@ export class PortalLayout {
             return [];
         }
 
-        // Add business navigation only when its page is implemented.
-        // const items: NavigationItem[] = [{ label: this.text().dashboard, path: this.dashboardPath() }];
-        // if (role === Role.OWNER) {
-        //     items.push(
-        //         { label: this.text().services, path: '/owner-portal/services' },
-        //     );
-        //     items.push({
-        //         label: this.text().employees,
-        //         path: '/owner-portal/employees'
-        //     });
-        // }
         const dashboardPath = this.dashboardPath();
         const items: NavigationItem[] = [
             { label: this.text().dashboard, path: dashboardPath },
@@ -69,6 +58,7 @@ export class PortalLayout {
         if (role === Role.OWNER) {
             items.push({ label: this.text().services, path: '/owner-portal/services' });
             items.push({label: this.text().employees,path: '/owner-portal/employees'});
+            items.push({label: this.text().discounts,path: '/owner-portal/discounts'});
         }
 
         return items;

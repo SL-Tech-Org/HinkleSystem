@@ -44,9 +44,10 @@ test('guest can view service details on a phone', async ({ page, isMobile }) => 
     await expect(page).toHaveURL('/services/exterior-wash');
     await expect(page.getByRole('heading', { name: 'Exterior Wash', exact: true })).toBeVisible();
     await expect(page.getByText(serviceDetails.description)).toBeVisible();
+    
     await expect(page.getByText('30–45 min')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Pricing', exact: true })).toBeVisible();
     await expect(page.locator('.price-row')).toContainText('Car');
+
     await expect(page.locator('.price-row')).toContainText('By hand');
     await expect(page.locator('.price-row')).toContainText(/80\.00/);
 

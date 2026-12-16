@@ -223,7 +223,6 @@ export const en: typeof fr = {
     firstInvalid: 'First name must be between 1 and 15 characters.',
     lastInvalid: 'Last name must be between 1 and 15 characters.',
 
-
     cancellationTitle: 'Cancel this appointment?',
     cancellationDescription: 'Are you sure you want to cancel this appointment?',
     cancellationReasonPrompt: 'Please tell us why you are cancelling.',
@@ -242,4 +241,6 @@ export const en: typeof fr = {
     cancellationError: 'Could not cancel the appointment. Please try again.',
     cancelling: 'Cancelling…',
     reschedule: 'Reschedule',
+    discounts: 'Discounts',
+    percentageOff: '% OFF',
 };

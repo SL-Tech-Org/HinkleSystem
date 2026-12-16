@@ -2,9 +2,8 @@ package org.sltech.hinkle.services.BusinessLayer;
 
 import lombok.RequiredArgsConstructor;
 
-import org.sltech.hinkle.services.DataAccessLayer.Service;
-import org.sltech.hinkle.services.DataAccessLayer.ServicePrice;
-import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
+import org.sltech.hinkle.services.DataAccessLayer.*;
+import org.sltech.hinkle.services.DataMapper.DiscountMapper;
 import org.sltech.hinkle.services.DataMapper.ServiceRequestMapper;
 import org.sltech.hinkle.services.DataMapper.ServiceResponseMapper;
 import org.sltech.hinkle.services.PresentationLayer.*;
@@ -12,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,7 +20,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ServiceServiceImpl implements ServiceService {
+
     private final ServiceRepository repository;
+    private final DiscountRepository discountRepository;
+    private final DiscountMapper discountMapper;
     private final ServiceResponseMapper mapper;
     private final ServiceRequestMapper requestMapper;
     private final ServiceTranslation translation;
@@ -139,4 +143,185 @@ public class ServiceServiceImpl implements ServiceService {
                                 new ResponseStatusException(
                                         HttpStatus.NOT_FOUND, "Service image not found"));
     }
+
+
+//    @Override
+//    public List<DiscountResponseModel> getAllDiscounts() {
+//        return discountRepository.findAll().stream()
+//                .map(discountMapper::toDiscountResponse)
+//                .toList();
+//    }
+@Override
+@Transactional
+public List<DiscountResponseModel> getAllDiscounts() {
+    List<Discount> discounts = discountRepository.findAll();
+
+    LocalDate today = LocalDate.now(ZoneId.of("America/Toronto"));
+
+    discounts.stream()
+            .filter(Discount::isActive)
+            .filter(discount -> discount.getEndDate() != null)
+            .filter(discount -> discount.getEndDate().isBefore(today))
+            .forEach(discount -> discount.setActive(false));
+
+    return discounts.stream()
+            .map(discountMapper::toDiscountResponse)
+            .toList();
+}
+
+    @Override
+    public DiscountResponseModel getDiscountById(UUID discountId) {
+        Discount discount = discountRepository.findById(discountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Discount not found."));
+
+        return discountMapper.toDiscountResponse(discount);
+    }
+
+    @Override
+    @Transactional
+    public DiscountResponseModel createDiscount(DiscountRequestModel requestModel) {
+        List<Service> services =
+                getServicesForDiscount(requestModel.getServiceIds(), null);
+
+        Discount discount = new Discount();
+        discount.setDiscountId(UUID.randomUUID());
+        discount.setPercentageOff(requestModel.getPercentageOff());
+        discount.setDescription(requestModel.getDescription().strip());
+        discount.setStartDate(requestModel.getStartDate());
+        discount.setEndDate(requestModel.getEndDate());
+        discount.setActive(false);
+        discount.setServices(services);
+
+        services.forEach(service -> service.getDiscounts().add(discount));
+
+        Discount savedDiscount = discountRepository.saveAndFlush(discount);
+
+        return discountMapper.toDiscountResponse(savedDiscount);
+    }
+
+    @Override
+    @Transactional
+    public DiscountResponseModel updateDiscount(
+            UUID discountId, DiscountRequestModel requestModel) {
+
+        Discount discount = discountRepository.findById(discountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Discount not found."));
+
+        List<Service> services =
+                getServicesForDiscount(requestModel.getServiceIds(), discount);
+
+        discount.getServices().forEach(
+                service -> service.getDiscounts().remove(discount));
+
+        discount.getServices().clear();
+        discount.getServices().addAll(services);
+
+        services.forEach(service -> service.getDiscounts().add(discount));
+
+        discount.setPercentageOff(requestModel.getPercentageOff());
+        discount.setDescription(requestModel.getDescription().strip());
+        discount.setStartDate(requestModel.getStartDate());
+        discount.setEndDate(requestModel.getEndDate());
+
+        discountRepository.flush();
+
+        return discountMapper.toDiscountResponse(discount);
+    }
+
+    @Override
+    @Transactional
+    public void deleteDiscount(UUID discountId) {
+        Discount discount = discountRepository.findById(discountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Discount not found."));
+
+        discount.getServices().forEach(
+                service -> service.getDiscounts().remove(discount));
+
+        discount.getServices().clear();
+
+        discountRepository.delete(discount);
+    }
+
+    @Override
+    @Transactional
+    public void setDiscountActive(UUID discountId, boolean active) {
+        Discount discount = discountRepository.findById(discountId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Discount not found."));
+
+        if (active && !discount.getServices().isEmpty()) {
+            List<UUID> serviceIds = discount.getServices().stream()
+                    .map(Service::getId)
+                    .toList();
+
+            List<Service> services = lockServices(serviceIds);
+            validateNoActiveDiscount(services, discount);
+        }
+
+        if (active && discount.getEndDate().isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Expired discounts cannot be activated. Update the end date first."
+            );
+        }
+
+
+        discount.setActive(active);
+    }
+
+    private List<Service> getServicesForDiscount(
+            List<UUID> serviceIds, Discount currentDiscount) {
+
+        if (serviceIds == null || serviceIds.isEmpty()) {
+            return List.of();
+        }
+
+        List<Service> services = lockServices(serviceIds);
+
+        if (currentDiscount != null && currentDiscount.isActive()) {
+            validateNoActiveDiscount(services, currentDiscount);
+        }
+
+        return services;
+    }
+
+    private List<Service> lockServices(List<UUID> serviceIds) {
+        List<UUID> uniqueIds = serviceIds.stream()
+                .distinct()
+                .sorted()
+                .toList();
+
+        return uniqueIds.stream()
+                .map(id -> repository.findForUpdate(id)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "One or more services were not found.")))
+                .toList();
+    }
+
+    private void validateNoActiveDiscount(
+            List<Service> services, Discount currentDiscount) {
+
+        boolean conflict = services.stream()
+                .flatMap(service -> service.getDiscounts().stream())
+                .anyMatch(discount ->
+                        discount.isActive()
+                                && (currentDiscount == null
+                                || !discount.getDiscountId().equals(
+                                currentDiscount.getDiscountId())));
+
+        if (conflict) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A service can only have one active discount.");
+        }
+    }
+
+
+
+
+
 }
