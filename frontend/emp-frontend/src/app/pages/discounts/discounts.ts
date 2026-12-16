@@ -301,6 +301,7 @@ toggleDiscountStatus(discount: DiscountResponse): void {
             );
 
             this.togglingDiscountId.set(null);
+            this.successMessage.set('Discount status updated.');
         },
         error: () => {
             this.errorMessage.set('Could not update the discount status.');
