@@ -39,7 +39,6 @@ export const fr = {
         systemActor: "Système",
         confirmCancellationTitle: "Annuler ce rendez-vous?",
         confirmationNotice: "Les horaires du client et du personnel afficheront Annulé. Le rendez-vous restera dans l’historique.",
-        cancelAppointment: "Annuler le rendez-vous",
         cancellationReason: "Motif de l’annulation",
         confirmCancellation: "Confirmer l’annulation",
         keepAppointment: "Garder le rendez-vous",
@@ -216,4 +215,25 @@ export const fr = {
     firstInvalid: 'First name must be between 1 and 15 characters.',
     lastInvalid: 'Last name must be between 1 and 15 characters.',
 
+
+
+    cancellationTitle: 'Annuler ce rendez-vous ?',
+    cancellationDescription: 'Voulez-vous vraiment annuler ce rendez-vous ?',
+    cancellationReasonPrompt: 'Veuillez indiquer pourquoi vous annulez.',
+    reasonCannotAttend: 'Je ne peux plus me présenter.',
+    reasonPlansChanged: 'Je dois modifier mes plans.',
+    reasonBookedByMistake: 'J’ai réservé par erreur.',
+    reasonOtherProvider: 'J’ai trouvé un autre prestataire.',
+    reasonOther: 'Autre',
+    specifyReason: 'Veuillez préciser votre raison.',
+    keepAppointment: 'Garder le rendez-vous',
+    confirmCancellation: 'Confirmer l’annulation',
+    cancellationByPhone: 'Annulation par téléphone requise',
+    cancellationPhoneDescription: 'L’annulation en ligne n’est pas disponible moins de 24 heures avant votre rendez-vous.',
+    cancellationCallOwner: 'Veuillez appeler le propriétaire pour annuler votre rendez-vous :',
+    cancellationSuccess: 'Votre rendez-vous a été annulé.',
+    cancellationError: 'Impossible d’annuler le rendez-vous. Veuillez réessayer.',
+    cancelling: 'Annulation en cours…',
+    cancelAppointment: 'Annuler le rendez-vous',
+    reschedule: 'Reporter',
 };

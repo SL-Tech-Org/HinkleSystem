@@ -150,63 +150,6 @@
 
             </form>
 
-            <!-- <form #registrationForm="ngForm" (ngSubmit)="registration()">
-
-                <div class="form-group">
-                    <label for="firstName">First name</label>
-                    <input id="firstName" name="firstName" type="text" [(ngModel)]="firstName" required />
-                </div>
-
-                <div class="form-group">
-                    <label for="lastName">Last name</label>
-                    <input id="lastName" name="lastName" type="text" [(ngModel)]="lastName" required />
-                </div>
-
-                <div class="form-group">
-                    <label for="email">Email address</label>
-                    <input id="email" name="email" type="email" [(ngModel)]="email" required email />
-                </div>
-
-                <div class="form-group">
-                    <label for="phoneNumber">Phone number</label>
-                    <input id="phoneNumber" name="phoneNumber" type="tel" [(ngModel)]="phoneNumber" required />
-                </div>
-
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input id="password" name="password" type="password" [(ngModel)]="password" required
-                        pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$" />
-
-                    <small>
-                        Password must contain at least 8 characters,
-                        1 uppercase letter, 1 lowercase letter, and 1 number
-                    </small>
-                    <button type="button" class="password-toggle" (click)="togglePassword()"
-                        aria-controls="password confirmPassword"
-                        [attr.aria-label]="showPassword() ? 'Hide passwords' : 'Show passwords'">
-                        {{ showPassword() ? 'Hide' : 'Show' }}
-                    </button>
-                </div>
-
-                <div class="form-group">
-                    <label for="confirmPassword">Confirm password</label>
-                    <input id="confirmPassword" name="confirmPassword" type="password" [(ngModel)]="confirmPassword"
-                        required />
-                </div>
-
-
-                @if (errorMessage()) {
-                <div class="error-message" role="alert">
-                    {{ errorMessage() }}
-                </div>
-                }
-
-                <button type="submit" class="submit-button" [disabled]="registrationForm.invalid || isLoading()">
-                    Create account
-                </button>
-
-            </form> -->
-
             <div class="login-section">
                 <p>{{ text().existingAccount }}</p>
                 <a routerLink="/login">{{ text().logIn }}</a>

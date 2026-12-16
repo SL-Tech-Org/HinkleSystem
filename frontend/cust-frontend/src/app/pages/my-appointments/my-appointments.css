@@ -165,6 +165,217 @@ button:focus-visible {
     outline-offset: 3px;
 }
 
+/* marwa css */
+
+.cancel-appointment-button {
+    min-height: 42px;
+    padding: 10px 18px;
+    border: 1px solid #b42323;
+    border-radius: 4px;
+    background: #fff;
+    color: #b42323;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+
+.cancel-appointment-button:hover {
+    background: #fef2f2;
+}
+
+.cancel-appointment-button:focus-visible {
+    outline: 3px solid #729ddd;
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .appointment-actions button {
+        width: 100%;
+    }
+}
+
+/* Cancellation modal */
+
+.cancellation-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgb(0 21 45 / 55%);
+}
+
+.cancellation-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90dvh;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgb(0 21 45 / 20%);
+}
+
+.cancellation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cancellation-header h2 {
+    margin: 0 0 8px;
+}
+
+.cancellation-header p {
+    margin: 0;
+    color: #555e68;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cancellation-body {
+    padding: 24px;
+    overflow-y: auto;
+}
+
+.cancellation-reasons {
+    display: grid;
+    gap: 14px;
+    margin: 24px 0 0;
+    padding: 0;
+    border: none;
+}
+
+.cancellation-reasons legend {
+    margin-bottom: 14px;
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.cancellation-reason {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #17212b;
+    cursor: pointer;
+}
+
+.cancellation-reason input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--navy);
+}
+
+.other-reason-field {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.other-reason-field label {
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.other-reason-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+    resize: vertical;
+}
+
+.late-cancellation-message {
+    margin-top: 24px;
+    padding: 18px;
+    border: 1px solid #f2d29b;
+    border-radius: 8px;
+    background: #fff8eb;
+    color: #704b12;
+    line-height: 1.5;
+}
+
+.late-cancellation-message h3 {
+    color: #704b12;
+    font-size: 17px;
+}
+
+.late-cancellation-message p {
+    margin: 10px 0;
+}
+
+.owner-phone {
+    display: inline-block;
+    color: var(--navy);
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.cancellation-footer {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 24px;
+    border-top: 1px solid var(--border);
+}
+
+.confirm-cancellation {
+    min-height: 44px;
+    padding: 10px 20px;
+    border: 1px solid #b42323;
+    border-radius: 4px;
+    background: #b42323;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+}
+
+.confirm-cancellation:hover:not(:disabled) {
+    background: #991b1b;
+}
+
+.confirm-cancellation:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+@media (max-width: 640px) {
+    .cancellation-overlay {
+        padding: 12px;
+    }
+
+    .cancellation-modal {
+        max-height: 95dvh;
+    }
+
+    .cancellation-header,
+    .cancellation-body,
+    .cancellation-footer {
+        padding: 18px;
+    }
+
+    .cancellation-footer {
+        flex-direction: column-reverse;
+    }
+
+    .cancellation-footer button {
+        width: 100%;
+    }
+}
+/* ends here */
+
 @media (max-width: 640px) {
     .appointments-page {
         padding: 30px 16px 48px;

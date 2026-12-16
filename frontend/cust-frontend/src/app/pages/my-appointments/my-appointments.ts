@@ -15,6 +15,7 @@ import { CustomerAppointmentService } from './appointment.service';
 })
 export class MyAppointments {
     readonly i18n = inject(LanguageService);
+    readonly text = this.i18n.text;
     private readonly api = inject(CustomerAppointmentService);
     private readonly destroyRef = inject(DestroyRef);
 
@@ -23,6 +24,22 @@ export class MyAppointments {
     readonly error = signal('');
     readonly profileMissing = signal(false);
     private readonly today = this.localDateKey(new Date());
+
+
+    readonly selectedCancellationAppointment = signal<CustomerAppointment | null>(null);
+    readonly cancellationReason = signal('');
+    readonly otherCancellationReason = signal('');
+    readonly cancellationTooLate = signal(false);
+
+    readonly cancellationReasons = [
+        'I can no longer make it.',
+        'I need to change my plans.',
+        'I booked by mistake.',
+        'Other',
+    ];
+    readonly cancellationSubmitting = signal(false);
+    readonly cancellationError = signal('');
+    readonly cancellationSuccess = signal('');
 
     readonly todaysAppointments = computed(() =>
         this.appointments().filter(item => this.dateKey(item.startsAt) === this.today)
@@ -124,4 +141,84 @@ export class MyAppointments {
         }
         return 'Your appointments could not be loaded. Please try again.';
     }
+
+    isFutureAppointment(appointment: CustomerAppointment): boolean {
+        return this.parseLocalDateTime(appointment.startsAt).getTime() > Date.now()
+            && appointment.status !== 'CANCELLED';
+    }
+
+    openCancellationModal(appointment: CustomerAppointment): void {
+        if (!this.isFutureAppointment(appointment)) {
+            return;
+        }
+
+        const appointmentTime = this.parseLocalDateTime(appointment.startsAt).getTime();
+        const hoursRemaining = (appointmentTime - Date.now()) / (1000 * 60 * 60);
+
+        this.cancellationTooLate.set(hoursRemaining < 24);
+        this.cancellationReason.set('');
+        this.otherCancellationReason.set('');
+        this.selectedCancellationAppointment.set(appointment);
+    }
+
+    closeCancellationModal(): void {
+        this.selectedCancellationAppointment.set(null);
+        this.cancellationReason.set('');
+        this.otherCancellationReason.set('');
+    }
+
+    selectCancellationReason(reason: string): void {
+        this.cancellationReason.set(reason);
+        if (reason !== 'Other') {
+            this.otherCancellationReason.set('');
+        }
+    }
+
+    getCancellationReason(): string {
+        if (this.cancellationReason() === 'Other') {
+            return this.otherCancellationReason().trim();
+        }
+
+        return this.cancellationReason();
+    }
+
+    confirmCancellation(): void {
+    const appointment = this.selectedCancellationAppointment();
+    const reason = this.getCancellationReason();
+
+    if (!appointment || !reason || this.cancellationTooLate()) {
+        return;
+    }
+
+    this.cancellationSubmitting.set(true);
+    this.cancellationError.set('');
+    this.cancellationSuccess.set('');
+
+    this.api.cancelAppointment(appointment.id, reason)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+            next: () => {
+                this.cancellationSubmitting.set(false);
+                this.cancellationSuccess.set('Your appointment has been cancelled.');
+
+                this.closeCancellationModal();
+                this.loadAppointments();
+            },
+            error: (failure: unknown) => {
+                this.cancellationSubmitting.set(false);
+
+                if (failure instanceof HttpErrorResponse) {
+                    if (failure.status === 403) {
+                        this.cancellationError.set('You are not authorized to cancel this appointment.');
+                    } else if (failure.status === 409) {
+                        this.cancellationError.set('This appointment can no longer be cancelled online.');
+                    } else {
+                        this.cancellationError.set('Could not cancel the appointment. Please try again.');
+                    }
+                } else {
+                    this.cancellationError.set('Could not cancel the appointment. Please try again.');
+                }
+            },
+        });
+}
 }
