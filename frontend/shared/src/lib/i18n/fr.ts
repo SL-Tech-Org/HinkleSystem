@@ -219,5 +219,6 @@ export const fr = {
     employeeCreateError: 'Impossible de créer le compte employé. Vérifiez les renseignements et réessayez.',
     firstInvalid: 'First name must be between 1 and 15 characters.',
     lastInvalid: 'Last name must be between 1 and 15 characters.',
-
+    discounts: 'Rabais',
+    percentageOff: '% de réduction',
 };

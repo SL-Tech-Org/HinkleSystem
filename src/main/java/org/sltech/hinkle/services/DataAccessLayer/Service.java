@@ -80,4 +80,8 @@ public class Service {
     public void removeServicePrice(ServicePrice price) {
         if (servicePrices.remove(price)) price.setService(null);
     }
+
+    @ManyToMany(mappedBy = "services")
+    private List<Discount> discounts = new ArrayList<>();
+
 }

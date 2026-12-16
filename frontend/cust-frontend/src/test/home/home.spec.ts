@@ -29,9 +29,10 @@ describe('Home', () => {
         }
     ];
 
-    const offeredServiceMock = {
-        getAllActiveServices: vi.fn()
-    };
+const offeredServiceMock = {
+    getAllActiveServices: vi.fn(),
+    getAllDiscounts: vi.fn(() => of([]))
+};
 
     beforeEach(async () => {
         localStorage.setItem('hinkle.language', 'en');

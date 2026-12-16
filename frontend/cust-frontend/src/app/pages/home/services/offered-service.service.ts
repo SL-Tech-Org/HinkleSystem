@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ServiceSummary, ServiceDetails } from './service.model';
+import { ServiceSummary, ServiceDetails, Discount } from './service.model';
+
 
 @Injectable({
     providedIn: 'root'
@@ -20,4 +21,7 @@ export class OfferedServiceService {
             `${this.apiUrl}/${serviceId}`
         );
     }
+    getAllDiscounts(): Observable<Discount[]> {
+    return this.http.get<Discount[]>(`${this.apiUrl}/discounts`);
+}
 }

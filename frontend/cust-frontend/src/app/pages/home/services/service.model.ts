@@ -30,3 +30,11 @@ export interface ServiceDetails extends ServiceSummary {
     active?: boolean;
     prices?: ServicePrice[];
 }
+export interface Discount {
+    percentageOff: number;
+    description: string;
+    startDate: string;
+    endDate: string;
+    active: boolean;
+    serviceIds: string[];
+}

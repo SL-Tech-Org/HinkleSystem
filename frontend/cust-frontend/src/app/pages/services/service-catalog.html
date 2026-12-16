@@ -2,61 +2,60 @@
     <ng-content></ng-content>
 
     @if (loading()) {
-        <div class="status-message" role="status">
-            <div class="spinner"></div>
-            <p>{{ text().loadingServices }}</p>
-        </div>
+    <div class="status-message" role="status">
+        <div class="spinner"></div>
+        <p>{{ text().loadingServices }}</p>
+    </div>
     } @else if (error()) {
-        <div class="status-message" role="alert">
-            <p>{{ error() }}</p>
-            <button class="retry-button" type="button" (click)="loadServices()">
-                {{ text().retry }}
-            </button>
-        </div>
+    <div class="status-message" role="alert">
+        <p>{{ error() }}</p>
+        <button class="retry-button" type="button" (click)="loadServices()">
+            {{ text().retry }}
+        </button>
+    </div>
     } @else if (services().length === 0) {
-        <div class="status-message">
-            <p>{{ text().noServices }}</p>
-        </div>
+    <div class="status-message">
+        <p>{{ text().noServices }}</p>
+    </div>
     } @else {
-        <div class="services-grid">
-            @for (service of visibleServices(); track service.serviceId; let i = $index) {
-                <article class="service-card">
-                    <a
-                        class="service-card-link"
-                        [routerLink]="['/services', serviceSlug(service.name)]"
-                    >
-                        <img
-                            class="service-image"
-                            [src]="getServiceImage(service)"
-                            [alt]="i18n.serviceText(service, 'name')"
-                            loading="lazy"
-                        />
+    <div class="services-grid">
+        @for (service of visibleServices(); track service.serviceId; let i = $index) {
+        <article class="service-card">
+            <a class="service-card-link" [routerLink]="['/services', serviceSlug(service.name)]">
+                <img class="service-image" [src]="getServiceImage(service)" [alt]="i18n.serviceText(service, 'name')"
+                    loading="lazy" />
 
-                        <div class="service-card-content">
-                            <span class="service-number">
-                                {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }}
-                            </span>
+                <div class="service-card-content">
+                    <span class="service-number">
+                        {{ i + 1 < 10 ? '0' + (i + 1) : i + 1 }} </span>
+                            <div class="service-title-row">
+                                <h3>{{ i18n.serviceText(service, 'name') }}</h3>
 
-                            <h3>{{ i18n.serviceText(service, 'name') }}</h3>
+                                @if (getServiceDiscount(service.serviceId); as discount) {
+                                <span class="discount-badge">
+                                    {{ discount.percentageOff }}{{ i18n.text().percentageOff }}
+                                </span>
+                                }
+                            </div>
                             <p>{{ i18n.serviceText(service, 'summary') }}</p>
 
-			    @if (durationLabel(service); as duration) {
-                                <span class="service-duration">{{ duration }}</span>
+                            @if (durationLabel(service); as duration) {
+                            <span class="service-duration">{{ duration }}</span>
                             }
-                        </div>
-                    </a>
-                </article>
-            }
-        </div>
-
-        @if (limit() !== undefined) {
-            <div class="catalog-actions">
-                <a class="all-services-link" routerLink="/services">
-                    <span class="all-services-label">{{ text().viewAll }}</span>
-                    <span aria-hidden="true">→</span>
-                </a>
-            </div>
+                </div>
+            </a>
+        </article>
         }
+    </div>
+
+    @if (limit() !== undefined) {
+    <div class="catalog-actions">
+        <a class="all-services-link" routerLink="/services">
+            <span class="all-services-label">{{ text().viewAll }}</span>
+            <span aria-hidden="true">→</span>
+        </a>
+    </div>
+    }
     }
 </section>
 
@@ -111,7 +110,7 @@
             }
         </div>
     </a> -->
-            <!-- <img class="service-image" [src]="getServiceImage(service)" [alt]="i18n.serviceText(service, 'name')" loading="lazy" />
+<!-- <img class="service-image" [src]="getServiceImage(service)" [alt]="i18n.serviceText(service, 'name')" loading="lazy" />
 
             <div class="service-card-content">
                 <span class="service-number">
