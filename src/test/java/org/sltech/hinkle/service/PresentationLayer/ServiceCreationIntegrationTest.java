@@ -249,6 +249,41 @@ class ServiceCreationIntegrationTest {
     }
 
     @Test
+    void ownerCanReplaceAndRemoveImage() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(
+                new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png", bytes);
+        String data = "data:image/png;base64," + Base64.getEncoder().encodeToString(bytes.toByteArray());
+        assertEquals(201, request("POST", "/api/services", "OWNER", payload()).statusCode());
+        var id = saved().orElseThrow().getId();
+        String path = "/api/services/" + id;
+        String update = """
+                {"summary":"Short summary","description":"Full description","minDuration":30,"maxDuration":60,
+                 "inclusions":["Rim cleaning"],"prices":[{"vehicleType":"CAR","methodType":"BY_HAND",
+                 "pricingType":"Per rim","amount":4.00,"currency":"CAD"}]}
+                """;
+
+        assertEquals(403, request("PUT", path, "CUSTOMER", update).statusCode());
+        String replacement = update.trim().replaceFirst("}$", ",\"imageDataUrl\":\"" + data + "\"}");
+        assertEquals(200, request("PUT", path, "OWNER", replacement).statusCode());
+        assertEquals(data, saved().orElseThrow().getImageDataUrl());
+        assertTrue(request("GET", "/api/services", null, null).body().contains(path + "/image?v="));
+        assertEquals(200, request("GET", path + "/image", null, null).statusCode());
+
+        assertEquals(200, request("PUT", path, "OWNER", update).statusCode());
+        assertEquals(data, saved().orElseThrow().getImageDataUrl());
+        assertEquals(400, request("PUT", path, "OWNER", replacement.replace("image/png", "image/svg+xml")).statusCode());
+        assertEquals(data, saved().orElseThrow().getImageDataUrl());
+
+        String removal = update.trim().replaceFirst("}$", ",\"removeImage\":true}");
+        assertEquals(200, request("PUT", path, "OWNER", removal).statusCode());
+        assertNull(saved().orElseThrow().getImageDataUrl());
+        assertEquals(404, request("GET", path + "/image", null, null).statusCode());
+        assertFalse(request("GET", "/api/services", null, null).body().contains(path + "/image"));
+    }
+
+    @Test
     void missingImageIs404() throws Exception {
         assertEquals(201, request("POST", "/api/services", "OWNER", payload()).statusCode());
         assertEquals(

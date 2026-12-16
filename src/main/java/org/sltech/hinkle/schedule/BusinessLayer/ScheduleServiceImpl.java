@@ -1,10 +1,10 @@
 package org.sltech.hinkle.schedule.BusinessLayer;
 
 import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
-import org.sltech.hinkle.appointment.AppointmentBooking;
-import org.sltech.hinkle.appointment.AppointmentBookingRepository;
+import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBooking;
+import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBookingRepository;
 import org.sltech.hinkle.appointment.AppointmentStatus;
-import org.sltech.hinkle.appointment.EmployeeServiceCapacityRepository;
+import org.sltech.hinkle.appointment.DataAccessLayer.EmployeeServiceCapacityRepository;
 import org.sltech.hinkle.schedule.DataAccessLayer.Schedule;
 import org.sltech.hinkle.schedule.DataAccessLayer.ScheduleRepository;
 import org.sltech.hinkle.schedule.DataMapper.ScheduleResponseMapper;

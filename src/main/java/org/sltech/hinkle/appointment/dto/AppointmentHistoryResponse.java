@@ -2,7 +2,7 @@ package org.sltech.hinkle.appointment.dto;
 
 import java.time.Instant;
 import org.sltech.hinkle.appointment.AppointmentStatus;
-import org.sltech.hinkle.appointment.AppointmentStatusHistory;
+import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentStatusHistory;
 
 public record AppointmentHistoryResponse(
         AppointmentStatus previousStatus, AppointmentStatus newStatus, long version,

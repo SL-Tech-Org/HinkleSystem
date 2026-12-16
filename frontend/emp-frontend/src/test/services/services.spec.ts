@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LanguageService } from 'shared';
 import { of, Subject, throwError } from 'rxjs';
 import { Services } from '../../app/pages/services/services';
 import { ServiceManagementService } from '../../app/pages/services/service-management.service';
@@ -61,7 +62,7 @@ describe('Owner service management', () => {
         });
         component.prices.at(0).patchValue({ amount: 4, pricingTypeOption: 'CUSTOM', pricingType: 'Per rim' });
     }
-    it('updates service details when the language changes in the owner dialog', () => {
+    it('uses the current portal language in service details', () => {
         const bilingual = {
             ...saved,
             name: 'Lavage des jantes',
@@ -74,7 +75,8 @@ describe('Owner service management', () => {
         const heading = fixture.nativeElement.querySelector('#service-details-heading');
         expect(heading.textContent.trim()).toBe('Rim cleaning');
 
-        fixture.nativeElement.querySelector('.details-dialog lib-language-switch [lang=fr]').click();
+        expect(fixture.nativeElement.querySelector('.details-dialog lib-language-switch')).toBeNull();
+        TestBed.inject(LanguageService).setLanguage('fr');
         fixture.detectChanges();
         expect(heading.textContent.trim()).toBe('Lavage des jantes');
     });
@@ -748,13 +750,54 @@ describe('Owner service management', () => {
 
         afterEach(() => vi.unstubAllGlobals());
 
+        it('keeps the saved image on a text edit and discards a canceled removal', () => {
+            const existing = { ...saved, imageUrl: '/api/services/new-id/image?v=old' };
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(existing.imageUrl);
+            click('[data-action="remove-service-image"]');
+            fixture.detectChanges();
+            expect(element('.image-preview')).toBeNull();
+
+            component.closeCreateDialog();
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(existing.imageUrl);
+            api.updateService.mockReturnValue(of(existing));
+            component.submit();
+            expect(api.updateService.mock.calls[0][1]).not.toHaveProperty('removeImage');
+            expect(api.updateService.mock.calls[0][1]).not.toHaveProperty('imageDataUrl');
+        });
+
+        it('replaces or removes an existing image only when saved', () => {
+            const existing = { ...saved, imageUrl: '/api/services/new-id/image?v=old' };
+            api.updateService.mockReturnValue(of(existing));
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            selectFile(png);
+            readers[0].succeed();
+            images[0].succeed();
+            fixture.detectChanges();
+            expect(element<HTMLImageElement>('.image-preview').getAttribute('src')).toBe(dataUrl);
+            component.submit();
+            expect(api.updateService).toHaveBeenCalledWith(existing.serviceId,
+                expect.objectContaining({ imageDataUrl: dataUrl }));
+
+            component.openEditDialog(existing);
+            fixture.detectChanges();
+            click('[data-action="remove-service-image"]');
+            component.submit();
+            expect(api.updateService).toHaveBeenLastCalledWith(existing.serviceId,
+                expect.objectContaining({ removeImage: true }));
+        });
+
         it('ignores a canceled selection, waits for validation and submits the preview data', () => {
             selectFile();
             expect(readers).toHaveLength(0);
             validForm();
             selectFile(png);
             expect(readers[0].readAsDataURL).toHaveBeenCalledExactlyOnceWith(png);
-            expect(element('.upload-area [role="status"]').textContent).toContain('Reading image');
+            expect(element('.image-field [role="status"]').textContent).toContain('Reading image');
             expect(element<HTMLButtonElement>('.form-actions button[type="submit"]').disabled).toBe(true);
             submitForm();
             expect(api.createService).not.toHaveBeenCalled();
@@ -774,7 +817,7 @@ describe('Owner service management', () => {
             const oversized = new File([new Uint8Array(1048577)], 'oversized.png', { type: 'image/png' });
             selectFile(oversized);
             expect(readers).toHaveLength(0);
-            expect(element('.upload-area [role="alert"]').textContent).toContain('Image size cannot exceed 1 MB');
+            expect(element('.image-field [role="alert"]').textContent).toContain('Image size cannot exceed 1 MB');
 
             validForm();
             element<HTMLDialogElement>('.create-dialog').open = true;
@@ -783,7 +826,7 @@ describe('Owner service management', () => {
             expect(document.activeElement).toBe(element('#choose-service-image'));
 
             click('[data-action="remove-service-image"]');
-            expect(element('.upload-area [role="alert"]')).toBeNull();
+            expect(element('.image-field [role="alert"]')).toBeNull();
             expect(element<HTMLInputElement>('#service-image').value).toBe('');
         });
 
@@ -792,7 +835,7 @@ describe('Owner service management', () => {
             readers[0].succeed();
             images[0].succeed(width, height);
             fixture.detectChanges();
-            expect(element('.upload-area [role="alert"]').textContent)
+            expect(element('.image-field [role="alert"]').textContent)
                 .toContain('Image dimensions cannot exceed 4096');
             expect(element('.image-preview')).toBeNull();
         });
@@ -807,9 +850,9 @@ describe('Owner service management', () => {
             }
             fixture.detectChanges();
 
-            expect(element('.upload-area [role="alert"]').textContent)
+            expect(element('.image-field [role="alert"]').textContent)
                 .toContain(decode ? 'Unable to decode this image' : 'Unable to read the selected image');
-            expect(element('.upload-area [role="status"]')).toBeNull();
+            expect(element('.image-field [role="status"]')).toBeNull();
             expect(element('.image-preview')).toBeNull();
         });
 
@@ -827,8 +870,8 @@ describe('Owner service management', () => {
                 if (stage === 'decode error') images[0].fail();
                 fixture.detectChanges();
 
-                expect(element('.upload-area [role="status"]').textContent).toContain('Reading image');
-                expect(element('.upload-area [role="alert"]')).toBeNull();
+                expect(element('.image-field [role="status"]').textContent).toContain('Reading image');
+                expect(element('.image-field [role="alert"]')).toBeNull();
                 expect(element('.image-preview')).toBeNull();
                 readers[1].succeed();
                 images.at(-1)!.succeed();

@@ -437,12 +437,17 @@ summary:focus-visible {
     justify-self: start;
 }
 
-.upload-area {
+.image-field {
     display: grid;
     gap: 10px;
+}
+
+.upload-area {
+    min-width: 0;
+    overflow: hidden;
     border: 1px dashed #a8bbd1;
     border-radius: 10px;
-    padding: 15px;
+    background: #f3f6fa;
 }
 
 .upload-placeholder {
@@ -461,15 +466,40 @@ summary:focus-visible {
 
 .image-preview {
     display: block;
-    max-width: 100%;
-    max-height: 230px;
+    width: 100%;
+    max-height: min(50dvh, 28rem);
     object-fit: contain;
-    margin: auto;
-    border-radius: 8px;
 }
 
-.upload-area button {
-    justify-self: start;
+.image-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, max-content);
+    justify-content: center;
+    gap: 8px;
+}
+
+.image-actions .secondary-button {
+    min-height: 44px;
+    padding: 8px 14px;
+}
+
+.image-actions .choose-image {
+    border-color: #b6c9df;
+    background: #edf3fa;
+}
+
+.image-actions .choose-image:hover:not(:disabled) {
+    background: #e1ebf7;
+}
+
+.image-actions .remove-image {
+    color: #a12323;
+    border-color: #e1b4b4;
+}
+
+.image-actions .remove-image:hover:not(:disabled) {
+    background: #fff0f0;
 }
 
 .form-actions {

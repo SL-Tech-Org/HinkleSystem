@@ -1,6 +1,7 @@
 plugins {
 	id 'java'
     id 'jacoco'
+	id 'org.sonarqube' version '7.6.0.18749'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -121,5 +122,16 @@ tasks.named('jacocoTestReport') {
         xml.required = true
         html.required = true
         csv.required = false
+    }
+}
+
+sonar {
+    properties {
+        // Include the Java backend and both Angular apps in the same analysis.
+        property 'sonar.sources', 'src/main/java,frontend/cust-frontend/src,frontend/emp-frontend/src,frontend/shared/src,frontend/src'
+        property 'sonar.tests', 'src/test/java'
+        property 'sonar.exclusions', 'frontend/**/*.spec.ts'
+        property 'sonar.coverage.jacoco.xmlReportPaths', 'build/reports/jacoco/test/jacocoTestReport.xml'
+        property 'sonar.javascript.lcov.reportPaths', 'frontend/sonar-coverage/*.info'
     }
 }

@@ -1,4 +1,4 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.DataAccessLayer;
 
 import java.util.List;
 import java.util.UUID;
