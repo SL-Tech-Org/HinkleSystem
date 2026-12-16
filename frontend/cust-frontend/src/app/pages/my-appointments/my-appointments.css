@@ -421,7 +421,11 @@ button:disabled {
     color: var(--text);
 }
 
-.replacement-times-heading h3 { margin: 0 0 14px; }
+.replacement-times-heading {
+    margin-bottom: 14px;
+}
+
+.replacement-times-heading h3 { margin: 0; }
 
 .availability-message {
     padding: 16px;
@@ -470,6 +474,7 @@ button:disabled {
 .time-wheel-options::-webkit-scrollbar { display: none; }
 
 .time-wheel-option {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
