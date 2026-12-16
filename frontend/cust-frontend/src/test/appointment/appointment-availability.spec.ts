@@ -3,16 +3,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppointmentAvailabilityPage } from './appointment-availability';
+import { AppointmentAvailabilityPage } from '../../app/pages/appointment-availability/appointment-availability';
 import {
     AppointmentAvailabilityService,
     AvailabilityResponse,
     AvailabilitySlot,
     CreateAppointmentRequest,
     ServiceOption,
-} from './appointment-availability.service';
-import { VehicleService } from '../my-vehicles/vehicle.service';
-import { SavedVehicle } from '../my-vehicles/vehicle.model';
+} from '../../app/pages/appointment-availability/appointment-availability.service';
+import { VehicleService } from '../../app/pages/my-vehicles/vehicle.service';
+import { SavedVehicle } from '../../app/pages/my-vehicles/vehicle.model';
 
 describe('AppointmentAvailabilityPage', () => {
     const services: ServiceOption[] = [

@@ -10,6 +10,20 @@
             </div>
         </header>
 
+        @if (successMessage()) {
+            <div class="success-panel" role="status">
+                {{ i18n.translate(successMessage()) }}
+
+                <button
+                        type="button"
+                        class="dismiss-message"
+                        [attr.aria-label]="i18n.translate('Dismiss message')"
+                        (click)="successMessage.set('')">
+                    &times;
+                </button>
+            </div>
+        }
+
         @if (loading()) {
             <p class="message" role="status">{{ i18n.translate('Loading your appointments…') }}</p>
         }
@@ -59,9 +73,6 @@
 <lib-public-footer />
 
 <ng-template #appointmentList let-items>
-    @if (items.length === 0) {
-        <p class="empty-message">{{ i18n.translate('No appointments in this section.') }}</p>
-    } @else {
         <ul class="appointment-list">
             @for (appointment of items; track appointment.id) {
                 <li class="appointment-card">
@@ -95,8 +106,232 @@
                             <dd>{{ i18n.translate('Booking number') }} {{ appointment.id }}</dd>
                         </div>
                     </dl>
+                    @if (isUpcomingAppointment(appointment)
+                    && appointment.status !== 'CANCELLED') {
+
+                        <div class="appointment-actions">
+                            <button
+                                    type="button"
+                                    class="secondary reschedule-button"
+                                    [disabled]="!canReschedule(appointment)"
+                                    (click)="openRescheduleModal(appointment)">
+                                {{ i18n.translate('Reschedule') }}
+                            </button>
+
+                            @if (!canReschedule(appointment)) {
+                                <p class="restriction-message">
+                                    {{ i18n.translate(reschedulingRestriction(appointment)) }}
+                                </p>
+                            }
+                        </div>
+                    }
                 </li>
+            } @empty {
+                <li class="empty-message">{{ i18n.translate('No appointments in this section.') }}</li>
             }
         </ul>
-    }
 </ng-template>
+
+@if (selectedAppointment(); as appointment) {
+    <div class="reschedule-overlay">
+
+        <section
+                class="reschedule-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="reschedule-title"
+                (keydown.escape)="closeRescheduleModal()">
+
+            <header class="reschedule-header">
+                <div>
+                    <h2 id="reschedule-title">
+                        {{ i18n.translate('Reschedule appointment') }}
+                    </h2>
+
+                    <p>
+                        {{ i18n.translate('Choose a new date and time for your appointment.') }}
+                    </p>
+                </div>
+
+                <button
+                        type="button"
+                        class="close-modal"
+                        [disabled]="rescheduling()"
+                        [attr.aria-label]="i18n.translate('Close')"
+                        (click)="closeRescheduleModal()">
+                    &times;
+                </button>
+            </header>
+
+            <div class="reschedule-body">
+
+                <!-- Current appointment information -->
+                <section class="current-appointment">
+                    <h3>
+                        {{ i18n.translate('Current appointment') }}
+                    </h3>
+
+                    <dl class="reschedule-details">
+                        <div>
+                            <dt>{{ i18n.translate('Service') }}</dt>
+                            <dd>{{ serviceName(appointment) }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>{{ i18n.translate('Vehicle') }}</dt>
+                            <dd>{{ appointment.vehicleLabel }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>{{ i18n.translate('Date') }}</dt>
+                            <dd>{{ dateLabel(appointment.startsAt) }}</dd>
+                        </div>
+
+                        <div>
+                            <dt>{{ i18n.translate('Time') }}</dt>
+                            <dd>
+                                {{ timeLabel(appointment.startsAt) }}
+                                –
+                                {{ timeLabel(appointment.endsAt) }}
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!-- Replacement date -->
+                <div class="reschedule-date-field">
+                    <label for="reschedule-date">
+                        {{ i18n.translate('New appointment date') }}
+                    </label>
+
+                    <input
+                        #dateInput
+                        id="reschedule-date"
+                        type="date"
+                        [value]="selectedDate()"
+                        [min]="minimumReschedulingDate()"
+                        [disabled]="rescheduling()"
+                        (change)="onRescheduleDateChange(dateInput.value)"
+                    />
+                </div>
+
+                <!-- Replacement time -->
+                <section
+                        class="replacement-times"
+                        aria-labelledby="replacement-times-heading">
+
+                    <div class="replacement-times-heading">
+                        <h3 id="replacement-times-heading">
+                            {{ i18n.translate('Available times') }}
+                        </h3>
+                    </div>
+
+                    @if (availabilityLoading()) {
+                        <p class="availability-message" role="status">
+                            {{ i18n.translate('Loading available times…') }}
+                        </p>
+                    } @else if (!selectedDate()) {
+                        <p class="availability-message">
+                            {{ i18n.translate('Select a date to view available times.') }}
+                        </p>
+                    } @else if (
+                        availableSlots().length === 0
+                        && !reschedulingError()
+                            ) {
+                        <p class="availability-message">
+                            {{ i18n.translate('No available replacement times for this date.') }}
+                        </p>
+                    } @else if (availableSlots().length > 0) {
+                        <div class="replacement-slot-grid">
+                            <div class="time-wheel-container">
+                                <p class="time-wheel-hint">
+                                    {{ i18n.translate('Scroll to choose an available time.') }}
+                                </p>
+
+                                <div class="time-wheel">
+                                    <div class="time-wheel-highlight"></div>
+
+                                    <div
+                                        #timeWheel
+                                        class="time-wheel-options"
+                                        role="group"
+                                        [attr.aria-label]="i18n.translate('Available times')"
+                                        (scroll)="onTimeWheelScroll(timeWheel)">
+
+                                        @for (slot of availableSlots(); track slot.startsAt) {
+                                            <button
+                                                    type="button"
+                                                    class="time-wheel-option"
+                                                    [class.selected]="isSelectedSlot(slot)"
+                                                    [attr.aria-pressed]="isSelectedSlot(slot)"
+                                                    [disabled]="rescheduling()"
+                                                    (click)="selectWheelSlot(slot, timeWheel, $index)">
+
+                                                {{ timeLabel(slot.startsAt) }}
+
+                                            </button>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </section>
+
+                <!-- Selected replacement appointment -->
+                @if (selectedSlot(); as slot) {
+                    <section
+                            class="replacement-summary"
+                            aria-live="polite">
+
+                        <h3>
+                            {{ i18n.translate('New appointment') }}
+                        </h3>
+
+                        <p>{{ dateLabel(slot.startsAt) }}</p>
+
+                        <strong>
+                            {{ timeLabel(slot.startsAt) }}
+                            –
+                            {{ timeLabel(slot.endsAt) }}
+                        </strong>
+
+                        <p class="confirmation-note">
+                            {{ i18n.translate('Your original appointment will only be updated once the new time is confirmed.') }}
+                        </p>
+                    </section>
+                }
+
+                <!-- Rescheduling errors -->
+                @if (reschedulingError()) {
+                    <div class="rescheduling-error" role="alert">
+                        {{ i18n.translate(reschedulingError()) }}
+                    </div>
+                }
+            </div>
+
+            <footer class="reschedule-footer">
+                <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="rescheduling()"
+                        (click)="closeRescheduleModal()">
+                    {{ i18n.translate('Cancel') }}
+                </button>
+
+                <button
+                        type="button"
+                        class="confirm-reschedule"
+                        [disabled]="!canConfirmRescheduling()"
+                        (click)="confirmRescheduling()">
+
+                    @if (rescheduling()) {
+                        {{ i18n.translate('Rescheduling…') }}
+                    } @else {
+                        {{ i18n.translate('Confirm rescheduling') }}
+                    }
+                </button>
+            </footer>
+        </section>
+    </div>
+}
