@@ -84,6 +84,12 @@ public class SecurityConfig {
                                         .hasRole("CUSTOMER")
                                         .requestMatchers("/api/reviews/**")
                                         .hasRole("CUSTOMER")
+                                        .requestMatchers(HttpMethod.PATCH, "/api/appointments/*/reschedule")
+                                        .hasRole("CUSTOMER")
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/appointments/*/reschedule/availability")
+                                        .hasRole("CUSTOMER")
 
                                         // Staff schedule reads must precede the owner-only schedules wildcard.
                                         .requestMatchers(

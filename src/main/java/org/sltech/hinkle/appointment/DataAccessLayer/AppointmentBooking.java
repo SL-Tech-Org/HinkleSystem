@@ -84,4 +84,10 @@ public class AppointmentBooking {
     public void cancel() {
         changeStatus(AppointmentStatus.CANCELLED);
     }
+
+    public void reschedule(LocalDateTime startsAt, LocalDateTime endsAt, String employeeId) {
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.employeeId = employeeId;
+    }
 }

@@ -8,3 +8,7 @@ export interface CustomerAppointment {
     vehicleLabel: string;
     vehicleType: string | null;
 }
+
+export interface RescheduleAppointmentRequest {
+    startsAt: string;
+}

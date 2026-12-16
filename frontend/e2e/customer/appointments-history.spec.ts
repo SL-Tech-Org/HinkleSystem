@@ -27,17 +27,12 @@ test('customer sees a saved booking in the correct section with its details', as
         expect(registration.ok()).toBeTruthy();
     }
 
-    const vehiclesResponse = await page.request.get('/api/customers/me/vehicles', { headers });
-    expect(vehiclesResponse.ok()).toBeTruthy();
-    let vehicles = await vehiclesResponse.json() as Array<{ vehicleId: string; label: string }>;
-    if (vehicles.length === 0) {
-        const createdVehicle = await page.request.post('/api/customers/me/vehicles', {
-            headers,
-            data: { label: `Appointment E2E ${randomUUID().slice(0, 8)}`, vehicleType: 'CAR' },
-        });
-        expect(createdVehicle.status()).toBe(201);
-        vehicles = [await createdVehicle.json()];
-    }
+    const createdVehicle = await page.request.post('/api/customers/me/vehicles', {
+        headers,
+        data: { label: `Appointment E2E ${randomUUID().slice(0, 8)}`, vehicleType: 'CAR' },
+    });
+    expect(createdVehicle.status()).toBe(201);
+    const { vehicleId } = await createdVehicle.json() as { vehicleId: string };
 
     const servicesResponse = await page.request.get('/api/appointments/availability/services', { headers });
     expect(servicesResponse.ok()).toBeTruthy();
@@ -76,7 +71,7 @@ test('customer sees a saved booking in the correct section with its details', as
         headers,
         data: {
             serviceId: eligible!.serviceId,
-            vehicleId: vehicles[0].vehicleId,
+            vehicleId,
             startsAt: eligible!.startsAt,
         },
     });
@@ -109,10 +104,12 @@ test('customer sees a saved booking in the correct section with its details', as
     const upcoming = page.locator('.appointment-section').filter({
         has: page.getByRole('heading', { name: 'Upcoming', exact: true }),
     });
-    const card = upcoming.locator('.appointment-card').filter({ hasText: `Booking number ${booking.id}` });
+    const card = upcoming.locator('.appointment-card').filter({
+        has: page.getByText(`Booking number ${booking.id}`, { exact: true }),
+    });
     await expect(card).toBeVisible();
     await expect(card).toContainText(savedBooking!.serviceNameEnglish || savedBooking!.serviceName);
     await expect(card).toContainText(savedBooking!.vehicleLabel);
     await expect(card).toContainText('Confirmed');
-    await expect(card.locator('button, a')).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'Reschedule', exact: true })).toBeEnabled();
 });

@@ -77,6 +77,45 @@ function booking(
     };
 }
 
+test('mobile week keeps crowded appointment strips separate and readable', { tag: '@schedule-mobile' }, async ({ page }) => {
+    const staff = [staffUid, 'demo-hicham', 'demo-abdellatif', 'demo-samir', 'demo-kader'];
+    const appointments = staff.map((employeeId, index) =>
+        booking(index + 1, employeeId, 'Exterior Wash', '09:00', '09:30'));
+    appointments.push(booking(6, 'demo-hicham', 'Wax Application', '10:00', '10:30'));
+    await page.route('**/api/schedules/employees?*', route => route.fulfill({ json: {
+        today: friday, selected: friday, from: '2026-12-14', to: '2026-12-21',
+        timeZone: 'America/Toronto', appointments, shifts: []
+    } }));
+    await page.route('**/api/schedules/appointments/2', route => route.fulfill({
+        json: { appointment: appointments[1], customer: null, vehicle: null }
+    }));
+    await openWorkSchedule(page);
+    await page.getByRole('combobox', { name: 'Staff' }).selectOption('');
+
+    const strips = page.getByRole('button', { name: /Exterior Wash/ });
+    await expect(strips).toHaveCount(5);
+    const hicham = strips.filter({ has: page.locator('.appointment-staff', { hasText: /^Hicham$/ }) });
+    await expect(hicham.locator('.appointment-service')).toBeVisible();
+    await expect(hicham.locator('.appointment-staff')).toBeHidden();
+    expect(await page.locator('.week-scroll').evaluate(calendar => calendar.scrollWidth > calendar.clientWidth)).toBe(true);
+    const lanes = await strips.evaluateAll(cards => cards.map(card => {
+        const { left, top, right } = card.getBoundingClientRect();
+        return { left, top, right };
+    }));
+    for (const [index, lane] of lanes.entries()) {
+        expect(lane.top).toBe(lanes[0].top);
+        if (index > 0) expect(lane.left).toBeGreaterThanOrEqual(lanes[index - 1].right);
+    }
+
+    const fullCard = page.getByRole('button', { name: /Wax Application/ });
+    await expect(fullCard.locator('.appointment-service')).toBeVisible();
+    await expect(fullCard.locator('.appointment-staff')).toHaveText('Hicham');
+    await expect(fullCard.locator('.appointment-staff')).toBeVisible();
+
+    await hicham.tap();
+    await expect(appointmentDetails(page)).toBeVisible();
+});
+
 test('employee cancels a booking and sees the new status and version history on desktop', { tag: '@schedule-desktop' }, async ({ page }) => {
     const firebaseUid = staffUid;
     const ownBooking = booking(

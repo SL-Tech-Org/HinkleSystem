@@ -50,7 +50,7 @@ public class AppointmentAvailabilityService {
                 Clock.systemUTC());
     }
 
-    AppointmentAvailabilityService(
+    public AppointmentAvailabilityService(
             ServiceRepository services,
             BusinessHoursRepository businessHours,
             EmployeeServiceCapacityRepository capacities,
@@ -82,7 +82,15 @@ public class AppointmentAvailabilityService {
                 .toList();
     }
 
-    public AvailabilityResponse getAvailability(UUID serviceId, LocalDate date) {
+
+    public AvailabilityResponse getAvailability(
+            UUID serviceId,
+            LocalDate date) {
+
+        return getAvailability(serviceId, date, null);
+    }
+
+    public AvailabilityResponse getAvailability(UUID serviceId, LocalDate date, Long excludedAppointmentId) {
         Service service =
                 services.findByIdAndActiveTrueAndMaxDurationIsNotNull(serviceId)
                         .orElseThrow(
@@ -110,11 +118,16 @@ public class AppointmentAvailabilityService {
                                         employeeIds, dayEnd, dayStart, AppointmentStatus.CANCELLED);
 
         Map<String, List<AppointmentBooking>> bookingsByEmployee = new HashMap<>();
-        existing.forEach(
-                booking ->
+
+        existing.stream()
+                .filter(booking ->
+                        excludedAppointmentId == null
+                                || !Objects.equals(booking.getId(), excludedAppointmentId))
+                .forEach(booking ->
                         bookingsByEmployee
                                 .computeIfAbsent(
-                                        booking.getEmployeeId(), ignored -> new ArrayList<>())
+                                        booking.getEmployeeId(),
+                                        ignored -> new ArrayList<>())
                                 .add(booking));
 
         Map<LocalDateTime, AvailabilitySlot> slots = new LinkedHashMap<>();
