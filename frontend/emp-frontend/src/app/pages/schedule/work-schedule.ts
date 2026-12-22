@@ -399,8 +399,12 @@ export class WorkSchedule {
     }
 
     canCancel({ appointment, customer }: AppointmentDetails): boolean {
-        return this.canOpenDetails() && customer !== null && appointment.status !== 'CANCELLED' &&
-            appointment.startsAt > this.nowInToronto();
+        // The backend adds 24 hours to Toronto wall time before comparing local timestamps.
+        const cutoff = new Date(Date.parse(`${this.nowInToronto()}Z`) + 24 * 60 * 60_000)
+            .toISOString().slice(0, 19);
+        return this.canOpenDetails() && customer !== null &&
+            appointment.status !== 'CANCELLED' && appointment.status !== 'COMPLETED' &&
+            appointment.startsAt >= cutoff;
     }
 
     nowInToronto(): string {
