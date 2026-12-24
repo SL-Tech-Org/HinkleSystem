@@ -1,0 +1,195 @@
+name: Deploy ServaRica
+
+on:
+  workflow_run:
+    workflows: [Build and deliver]
+    types: [completed]
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  identify:
+    if: >-
+      vars.HINKLE_DEPLOY_ENABLED == 'true' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      number: ${{ steps.select.outputs.number }}
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - name: Select the successful current commit
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == push ]]; then
+            current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+            [[ "$SHA" == "$current" ]] || { echo 'Newer main commit exists'; exit 1; }
+            echo 'mode=production' >> "$GITHUB_OUTPUT"
+          else
+            number="$(jq -r '.workflow_run.pull_requests[0].number // empty' "$GITHUB_EVENT_PATH")"
+            if [[ -z "$number" ]]; then
+              number="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+                --jq '[.[] | select(.state == "open" and .base.ref == "main")] | .[0].number // empty')"
+            fi
+            [[ "$number" =~ ^[1-9][0-9]*$ ]] || { echo 'No open PR for this commit'; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq \
+              '[.state, .base.ref, .head.repo.full_name, .head.sha] | @tsv' > pr-details
+            IFS=$'\t' read -r state base repo head < pr-details
+            [[ "$state" == open && "$base" == main && "$repo" == "$GITHUB_REPOSITORY" && "$head" == "$SHA" ]] || {
+              echo 'PR changed or is from a fork; no preview deployment'; exit 1;
+            }
+            echo 'mode=preview' >> "$GITHUB_OUTPUT"
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  build-portals:
+    needs: identify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # This job builds PR code without deployment credentials.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.identify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install and build both portals
+        working-directory: frontend
+        env:
+          MODE: ${{ needs.identify.outputs.mode }}
+          PREVIEW_FIREBASE_WEB_CONFIG: ${{ vars.PREVIEW_FIREBASE_WEB_CONFIG }}
+        run: |
+          set -euo pipefail
+          npm ci
+          if [[ "$MODE" == preview ]]; then node scripts/configure-preview.mjs; fi
+          npm run build
+          cd ..
+          python3 deployment/servarica/mark-test-site.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploy-portals
+          path: |
+            frontend/dist/custFrontend/browser/
+            frontend/dist/empFrontend/browser/
+          if-no-files-found: error
+          retention-days: 2
+
+  deploy:
+    needs: [identify, build-portals]
+    runs-on: ubuntu-latest
+    environment: ${{ needs.identify.outputs.mode }}
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      # Only trusted workflow commands run with the SSH key. PR code is an artifact.
+      - uses: actions/download-artifact@v4
+        with:
+          name: deploy-portals
+          path: portals
+      - name: Download tested backend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+        run: gh run download "$CI_RUN_ID" -R "$GITHUB_REPOSITORY" -n hinkle -D jar
+      - name: Set up pinned SSH access
+        env:
+          SSH_KEY: ${{ secrets.HINKLE_CI_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HINKLE_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh-keygen -y -f ~/.ssh/id_ed25519 >/dev/null
+      - name: Transfer bundle and activate
+        env:
+          HOST: ${{ vars.HINKLE_VPS_HOST }}
+          MODE: ${{ needs.identify.outputs.mode }}
+          PR: ${{ needs.identify.outputs.number }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[0-9.]+$ ]] || exit 2
+          remote="/home/deploy/hinkle-preview/incoming/$DEPLOY_RUN_ID"
+          mkdir -p bundle/customer bundle/staff
+          cp jar/hinkle.jar bundle/hinkle.jar
+          cp -a portals/custFrontend/browser/. bundle/customer/
+          cp -a portals/empFrontend/browser/. bundle/staff/
+          ssh "hinkle-ci@$HOST" "mkdir -p '$remote'"
+          scp -r bundle/* "hinkle-ci@$HOST:$remote/"
+          if [[ "$MODE" == preview ]]; then
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]] || exit 2
+            result="$(ssh "hinkle-ci@$HOST" "sudo -n /usr/local/sbin/hinkle-preview-control deploy '$PR' '$remote' '$DEPLOY_RUN_ID'")"
+            printf '%s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+            slot="$(printf '%s\n' "$result" | sed -n 's/^slot=//p' | head -1)"
+            if [[ "$slot" =~ ^[123]$ ]]; then
+              printf 'PR preview (slot %s):\n\n- Customer: https://preview-%s.hinkle-customer.duckdns.org/\n- Staff: https://preview-%s.hinkle-staff.duckdns.org/\n\nTest version; no real bookings.\n' \
+                "$slot" "$slot" "$slot" > "$RUNNER_TEMP/preview-comment.md"
+            else
+              printf 'All three preview slots are in use. This PR is queued and will deploy when a slot opens.\n' > "$RUNNER_TEMP/preview-comment.md"
+            fi
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/preview-comment.md"
+          else
+            ssh "hinkle-ci@$HOST" "sudo -n /usr/local/sbin/hinkle-production-control '$remote'"
+            echo 'Production portals and backend updated.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  remove-preview:
+    if: >-
+      vars.HINKLE_DEPLOY_ENABLED == 'true' &&
+      github.event_name == 'pull_request_target' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Set up pinned SSH access
+        env:
+          SSH_KEY: ${{ secrets.HINKLE_CI_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HINKLE_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Remove database and offer slot to next PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOST: ${{ vars.HINKLE_VPS_HOST }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          result="$(ssh "hinkle-ci@$HOST" "sudo -n /usr/local/sbin/hinkle-preview-control remove '$PR'")"
+          printf '%s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+          next="$(printf '%s\n' "$result" | sed -n 's/^rerun_id=//p' | head -1)"
+          if [[ "$next" =~ ^[1-9][0-9]*$ ]]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$next/rerun"
+          fi
