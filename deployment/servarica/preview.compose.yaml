@@ -1,0 +1,53 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hinkle
+      SPRING_DATASOURCE_USERNAME: hinkle
+      SPRING_DATASOURCE_PASSWORD: ${PREVIEW_DB_PASSWORD:?Missing preview database password}
+      FIREBASE_PROJECT_ID: hinkle-pr-preview
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+      HINKLE_TRANSLATION_URL: http://translator:5000
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx640m
+    volumes:
+      - /etc/hinkle/firebase-preview-service-account.json:/run/secrets/firebase-admin.json:ro
+    ports:
+      - "127.0.0.1:${PREVIEW_PORT:?Missing preview port}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    mem_limit: 900m
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hinkle
+      POSTGRES_USER: hinkle
+      POSTGRES_PASSWORD: ${PREVIEW_DB_PASSWORD:?Missing preview database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [internal]
+    mem_limit: 512m
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hinkle -d hinkle"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  # The Firebase Admin SDK needs outbound HTTPS for token verification.
+  internal: {}
+
+volumes:
+  pgdata:

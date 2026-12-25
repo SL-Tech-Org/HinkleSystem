@@ -18,7 +18,9 @@ export const routes: Routes = [
         component: Login,
         data: {
             portalType: 'STAFF',
-            publicHomeUrl: 'http://localhost:4200'
+            publicHomeUrl: ['localhost', '127.0.0.1'].includes(window.location.hostname)
+                ? `${window.location.protocol}//${window.location.hostname}:4200`
+                : `${window.location.protocol}//${window.location.hostname.replace('hinkle-staff', 'hinkle-customer')}`
         }
     },
     {
