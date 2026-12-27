@@ -2,6 +2,7 @@ package org.sltech.hinkle.Customer.PresentationLayer;
 
 import jakarta.validation.Valid;
 import org.sltech.hinkle.Customer.BusinessLayer.CustomerService;
+import org.sltech.hinkle.Customer.BusinessLayer.email.EmailVerificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.HttpHeaders;
@@ -12,9 +13,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class CustomerController {
 
     private CustomerService customerService;
+    private final EmailVerificationService emailVerificationService;
 
-    private CustomerController(CustomerService customerService){
+    private CustomerController(CustomerService customerService, EmailVerificationService emailVerificationService){
         this.customerService = customerService;
+        this.emailVerificationService = emailVerificationService;
     }
 
 
@@ -25,6 +28,23 @@ public class CustomerController {
 
         String token = extractBearerToken(authorization);
         return customerService.registerCustomer(token, request);
+    }
+
+    @PostMapping("/email-verification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendVerificationEmail(
+            @RequestHeader(
+                    value = HttpHeaders.AUTHORIZATION,
+                    required = false
+            ) String authorization,
+            @RequestParam(defaultValue = "fr") String language
+    ) {
+        String token = extractBearerToken(authorization);
+
+        emailVerificationService.sendVerificationEmail(
+                token,
+                language
+        );
     }
 
     private String extractBearerToken(String authorization) {

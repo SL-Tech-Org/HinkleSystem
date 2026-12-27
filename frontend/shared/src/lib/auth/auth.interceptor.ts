@@ -6,7 +6,7 @@ import { AuthService } from './auth';
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
     const authService = inject(AuthService);
 
-    if (!request.url.startsWith('/api/')) {
+    if (!request.url.startsWith('/api/') || request.headers.has('Authorization')) {
         return next(request);
     }
 

@@ -243,4 +243,12 @@ export const en: typeof fr = {
     reschedule: 'Reschedule',
     discounts: 'Discounts',
     percentageOff: '% OFF',
+    verifyEmailTitle: 'Verify your email',
+    verificationRequired: 'You must verify your email before completing registration.',
+    verificationEmailSent: 'Verification email sent. Please check your inbox and spam folder.',
+    resendVerificationEmail: 'Resend verification email',
+    confirmEmailVerification: "I've verified my email",
+    emailNotVerified: 'Your email has not been verified yet.',
+    verificationCooldown: 'Please wait 60 seconds before requesting another email.',
+    verificationSessionExpired: 'Your registration session has expired. Please sign in again.',
 };

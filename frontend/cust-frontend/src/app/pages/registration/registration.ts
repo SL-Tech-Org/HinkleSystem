@@ -36,67 +36,62 @@ export class Registration {
     readonly submitted = signal(false);
     readonly showConfirmPassword = signal(false);
 
-    togglePassword(): void {
-    this.showPassword.update(show => !show);
-}
+    readonly awaitingVerification = signal(false);
+    readonly verificationEmailSent = signal(false);
 
-toggleConfirmPassword(): void {
-    this.showConfirmPassword.update(show => !show);
-}
+    private pendingUid: string | null = null;
+
+    togglePassword(): void {
+        this.showPassword.update(show => !show);
+    }
+
+    toggleConfirmPassword(): void {
+        this.showConfirmPassword.update(show => !show);
+    }
 
     async registration(form: NgForm): Promise<void> {
-        if (this.isLoading() || this.isComplete()) {
+        if (
+            this.isLoading() ||
+            this.isComplete() ||
+            this.awaitingVerification()
+        ) {
             return;
         }
 
         this.errorMessageKey.set(null);
         this.submitted.set(true);
-        
 
         if (form.invalid) {
-        form.control.markAllAsTouched();
-        document.querySelector<HTMLElement>('form input.ng-invalid')?.focus();
-        return;
-    }
+            form.control.markAllAsTouched();
+            document.querySelector<HTMLElement>('form input.ng-invalid')
+                ?.focus();
+            return;
+        }
 
-    if (this.password !== this.confirmPassword) {
-        document.getElementById('confirmPassword')?.focus();
-        return;
-    }
-    this.isLoading.set(true);
+        if (this.password !== this.confirmPassword) {
+            document.getElementById('confirmPassword')?.focus();
+            return;
+        }
 
-    try {
-            const email = this.email.trim();
+        this.isLoading.set(true);
 
-            // After a page reload Firebase needs a moment to restore the session.
+        try {
             await this.authService.waitForAuth();
-            let user = this.authService.getCurrentUser();
-            // let createdHere = false;
 
-            // Reuse the signed-in account only if a previous profile setup was interrupted.
-            if (!user || user.email?.toLowerCase() !== email.toLowerCase()) {
-                user = await this.authService.createUserWithEmailAndPassword(
-                    email,
+            const user =
+                await this.authService.createUserWithEmailAndPassword(
+                    this.email.trim(),
                     this.password
                 );
-                // createdHere = true;
-            }
 
-            await firstValueFrom(
-                this.http.post<unknown>('/api/customers/register', {
-                    firstName: this.firstName.trim(),
-                    lastName: this.lastName.trim(),
-                    phoneNumber: this.phoneNumber.trim()
-                })
-            );
+            this.pendingUid = user.uid;
+            this.awaitingVerification.set(true);
 
+            this.password = '';
+            this.confirmPassword = '';
 
-            await user.getIdToken(true); // refresh to pick up the CUSTOMER role
+            await this.requestVerificationEmail();
 
-            this.isComplete.set(true);
-            this.successMessageKey.set('created');
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            await this.router.navigate(['/']);
         } catch (error) {
             this.handleError(error);
         } finally {
@@ -126,6 +121,8 @@ toggleConfirmPassword(): void {
                 return 'offline';
             case 'auth/too-many-requests':
                 return 'attempts';
+            case 'auth/user-token-expired':
+                return 'verificationSessionExpired';
             default:
                 return 'createFailed';
         }
@@ -141,10 +138,141 @@ toggleConfirmPassword(): void {
                 return 'verifyFailed';
             case 403:
                 return 'customerDenied';
+            case 429:
+                return 'verificationCooldown';
             case 503:
                 return 'setupFailed';
             default:
                 return 'serverError';
+        }
+    }
+
+    private async requestVerificationEmail(): Promise<void> {
+        const user = this.authService.getCurrentUser();
+
+        if (!user || user.uid !== this.pendingUid) {
+            this.errorMessageKey.set('verificationSessionExpired');
+            return;
+        }
+
+        const token = await user.getIdToken(true);
+
+        await firstValueFrom(
+            this.http.post<void>(
+                '/api/customers/email-verification',
+                {},
+                {
+                    params: {
+                        language: this.i18n.language()
+                    },
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            )
+        );
+
+        this.verificationEmailSent.set(true);
+        this.successMessageKey.set('verificationEmailSent');
+    }
+
+    async resendVerificationEmail(): Promise<void> {
+        if (
+            this.isLoading() ||
+            this.isComplete() ||
+            !this.awaitingVerification()
+        ) {
+            return;
+        }
+
+        this.isLoading.set(true);
+        this.errorMessageKey.set(null);
+        this.successMessageKey.set(null);
+
+        try {
+            await this.requestVerificationEmail();
+
+        } catch (error) {
+            this.handleError(error);
+        } finally {
+            this.isLoading.set(false);
+        }
+    }
+
+    async completeRegistration(): Promise<void> {
+        if (
+            this.isLoading() ||
+            this.isComplete() ||
+            !this.awaitingVerification()
+        ) {
+            return;
+        }
+
+        this.isLoading.set(true);
+        this.errorMessageKey.set(null);
+        this.successMessageKey.set(null);
+
+        try {
+            const user = this.authService.getCurrentUser();
+
+            if (!user || user.uid !== this.pendingUid) {
+                this.errorMessageKey.set('verificationSessionExpired');
+                return;
+            }
+
+            await user.reload();
+
+            if (!user.emailVerified) {
+                this.errorMessageKey.set('emailNotVerified');
+                return;
+            }
+
+            const token = await user.getIdToken(true);
+
+            if (
+                this.authService.getCurrentUser()?.uid
+                !== this.pendingUid
+            ) {
+                this.errorMessageKey.set('verificationSessionExpired');
+                return;
+            }
+
+            await firstValueFrom(
+                this.http.post<unknown>(
+                    '/api/customers/register',
+                    {
+                        firstName: this.firstName.trim(),
+                        lastName: this.lastName.trim(),
+                        phoneNumber: this.phoneNumber.trim()
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
+                    }
+                )
+            );
+
+            await user.getIdToken(true);
+
+            this.isComplete.set(true);
+            this.successMessageKey.set('created');
+
+            await new Promise(resolve =>
+                setTimeout(resolve, 2000)
+            );
+
+            if (
+                this.authService.getCurrentUser()?.uid
+                === this.pendingUid
+            ) {
+                await this.router.navigate(['/']);
+            }
+
+        } catch (error) {
+            this.handleError(error);
+        } finally {
+            this.isLoading.set(false);
         }
     }
 }

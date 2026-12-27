@@ -241,4 +241,12 @@ export const fr = {
     reschedule: 'Reporter',
     discounts: 'Rabais',
     percentageOff: '% de réduction',
+    verifyEmailTitle: 'Vérifiez votre adresse courriel',
+    verificationRequired: 'Vous devez vérifier votre adresse courriel avant de terminer votre inscription.',
+    verificationEmailSent: 'Courriel de vérification envoyé. Veuillez vérifier votre boîte de réception et vos courriels indésirables.',
+    resendVerificationEmail: 'Renvoyer le courriel de vérification',
+    confirmEmailVerification: 'J’ai vérifié mon adresse courriel',
+    emailNotVerified: 'Votre adresse courriel n’a pas encore été vérifiée.',
+    verificationCooldown: 'Veuillez attendre 60 secondes avant de demander un nouveau courriel.',
+    verificationSessionExpired: 'Votre session d’inscription a expiré. Veuillez vous reconnecter.',
 };

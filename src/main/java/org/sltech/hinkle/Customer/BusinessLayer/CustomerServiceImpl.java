@@ -38,9 +38,7 @@ public class CustomerServiceImpl implements CustomerService{
 
 
         try {
-            // "false" = don't check revocation (that check needs server credentials).
-            // Put "true" back once everything works.
-            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken, false);
+            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken, true);
         } catch (FirebaseAuthException exception) {
             System.err.println("STEP 1 verifyIdToken FAILED: code="
                     + exception.getAuthErrorCode()
@@ -61,6 +59,28 @@ public class CustomerServiceImpl implements CustomerService{
 
         String uid = verifiedToken.getUid();
         String email = firebaseUser.getEmail();
+
+        if (firebaseUser.isDisabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Account is disabled"
+            );
+        }
+
+        if (!email.equalsIgnoreCase(verifiedToken.getEmail())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please sign in again"
+            );
+        }
+
+        if (!firebaseUser.isEmailVerified()
+                || !verifiedToken.isEmailVerified()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email verification is required"
+            );
+        }
 
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(
