@@ -243,4 +243,23 @@ export const en: typeof fr = {
     reschedule: 'Reschedule',
     discounts: 'Discounts',
     percentageOff: '% OFF',
+
+ownerDashboardHeading: "Business overview",
+ownerDashboardSubtitle: "Here's an overview of your business.",
+employeeDashboardHeading: "My dashboard",
+employeeDashboardSubtitle: "Here's an overview of your work.",
+businessStatistics: "Business statistics",
+employeeStatistics: "My appointment statistics",
+appointmentsToday: "Appointments today",
+appointmentsThisMonth: "Appointments this month",
+activeEmployees: "Active employees",
+servicesOffered: "Services offered",
+upcomingAppointments: "Upcoming appointments",
+dashboardDate: "Date",
+dashboardTime: "Time",
+assignedEmployees: "Assigned employees",
+noUpcomingAppointments: "No upcoming appointments.",
+loadingDashboard: "Loading dashboard...",
+loadFailedDashboard: "Unable to load dashboard data."
+
 };

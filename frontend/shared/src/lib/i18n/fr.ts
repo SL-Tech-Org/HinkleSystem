@@ -241,4 +241,22 @@ export const fr = {
     reschedule: 'Reporter',
     discounts: 'Rabais',
     percentageOff: '% de réduction',
+
+ownerDashboardHeading: "Aperçu de l'entreprise",
+ownerDashboardSubtitle: "Voici un aperçu de votre entreprise.",
+employeeDashboardHeading: "Mon tableau de bord",
+employeeDashboardSubtitle: "Voici un aperçu de votre travail.",
+businessStatistics: "Statistiques de l'entreprise",
+employeeStatistics: "Mes statistiques de rendez-vous",
+appointmentsToday: "Rendez-vous aujourd'hui",
+appointmentsThisMonth: "Rendez-vous ce mois-ci",
+activeEmployees: "Employés actifs",
+servicesOffered: "Services offerts",
+upcomingAppointments: "Prochains rendez-vous",
+dashboardDate: "Date",
+dashboardTime: "Heure",
+assignedEmployees: "Employés assignés",
+noUpcomingAppointments: "Aucun rendez-vous à venir.",
+loadingDashboard: "Chargement du tableau de board...",
+loadFailedDashboard: "Incapable de charger le tableau de bord"
 };
