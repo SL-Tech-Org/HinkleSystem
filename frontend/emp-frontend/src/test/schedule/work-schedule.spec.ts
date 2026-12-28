@@ -284,6 +284,75 @@ describe('Work Schedule', () => {
         expect(dialog.textContent).toContain('Cancel appointment');
     });
 
+    it('keeps past appointment details visible without offering cancellation', () => {
+        vi.setSystemTime(new Date('2026-12-18T15:00:00Z')); // 10:00 in Toronto
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: { firstName: 'Alex', lastName: 'Demo' },
+            vehicle: null
+        });
+        fixture.detectChanges();
+
+        expect(dialog.textContent).toContain('Alex Demo');
+        expect(dialog.textContent).toContain('Exterior Wash');
+        expect(dialog.querySelector('.status-badge')?.textContent).toContain('Confirmed');
+        expect(dialog.querySelector('.cancel-action')).toBeNull();
+        expect(page.querySelector('button.appointment')).not.toBeNull();
+    });
+
+    it('shows cancellation only for an upcoming appointment at least 24 hours away', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: { firstName: 'Alex', lastName: 'Demo' },
+            vehicle: null
+        });
+        fixture.detectChanges();
+        expect(dialog.querySelector('.cancel-action')).not.toBeNull();
+
+        const details = fixture.componentInstance.details()!;
+        fixture.componentInstance.details.set({
+            ...details, appointment: { ...details.appointment, startsAt: '2026-12-15T09:59:59' }
+        });
+        fixture.detectChanges();
+        expect(dialog.querySelector('.cancel-action')).toBeNull();
+
+        fixture.componentInstance.details.set({
+            ...details, appointment: { ...details.appointment, startsAt: '2026-12-15T10:00:00' }
+        });
+        fixture.detectChanges();
+        expect(dialog.querySelector('.cancel-action')).not.toBeNull();
+
+        fixture.componentInstance.details.set({
+            ...details, appointment: { ...details.appointment, status: 'COMPLETED' }
+        });
+        fixture.detectChanges();
+        expect(dialog.querySelector('.cancel-action')).toBeNull();
+    });
+
+    it('matches the Toronto cutoff when the next day starts daylight saving time', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0], customer: { firstName: 'Alex', lastName: 'Demo' },
+            vehicle: null
+        });
+        fixture.detectChanges();
+
+        vi.setSystemTime(new Date('2027-03-13T15:00:00Z')); // 10:00 EST
+        const details = fixture.componentInstance.details()!;
+        fixture.componentInstance.details.set({
+            ...details, appointment: { ...details.appointment, startsAt: '2027-03-14T10:00:00' }
+        });
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('.cancel-action')).not.toBeNull();
+    });
+
     it('lets staff update an appointment status and refreshes the schedule', () => {
         const fixture = TestBed.createComponent(WorkSchedule);
         const page = load(fixture);

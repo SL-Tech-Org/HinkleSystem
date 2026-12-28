@@ -180,3 +180,40 @@ WHERE NOT EXISTS (
     FROM appointment_bookings booking
     WHERE booking.customer_id = 'd1000000-0000-4000-8000-000000000001'
 );
+
+-- SLH-106 fixtures for past bookings, the online cutoff, and cancelled bookings.
+INSERT INTO customer (customer_id, firebase_uid, first_name, last_name, phone_number, email, role)
+VALUES ('d1060000-0000-4000-8000-000000000001', 'demo-slh106-schedule-customer',
+        'SLH-106', 'Test Customer', '514-555-0106', 'slh106-schedule@example.invalid', 'CUSTOMER')
+ON CONFLICT (customer_id) DO NOTHING;
+
+INSERT INTO vehicle (vehicle_id, customer_id, label, vehicle_type, active)
+VALUES ('d1060000-0000-4000-8000-000000000002', 'd1060000-0000-4000-8000-000000000001',
+        'SLH-106 test car', 'CAR', TRUE)
+ON CONFLICT (vehicle_id) DO NOTHING;
+
+WITH toronto AS (
+    SELECT date_trunc('hour', now() AT TIME ZONE 'America/Toronto') AS base
+), fixtures (hours_from_base, status) AS (
+    VALUES (-30, 'CONFIRMED'), (-27, 'COMPLETED'), (-3, 'CONFIRMED'),
+           (3, 'CONFIRMED'), (18, 'CONFIRMED'), (21, 'CONFIRMED'),
+           (45, 'CONFIRMED'), (47, 'CONFIRMED'), (70, 'CANCELLED')
+), service AS (
+    SELECT service_id FROM offered_services
+    WHERE active AND name = 'Exterior Wash'
+    ORDER BY service_id
+    LIMIT 1
+)
+INSERT INTO appointment_bookings
+    (service_id, employee_id, customer_id, vehicle_id, starts_at, ends_at, status, vehicle_label, vehicle_type)
+SELECT service.service_id, 'demo-slh106',
+       'd1060000-0000-4000-8000-000000000001', 'd1060000-0000-4000-8000-000000000002',
+       toronto.base + make_interval(hours => fixtures.hours_from_base),
+       toronto.base + make_interval(hours => fixtures.hours_from_base, mins => 20),
+       fixtures.status, 'SLH-106 test car', 'CAR'
+FROM toronto CROSS JOIN fixtures CROSS JOIN service
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM appointment_bookings
+    WHERE customer_id = 'd1060000-0000-4000-8000-000000000001'
+);
