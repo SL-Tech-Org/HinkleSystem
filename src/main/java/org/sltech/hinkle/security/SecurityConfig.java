@@ -48,7 +48,7 @@ public class SecurityConfig {
                                         .permitAll()
 
                                         // Public customer registration
-                                        .requestMatchers(HttpMethod.POST, "/api/customers/register", "/api/customers/email-verification")
+                                        .requestMatchers(HttpMethod.POST, "/api/customers/register", "/api/customers/email-verification", "/api/customers/validate-email")
                                         .permitAll()
 
                                         // Owner-only service administration (must precede public

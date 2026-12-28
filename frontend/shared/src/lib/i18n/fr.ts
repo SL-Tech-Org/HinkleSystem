@@ -249,4 +249,7 @@ export const fr = {
     emailNotVerified: 'Votre adresse courriel n’a pas encore été vérifiée.',
     verificationCooldown: 'Veuillez attendre 60 secondes avant de demander un nouveau courriel.',
     verificationSessionExpired: 'Votre session d’inscription a expiré. Veuillez vous reconnecter.',
+    emailDomainInvalid: 'Veuillez saisir une adresse courriel avec un domaine valide.',
+    emailValidationCooldown: 'Trop de tentatives. Veuillez patienter une minute avant de réessayer.',
+    emailValidationUnavailable: 'La validation de votre adresse courriel est temporairement indisponible. Veuillez réessayer plus tard.',
 };

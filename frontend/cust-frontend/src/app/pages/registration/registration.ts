@@ -76,11 +76,17 @@ export class Registration {
         this.isLoading.set(true);
 
         try {
+            const email = this.email.trim();
+
+            if (!await this.validateEmailDomain(email)) {
+                return;
+            }
+
             await this.authService.waitForAuth();
 
             const user =
                 await this.authService.createUserWithEmailAndPassword(
-                    this.email.trim(),
+                    email,
                     this.password
                 );
 
@@ -138,6 +144,8 @@ export class Registration {
                 return 'verifyFailed';
             case 403:
                 return 'customerDenied';
+            case 422:
+                return 'emailDomainInvalid';
             case 429:
                 return 'verificationCooldown';
             case 503:
@@ -273,6 +281,30 @@ export class Registration {
             this.handleError(error);
         } finally {
             this.isLoading.set(false);
+        }
+    }
+
+    private async validateEmailDomain(email: string): Promise<boolean> {
+        try {
+            await firstValueFrom(
+                this.http.post<void>(
+                    '/api/customers/validate-email',
+                    { email }
+                )
+            );
+
+            return true;
+
+        } catch (error) {
+            if (error instanceof HttpErrorResponse && error.status === 429) {
+                this.errorMessageKey.set('emailValidationCooldown');
+            } else if (error instanceof HttpErrorResponse && error.status === 503) {
+                this.errorMessageKey.set('emailValidationUnavailable');
+            } else {
+                this.handleError(error);
+            }
+
+            return false;
         }
     }
 }

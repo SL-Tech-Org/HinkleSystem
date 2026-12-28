@@ -251,4 +251,7 @@ export const en: typeof fr = {
     emailNotVerified: 'Your email has not been verified yet.',
     verificationCooldown: 'Please wait 60 seconds before requesting another email.',
     verificationSessionExpired: 'Your registration session has expired. Please sign in again.',
+    emailDomainInvalid: 'Please enter an email address with a valid domain.',
+    emailValidationCooldown: 'Too many attempts. Please wait a minute before trying again.',
+    emailValidationUnavailable: 'Email validation is temporarily unavailable. Please try again later.',
 };

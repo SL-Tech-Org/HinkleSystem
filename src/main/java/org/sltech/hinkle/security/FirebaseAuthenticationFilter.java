@@ -102,7 +102,7 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
 
         return HttpMethod.POST.matches(request.getMethod())
-                && ("/api/customers/register".equals(path) || "/api/customers/email-verification".equals(path)
+                && ("/api/customers/register".equals(path) || "/api/customers/email-verification".equals(path) || "/api/customers/validate-email".equals(path)
         );
     }
 }

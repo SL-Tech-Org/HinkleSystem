@@ -17,8 +17,7 @@ import java.util.Hashtable;
 import java.util.Locale;
 
 @Service
-public class EmailValidationServiceImpl
-        implements EmailValidationService {
+public class EmailValidationServiceImpl implements EmailValidationService {
 
     @Override
     public boolean hasMailDomain(String email) {
@@ -36,8 +35,7 @@ public class EmailValidationServiceImpl
         String domain;
 
         try {
-            domain = IDN.toASCII(
-                    email.substring(atIndex + 1),
+            domain = IDN.toASCII(email.substring(atIndex + 1),
                     IDN.USE_STD3_ASCII_RULES
             ).toLowerCase(Locale.ROOT);
         } catch (IllegalArgumentException exception) {
@@ -50,22 +48,13 @@ public class EmailValidationServiceImpl
 
         Hashtable<String, String> environment = new Hashtable<>();
 
-        environment.put(
-                Context.INITIAL_CONTEXT_FACTORY,
-                "com.sun.jndi.dns.DnsContextFactory"
-        );
+        environment.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.dns.DnsContextFactory");
 
         environment.put(Context.PROVIDER_URL, "dns:");
 
-        environment.put(
-                "com.sun.jndi.dns.timeout.initial",
-                "1000"
-        );
+        environment.put("com.sun.jndi.dns.timeout.initial", "1000");
 
-        environment.put(
-                "com.sun.jndi.dns.timeout.retries",
-                "2"
-        );
+        environment.put("com.sun.jndi.dns.timeout.retries", "2");
 
         DirContext context = null;
 

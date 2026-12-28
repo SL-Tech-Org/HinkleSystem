@@ -9,27 +9,27 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.sltech.hinkle.email.BusinessLayer.EmailValidationService;
+
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
 @Service
-public class EmailVerificationServiceImpl
-        implements EmailVerificationService {
+public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private final FirebaseAuth firebaseAuth;
     private final EmailService emailService;
+    private final EmailValidationService emailValidationService;
 
     private final Map<String, Instant> lastSent = new HashMap<>();
 
     private static final long RESEND_COOLDOWN_SECONDS = 60;
 
-    public EmailVerificationServiceImpl(
-            FirebaseAuth firebaseAuth,
-            EmailService emailService
-    ) {
+    public EmailVerificationServiceImpl(FirebaseAuth firebaseAuth, EmailService emailService, EmailValidationService emailValidationService) {
         this.firebaseAuth = firebaseAuth;
         this.emailService = emailService;
+        this.emailValidationService = emailValidationService;
     }
 
     @Override
@@ -97,11 +97,17 @@ public class EmailVerificationServiceImpl
 
         checkResendCooldown(user.getUid());
 
+        if (!emailValidationService.hasMailDomain(email)) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Invalid email domain"
+            );
+        }
+
         String verificationLink;
 
         try {
-            verificationLink =
-                    firebaseAuth.generateEmailVerificationLink(email);
+            verificationLink = firebaseAuth.generateEmailVerificationLink(email);
         } catch (FirebaseAuthException exception) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
