@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.sltech.hinkle.email.BusinessLayer.EmailValidationService;
 import org.sltech.hinkle.email.BusinessLayer.EmailValidationRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
+import org.sltech.hinkle.Customer.BusinessLayer.email.EmailVerificationConfirmationService;
 
 @RestController
 @RequestMapping("api/customers")
@@ -19,12 +20,18 @@ public class CustomerController {
     private final EmailVerificationService emailVerificationService;
     private final EmailValidationService emailValidationService;
     private final EmailValidationRateLimiter emailValidationRateLimiter;
+    private final EmailVerificationConfirmationService emailVerificationConfirmationService;
 
-    public CustomerController(CustomerService customerService, EmailVerificationService emailVerificationService, EmailValidationService emailValidationService,  EmailValidationRateLimiter emailValidationRateLimiter) {
+    public CustomerController(CustomerService customerService,
+                              EmailVerificationService emailVerificationService,
+                              EmailValidationService emailValidationService,
+                              EmailValidationRateLimiter emailValidationRateLimiter,
+                              EmailVerificationConfirmationService emailVerificationConfirmationService) {
         this.customerService = customerService;
         this.emailVerificationService = emailVerificationService;
         this.emailValidationService = emailValidationService;
         this.emailValidationRateLimiter = emailValidationRateLimiter;
+        this.emailVerificationConfirmationService = emailVerificationConfirmationService;
     }
 
 
@@ -83,6 +90,28 @@ public class CustomerController {
                     "Invalid email domain"
             );
         }
+    }
+
+    @PostMapping("/email-verification/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmEmailVerification(
+            @Valid @RequestBody
+            EmailVerificationConfirmationRequestDTO request,
+            HttpServletRequest httpRequest
+    ) {
+
+        if (!emailValidationRateLimiter.tryAcquire(
+                httpRequest.getRemoteAddr())) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many verification attempts"
+            );
+        }
+
+        emailVerificationConfirmationService.confirmVerification(
+                request.getToken()
+        );
     }
 
 }

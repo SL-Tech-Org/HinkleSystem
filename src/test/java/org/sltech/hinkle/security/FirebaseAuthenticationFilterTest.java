@@ -19,6 +19,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
 
@@ -61,17 +62,30 @@ class FirebaseAuthenticationFilterTest {
         SecurityContextHolder.clearContext();
     }
 
-    @Test
-    void delegatesRegistrationTokenVerificationToTheRegistrationEndpoint() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/api/customers/register",
+            "/api/customers/validate-email",
+            "/api/customers/email-verification",
+            "/api/customers/email-verification/confirm"
+    })
+    void shouldDelegatePublicRegistrationRequests(String path)
+            throws Exception {
+
         request.setMethod("POST");
-        request.setServletPath("/api/customers/register");
-        request.addHeader("Authorization", "Bearer registration-token");
+        request.setServletPath(path);
+        request.addHeader("Authorization", "Bearer test-token");
 
         filter.doFilter(request, response, filterChain);
 
         verify(filterChain).doFilter(request, response);
         verifyNoInteractions(firebaseAuth);
-        assertNull(SecurityContextHolder.getContext().getAuthentication());
+
+        assertNull(
+                SecurityContextHolder
+                        .getContext()
+                        .getAuthentication()
+        );
     }
 
     @Test
@@ -251,6 +265,11 @@ class FirebaseAuthenticationFilterTest {
     void shouldAuthenticateUserWithValidRole(Role role)
             throws Exception {
 
+        if (role == Role.CUSTOMER) {
+            when(firebaseToken.isEmailVerified())
+                    .thenReturn(true);
+        }
+
         request.addHeader(
                 "Authorization",
                 "Bearer valid-token"
@@ -300,5 +319,35 @@ class FirebaseAuthenticationFilterTest {
         assertEquals(200, response.getStatus());
 
         verify(filterChain).doFilter(request, response);
+    }
+
+    @Test
+    void shouldRejectUnverifiedCustomer() throws Exception {
+
+        request.addHeader(
+                "Authorization",
+                "Bearer unverified-token"
+        );
+
+        when(firebaseAuth.verifyIdToken("unverified-token"))
+                .thenReturn(firebaseToken);
+
+        when(firebaseToken.getClaims())
+                .thenReturn(Map.of("role", "CUSTOMER"));
+
+        when(firebaseToken.isEmailVerified())
+                .thenReturn(false);
+
+        filter.doFilter(request, response, filterChain);
+
+        assertEquals(403, response.getStatus());
+
+        assertNull(
+                SecurityContextHolder
+                        .getContext()
+                        .getAuthentication()
+        );
+
+        verifyNoInteractions(filterChain);
     }
 }

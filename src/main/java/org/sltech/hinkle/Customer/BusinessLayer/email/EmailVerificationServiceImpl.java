@@ -10,6 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import org.sltech.hinkle.email.BusinessLayer.EmailValidationService;
+import org.sltech.hinkle.Customer.DataAccessLayer.email.CustomerEmailVerificationRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.function.Supplier;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -21,15 +24,46 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final FirebaseAuth firebaseAuth;
     private final EmailService emailService;
     private final EmailValidationService emailValidationService;
+    private final EmailVerificationTokenService emailVerificationTokenService;
+    private final CustomerEmailVerificationRepository emailVerificationRepository;
+    private final Supplier<Instant> currentTime;
 
     private final Map<String, Instant> lastSent = new HashMap<>();
 
     private static final long RESEND_COOLDOWN_SECONDS = 60;
 
-    public EmailVerificationServiceImpl(FirebaseAuth firebaseAuth, EmailService emailService, EmailValidationService emailValidationService) {
+    @Autowired
+    public EmailVerificationServiceImpl(
+            FirebaseAuth firebaseAuth,
+            EmailService emailService,
+            EmailValidationService emailValidationService,
+            EmailVerificationTokenService emailVerificationTokenService,
+            CustomerEmailVerificationRepository emailVerificationRepository
+    ) {
+        this(
+                firebaseAuth,
+                emailService,
+                emailValidationService,
+                emailVerificationTokenService,
+                emailVerificationRepository,
+                Instant::now
+        );
+    }
+
+    EmailVerificationServiceImpl(
+            FirebaseAuth firebaseAuth,
+            EmailService emailService,
+            EmailValidationService emailValidationService,
+            EmailVerificationTokenService emailVerificationTokenService,
+            CustomerEmailVerificationRepository emailVerificationRepository,
+            Supplier<Instant> currentTime
+    ) {
         this.firebaseAuth = firebaseAuth;
         this.emailService = emailService;
         this.emailValidationService = emailValidationService;
+        this.emailVerificationTokenService = emailVerificationTokenService;
+        this.emailVerificationRepository = emailVerificationRepository;
+        this.currentTime = currentTime;
     }
 
     @Override
@@ -91,10 +125,13 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             );
         }
 
-        if (user.isEmailVerified()) {
+        if (user.isEmailVerified() && ("CUSTOMER".equals(role)
+                || emailVerificationRepository
+                .existsByFirebaseUidAndEmailIgnoreCaseAndVerifiedAtIsNotNull(
+                        user.getUid(), email
+                ))) {
             return;
         }
-
         checkResendCooldown(user.getUid());
 
         if (!emailValidationService.hasMailDomain(email)) {
@@ -104,16 +141,26 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
             );
         }
 
-        String verificationLink;
+        String firebaseLink = null;
 
-        try {
-            verificationLink = firebaseAuth.generateEmailVerificationLink(email);
-        } catch (FirebaseAuthException exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Unable to generate verification link"
-            );
+        if (!user.isEmailVerified()) {
+            try {
+                firebaseLink = firebaseAuth.generateEmailVerificationLink(email);
+            } catch (FirebaseAuthException exception) {
+                throw new ResponseStatusException(
+                        HttpStatus.SERVICE_UNAVAILABLE,
+                        "Unable to generate verification link"
+                );
+            }
         }
+
+        String verificationLink =
+                emailVerificationTokenService.createVerificationLink(
+                        user.getUid(),
+                        email,
+                        firebaseLink,
+                        language
+                );
 
         boolean english = "en".equalsIgnoreCase(language);
 
@@ -123,33 +170,37 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
         String message = english
                 ? """
-                  Welcome to Lave-Auto Kimber!
+          Welcome to Lave-Auto Kimber!
 
-                  Please verify your email address using the link below:
+          Please verify your email address using the link below:
 
-                  %s
+          %s
 
-                  If you did not create this account, ignore this email.
+          This verification link expires in 20 minutes.
 
-                  Lave-Auto Kimber
-                  """.formatted(verificationLink)
+          If you did not create this account, ignore this email.
+
+          Lave-Auto Kimber
+          """.formatted(verificationLink)
                 : """
-                  Bienvenue chez Lave-Auto Kimber!
+          Bienvenue chez Lave-Auto Kimber!
 
-                  Veuillez vérifier votre adresse courriel à l'aide du lien suivant :
+          Veuillez vérifier votre adresse courriel à l'aide du lien suivant :
 
-                  %s
+          %s
 
-                  Si vous n'avez pas créé ce compte, ignorez ce courriel.
+          Ce lien de vérification expire dans 20 minutes.
 
-                  Lave-Auto Kimber
-                  """.formatted(verificationLink);
+          Si vous n'avez pas créé ce compte, ignorez ce courriel.
+
+          Lave-Auto Kimber
+          """.formatted(verificationLink);
 
         emailService.sendEmail(email, subject, message);
     }
 
     private synchronized void checkResendCooldown(String uid) {
-        Instant now = Instant.now();
+        Instant now = currentTime.get();
 
         lastSent.entrySet().removeIf(entry ->
                 !entry.getValue()

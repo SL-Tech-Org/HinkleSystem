@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 @Service
 public class EmailValidationRateLimiterImpl implements EmailValidationRateLimiter {
@@ -14,17 +15,27 @@ public class EmailValidationRateLimiterImpl implements EmailValidationRateLimite
 
     private static final long WINDOW_DURATION = TimeUnit.MINUTES.toNanos(1);
 
-    private final Map<String, Integer> requestsByIp =
-            new HashMap<>();
+    private final Map<String, Integer> requestsByIp = new HashMap<>();
 
-    private long windowStart = System.nanoTime();
+    private final LongSupplier nanoTime;
+
+    private long windowStart;
 
     private int totalRequests = 0;
+
+    public EmailValidationRateLimiterImpl() {
+        this(System::nanoTime);
+    }
+
+    EmailValidationRateLimiterImpl(LongSupplier nanoTime) {
+        this.nanoTime = nanoTime;
+        this.windowStart = nanoTime.getAsLong();
+    }
 
     @Override
     public synchronized boolean tryAcquire(String ipAddress) {
 
-        long now = System.nanoTime();
+        long now = nanoTime.getAsLong();
 
         if (now - windowStart >= WINDOW_DURATION) {
             requestsByIp.clear();

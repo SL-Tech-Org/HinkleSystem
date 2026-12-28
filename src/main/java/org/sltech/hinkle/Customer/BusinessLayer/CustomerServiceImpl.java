@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.sltech.hinkle.Customer.DataAccessLayer.email.CustomerEmailVerificationRepository;
 
 @Service
 public class CustomerServiceImpl implements CustomerService{
@@ -22,10 +23,12 @@ public class CustomerServiceImpl implements CustomerService{
     private final CustomerRepository repository;
     private final FirebaseAuth firebaseAuth;
     private static final String CUSTOMER_ROLE = "CUSTOMER";
+    private final CustomerEmailVerificationRepository emailVerificationRepository;
 
-    public CustomerServiceImpl(CustomerRepository repository, FirebaseAuth firebaseAuth) {
+    public CustomerServiceImpl(CustomerRepository repository, FirebaseAuth firebaseAuth, CustomerEmailVerificationRepository emailVerificationRepository) {
         this.repository = repository;
         this.firebaseAuth = firebaseAuth;
+        this.emailVerificationRepository = emailVerificationRepository;
     }
 
     @Override
@@ -67,6 +70,13 @@ public class CustomerServiceImpl implements CustomerService{
             );
         }
 
+        if (email == null || email.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Firebase account has no email"
+            );
+        }
+
         if (!email.equalsIgnoreCase(verifiedToken.getEmail())) {
             throw new ResponseStatusException(
                     HttpStatus.UNAUTHORIZED,
@@ -82,11 +92,6 @@ public class CustomerServiceImpl implements CustomerService{
             );
         }
 
-        if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Firebase account has no email");
-        }
-
         Map<String, Object> originalClaims =
                 new HashMap<>(firebaseUser.getCustomClaims());
         Object currentRole = originalClaims.get("role");
@@ -97,6 +102,14 @@ public class CustomerServiceImpl implements CustomerService{
 
         Customer customer = repository.findByFirebaseUid(uid).orElse(null);
         boolean needsSave = customer == null;
+
+        if (needsSave && !emailVerificationRepository.existsByFirebaseUidAndEmailIgnoreCaseAndVerifiedAtIsNotNull(uid, email)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email verification through Hinkle is required"
+            );
+        }
 
         if (needsSave) {
             customer = Customer.builder()

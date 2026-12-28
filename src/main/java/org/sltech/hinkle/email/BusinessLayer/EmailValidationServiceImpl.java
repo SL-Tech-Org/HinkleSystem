@@ -59,7 +59,7 @@ public class EmailValidationServiceImpl implements EmailValidationService {
         DirContext context = null;
 
         try {
-            context = new InitialDirContext(environment);
+            context = createDnsContext(environment);
 
             Attributes attributes = context.getAttributes(
                     domain + ".",
@@ -109,5 +109,11 @@ public class EmailValidationServiceImpl implements EmailValidationService {
                 }
             }
         }
+    }
+
+    DirContext createDnsContext(
+            Hashtable<String, String> environment
+    ) throws NamingException {
+        return new InitialDirContext(environment);
     }
 }
