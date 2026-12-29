@@ -101,6 +101,7 @@ export class Employees implements OnInit {
 
   async submitEmployee(form: NgForm): Promise<void> {
     if (this.isSaving()) {
+      await signOut(employeeRegistrationAuth);
       return;
     }
 
