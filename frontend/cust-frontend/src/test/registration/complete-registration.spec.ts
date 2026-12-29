@@ -8,6 +8,23 @@ import { AuthService } from 'shared';
 import { CompleteRegistration } from '../../app/pages/registration/complete-registration';
 
 describe('CompleteRegistration', () => {
+    function setup(user: any) {
+        const auth = {
+            waitForAuth: vi.fn().mockResolvedValue(undefined),
+            getCurrentUser: vi.fn().mockReturnValue(user)
+        };
+        TestBed.configureTestingModule({
+            imports: [CompleteRegistration],
+            providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+                {provide: AuthService, useValue: auth}]
+        });
+        const fixture = TestBed.createComponent(CompleteRegistration);
+        const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+        const http = TestBed.inject(HttpTestingController);
+        fixture.detectChanges();
+        return {component: fixture.componentInstance, navigate, http, auth};
+    }
+
     it('uses the existing verified Firebase user and completes the missing profile', async () => {
         const user = {
             uid: 'existing-uid',
@@ -53,6 +70,60 @@ describe('CompleteRegistration', () => {
         await pending;
         expect(user.getIdToken).toHaveBeenCalledTimes(2);
         expect(navigate).toHaveBeenCalledWith(['/']);
+        http.verify();
+    });
+
+    it('redirects a signed-out visitor to login', async () => {
+        const {navigate, http} = setup(null);
+        await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/login']));
+        http.expectNone('/api/customers/register');
+        http.verify();
+    });
+
+    it('redirects an unverified account to verification', async () => {
+        const user = {emailVerified: false, reload: vi.fn().mockResolvedValue(undefined)};
+        const {navigate, http} = setup(user);
+        await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(['/verify-email']));
+        http.expectNone('/api/customers/register');
+        http.verify();
+    });
+
+    it('stops registration after an invalid form', async () => {
+        const user = {emailVerified: true, reload: vi.fn().mockResolvedValue(undefined)};
+        const {component, http} = setup(user);
+        await vi.waitFor(() => expect(component.ready()).toBe(true));
+        await component.complete({invalid: true} as NgForm);
+        http.expectNone('/api/customers/register');
+        http.verify();
+    });
+
+    it('returns to verification if email verification is lost before submitting', async () => {
+        const user = {emailVerified: true, reload: vi.fn().mockResolvedValue(undefined)};
+        const {component, navigate, http} = setup(user);
+        await vi.waitFor(() => expect(component.ready()).toBe(true));
+        user.emailVerified = false;
+        await component.complete({invalid: false} as NgForm);
+        expect(navigate).toHaveBeenCalledWith(['/verify-email']);
+        expect(component.loading()).toBe(false);
+        http.expectNone('/api/customers/register');
+        http.verify();
+    });
+
+    it('shows verification guidance when the backend rejects incomplete verification', async () => {
+        const user = {emailVerified: true, reload: vi.fn().mockResolvedValue(undefined),
+            getIdToken: vi.fn().mockResolvedValue('token')};
+        const {component, http} = setup(user);
+        await vi.waitFor(() => expect(component.ready()).toBe(true));
+        const pending = component.complete({invalid: false} as NgForm);
+        let requests: ReturnType<typeof http.match> = [];
+        await vi.waitFor(() => {
+            requests = http.match('/api/customers/register');
+            expect(requests).toHaveLength(1);
+        });
+        requests[0].flush(null, {status: 403, statusText: 'Forbidden'});
+        await pending;
+        expect(component.error()).toBeTruthy();
+        expect(component.loading()).toBe(false);
         http.verify();
     });
 });

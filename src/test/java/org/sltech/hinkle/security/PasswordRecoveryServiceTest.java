@@ -49,4 +49,87 @@ class PasswordRecoveryServiceTest {
         assertDoesNotThrow(() -> service.sendResetLink("disabled@example.com", "fr"));
         verifyNoInteractions(emailService);
     }
+
+    @Test
+    void frenchRequestUsesVerifiedAccountEmailAndFrenchLink() throws Exception {
+        when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
+        when(user.getEmail()).thenReturn("Customer@Example.com");
+        when(firebaseAuth.generatePasswordResetLink("Customer@Example.com"))
+                .thenReturn("https://example.firebaseapp.com/action?mode=resetPassword&oobCode=abc_123");
+        var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                "https://hinkle-customer.duckdns.org/");
+
+        service.sendResetLink("customer@example.com", "fr");
+
+        verify(emailService).sendEmail(eq("Customer@Example.com"),
+                contains("Réinitialisez"), contains("/reset-password?lang=fr#oobCode=abc_123"));
+    }
+
+    @Test
+    void malformedFirebaseLinkNeverSendsAnEmail() throws Exception {
+        when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
+        when(user.getEmail()).thenReturn("customer@example.com");
+        when(firebaseAuth.generatePasswordResetLink("customer@example.com"))
+                .thenReturn("https://example.firebaseapp.com/action?mode=resetPassword");
+        var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                "https://hinkle-customer.duckdns.org");
+
+        assertDoesNotThrow(() -> service.sendResetLink("customer@example.com", "en"));
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void unsafeOrMissingCustomerUrlNeverSendsTheOneTimeCode() throws Exception {
+        when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
+        when(user.getEmail()).thenReturn("customer@example.com");
+        when(firebaseAuth.generatePasswordResetLink("customer@example.com"))
+                .thenReturn("https://example.firebaseapp.com/action?oobCode=secret-code");
+
+        for (String baseUrl : new String[] {"", "http://hinkle-customer.duckdns.org",
+                "https://evil.example/path", "https://user@evil.example"}) {
+            var service = new PasswordRecoveryService(firebaseAuth, emailService, baseUrl);
+            assertDoesNotThrow(() -> service.sendResetLink("customer@example.com", "en"));
+        }
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void mailProviderFailureKeepsThePublicResponseNeutral() throws Exception {
+        when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
+        when(user.getEmail()).thenReturn("customer@example.com");
+        when(firebaseAuth.generatePasswordResetLink("customer@example.com"))
+                .thenReturn("https://example.firebaseapp.com/action?oobCode=code-123");
+        doThrow(new IllegalStateException("Brevo unavailable")).when(emailService)
+                .sendEmail(anyString(), anyString(), anyString());
+        var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                "https://hinkle-customer.duckdns.org");
+
+        assertDoesNotThrow(() -> service.sendResetLink("customer@example.com", "en"));
+    }
+
+    @Test
+    void rejectsMalformedOneTimeCode() throws Exception {
+        when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
+        when(user.getEmail()).thenReturn("customer@example.com");
+        when(firebaseAuth.generatePasswordResetLink("customer@example.com"))
+                .thenReturn("https://example.firebaseapp.com/action?oobCode=%3Cscript%3E");
+        var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                "https://hinkle-customer.duckdns.org");
+
+        service.sendResetLink("customer@example.com", "en");
+
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void capsResetRequestsAcrossDistinctAddresses() throws Exception {
+        var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                "https://hinkle-customer.duckdns.org");
+        for (int i = 0; i < 61; i++) {
+            service.sendResetLink("unknown" + i + "@example.com", "en");
+        }
+
+        verify(firebaseAuth, times(60)).getUserByEmail(anyString());
+        verifyNoInteractions(emailService);
+    }
 }
