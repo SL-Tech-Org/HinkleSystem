@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import org.sltech.hinkle.Customer.DataAccessLayer.email.CustomerEmailVerificationRepository;
 
 @Service
 public class CustomerServiceImpl implements CustomerService{
@@ -22,10 +23,12 @@ public class CustomerServiceImpl implements CustomerService{
     private final CustomerRepository repository;
     private final FirebaseAuth firebaseAuth;
     private static final String CUSTOMER_ROLE = "CUSTOMER";
+    private final CustomerEmailVerificationRepository emailVerificationRepository;
 
-    public CustomerServiceImpl(CustomerRepository repository, FirebaseAuth firebaseAuth) {
+    public CustomerServiceImpl(CustomerRepository repository, FirebaseAuth firebaseAuth, CustomerEmailVerificationRepository emailVerificationRepository) {
         this.repository = repository;
         this.firebaseAuth = firebaseAuth;
+        this.emailVerificationRepository = emailVerificationRepository;
     }
 
     @Override
@@ -38,9 +41,7 @@ public class CustomerServiceImpl implements CustomerService{
 
 
         try {
-            // "false" = don't check revocation (that check needs server credentials).
-            // Put "true" back once everything works.
-            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken, false);
+            verifiedToken = firebaseAuth.verifyIdToken(firebaseIdToken, true);
         } catch (FirebaseAuthException exception) {
             System.err.println("STEP 1 verifyIdToken FAILED: code="
                     + exception.getAuthErrorCode()
@@ -62,9 +63,33 @@ public class CustomerServiceImpl implements CustomerService{
         String uid = verifiedToken.getUid();
         String email = firebaseUser.getEmail();
 
+        if (firebaseUser.isDisabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Account is disabled"
+            );
+        }
+
         if (email == null || email.isBlank()) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Firebase account has no email");
+                    HttpStatus.BAD_REQUEST,
+                    "Firebase account has no email"
+            );
+        }
+
+        if (!email.equalsIgnoreCase(verifiedToken.getEmail())) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please sign in again"
+            );
+        }
+
+        if (!firebaseUser.isEmailVerified()
+                || !verifiedToken.isEmailVerified()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email verification is required"
+            );
         }
 
         Map<String, Object> originalClaims =
@@ -77,6 +102,14 @@ public class CustomerServiceImpl implements CustomerService{
 
         Customer customer = repository.findByFirebaseUid(uid).orElse(null);
         boolean needsSave = customer == null;
+
+        if (needsSave && !emailVerificationRepository.existsByFirebaseUidAndEmailIgnoreCaseAndVerifiedAtIsNotNull(uid, email)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Email verification through Hinkle is required"
+            );
+        }
 
         if (needsSave) {
             customer = Customer.builder()
