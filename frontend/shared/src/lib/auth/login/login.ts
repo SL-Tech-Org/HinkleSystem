@@ -92,6 +92,22 @@ export class Login {
             await this.router.navigateByUrl(this.portalDestination(currentUser.role));
 
         } catch (error) {
+            // A verified Firebase user may have lost the original registration tab
+            // before /api/customers/register assigned the CUSTOMER claim.
+            if (error instanceof HttpErrorResponse && error.status === 403
+                && this.route.snapshot.data['portalType'] === 'CUSTOMER'
+                && this.authService.getCurrentUser()) {
+                try {
+                    const user = this.authService.getCurrentUser()!;
+                    await user.reload();
+                    await this.router.navigate([
+                        user.emailVerified ? '/complete-registration' : '/verify-email'
+                    ]);
+                    return;
+                } catch {
+                    // Fall through to the normal sign-in error if Firebase is unavailable.
+                }
+            }
 
             if (this.authService.getCurrentUser()) {
                 try {

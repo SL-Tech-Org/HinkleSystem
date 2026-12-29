@@ -228,13 +228,14 @@ describe('Login', () => {
         expect(component.password()).toBe('');
     });
 
-    it('clears the bound password and stays signed out after a 403 permission rejection', async () => {
+    it('lets a verified but incomplete customer resume registration after sign-in', async () => {
         mockAuthService.login.mockResolvedValue({ uid: '123' });
-        mockAuthService.getCurrentUser.mockReturnValue({ uid: '123' });
+        const user = { uid: '123', emailVerified: true, reload: vi.fn().mockResolvedValue(undefined) };
+        mockAuthService.getCurrentUser.mockReturnValue(user);
         mockAuthorizationService.loadCurrentUser.mockRejectedValue(
             new HttpErrorResponse({ status: 403, statusText: 'Forbidden' })
         );
-        const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+        const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
         await fixture.whenStable();
         const email: HTMLInputElement = fixture.nativeElement.querySelector('#email');
@@ -255,14 +256,25 @@ describe('Login', () => {
         fixture.checkNoChanges();
 
         expect(mockAuthService.login).toHaveBeenCalledWith('test@example.com', 'test-password', false);
-        expect(mockAuthService.logout).toHaveBeenCalled();
-        expect(mockAuthorizationService.clear).toHaveBeenCalled();
-        expect(navigate).not.toHaveBeenCalled();
+        expect(user.reload).toHaveBeenCalled();
+        expect(mockAuthService.logout).not.toHaveBeenCalled();
+        expect(navigate).toHaveBeenCalledWith(['/complete-registration']);
         expect(component.password()).toBe('');
         expect(password.value).toBe('');
         expect(component.isLoading()).toBe(false);
-        expect(fixture.nativeElement.querySelector('[role=alert]').textContent)
-            .toContain('Unable to verify your account permissions.');
+    });
+
+    it('returns an unverified customer to email verification after sign-in', async () => {
+        mockAuthService.login.mockResolvedValue({uid: '123'});
+        const user = {uid: '123', emailVerified: false, reload: vi.fn().mockResolvedValue(undefined)};
+        mockAuthService.getCurrentUser.mockReturnValue(user);
+        mockAuthorizationService.loadCurrentUser.mockRejectedValue(
+            new HttpErrorResponse({status: 403, statusText: 'Forbidden'})
+        );
+        const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+        await component.login();
+        expect(navigate).toHaveBeenCalledWith(['/verify-email']);
+        expect(mockAuthService.logout).not.toHaveBeenCalled();
     });
 
     it('should prevent duplicate login submissions', async () => {

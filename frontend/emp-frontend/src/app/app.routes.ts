@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { Login, AccessDenied, EmptyWorkspace, PortalLayout, Role, roleGuard } from 'shared';
+import { Login, ForgotPassword, ResetPassword, AccessDenied, EmptyWorkspace, PortalLayout, Role, roleGuard } from 'shared';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Services } from './pages/services/services';
 import { Employees } from './pages/employees/employees';
@@ -23,6 +23,8 @@ export const routes: Routes = [
                 : `${window.location.protocol}//${window.location.hostname.replace('hinkle-staff', 'hinkle-customer')}`
         }
     },
+    { path: 'forgot-password', component: ForgotPassword },
+    { path: 'reset-password', component: ResetPassword },
     {
         path: 'access-denied',
         component: AccessDenied
