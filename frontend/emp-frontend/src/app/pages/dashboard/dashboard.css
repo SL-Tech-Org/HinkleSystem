@@ -7,7 +7,6 @@
     --border: #DDE0E5;
     --muted: #68727D;
     --surface: #FFFFFF;
-    --background: #F7F9FC;
 }
 
 .dashboard {
@@ -31,7 +30,7 @@
 .dashboard-heading p {
     margin: 0;
     color: var(--muted);
-    font-size: 15px;
+    font-size: 20px;
     line-height: 1.5;
 }
 
@@ -53,7 +52,7 @@
 .metric-card h2 {
     margin: 0 0 16px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 18px;
     font-weight: 500;
     line-height: 1.5;
 }
@@ -96,7 +95,7 @@
 .appointments-section td {
     padding: 16px;
     border-bottom: 1px solid var(--border);
-    font-size: 14px;
+    font-size: 18px;
     line-height: 1.5;
     white-space: nowrap;
 }
