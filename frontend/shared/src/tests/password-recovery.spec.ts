@@ -5,16 +5,9 @@ import { NgForm } from '@angular/forms';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FirebaseError } from 'firebase/app';
-import { confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ForgotPassword } from '../lib/auth/password-recovery/forgot-password';
-import { ResetPassword } from '../lib/auth/password-recovery/reset-password';
-
-vi.mock('firebase/auth', async importOriginal => ({
-    ...(await importOriginal<typeof import('firebase/auth')>()),
-    verifyPasswordResetCode: vi.fn(),
-    confirmPasswordReset: vi.fn()
-}));
+import { PASSWORD_RESET_ACTIONS, ResetPassword } from '../lib/auth/password-recovery/reset-password';
 
 describe('ForgotPassword', () => {
     let component: ForgotPassword;
@@ -48,7 +41,7 @@ describe('ForgotPassword', () => {
     it('shows an error when the request cannot be delivered', async () => {
         component.email = 'customer@example.com';
         const pending = component.request({invalid: false} as NgForm);
-        http.expectOne('/api/auth/password-reset?language=fr').flush(null,
+        http.expectOne(req => req.url === '/api/auth/password-reset').flush(null,
             {status: 503, statusText: 'Service Unavailable'});
         await pending;
         expect(component.failed()).toBe(true);
@@ -75,14 +68,17 @@ describe('ResetPassword', () => {
     let fixture: ComponentFixture<ResetPassword>;
     let replaceState: ReturnType<typeof vi.fn>;
     let fragment: string | null;
+    let actions: {verify: ReturnType<typeof vi.fn>; confirm: ReturnType<typeof vi.fn>};
 
     beforeEach(() => {
         vi.clearAllMocks();
         fragment = 'oobCode=' + code;
         replaceState = vi.fn();
+        actions = {verify: vi.fn(), confirm: vi.fn()};
         TestBed.configureTestingModule({
             imports: [ResetPassword],
             providers: [
+                {provide: PASSWORD_RESET_ACTIONS, useValue: actions},
                 {provide: ActivatedRoute, useValue: {snapshot: {
                     queryParamMap: {get: () => 'en'}, get fragment() { return fragment; }
                 }}},
@@ -98,36 +94,42 @@ describe('ResetPassword', () => {
         fixture.detectChanges();
         expect(component.state()).toBe('invalid');
         expect(replaceState).toHaveBeenCalledWith('/reset-password', 'lang=en');
-        expect(verifyPasswordResetCode).not.toHaveBeenCalled();
+        expect(actions.verify).not.toHaveBeenCalled();
     });
 
     it('rejects an expired link', async () => {
-        vi.mocked(verifyPasswordResetCode).mockRejectedValueOnce(new FirebaseError('auth/expired-action-code', 'Expired'));
+        actions.verify.mockRejectedValueOnce(new FirebaseError('auth/expired-action-code', 'Expired'));
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('invalid'));
     });
 
     it('validates confirmation and changes a password only once', async () => {
-        vi.mocked(verifyPasswordResetCode).mockResolvedValueOnce('customer@example.com');
-        vi.mocked(confirmPasswordReset).mockResolvedValueOnce(undefined);
+        actions.verify.mockResolvedValueOnce('customer@example.com');
+        actions.confirm.mockResolvedValueOnce(undefined);
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = 'NewPassword1';
         component.confirmation = 'Different1';
         await component.submit({invalid: false} as NgForm);
         expect(component.mismatch()).toBe(true);
-        expect(confirmPasswordReset).not.toHaveBeenCalled();
+        expect(actions.confirm).not.toHaveBeenCalled();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+            .toContain('Passwords');
         component.confirmation = 'NewPassword1';
         await component.submit({invalid: false} as NgForm);
-        expect(confirmPasswordReset).toHaveBeenCalledWith(expect.anything(), code, 'NewPassword1');
+        expect(actions.confirm).toHaveBeenCalledWith(code, 'NewPassword1');
         expect(component.state()).toBe('success');
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="status"]').textContent)
+            .toContain('password has been changed');
         await component.submit({invalid: false} as NgForm);
-        expect(confirmPasswordReset).toHaveBeenCalledTimes(1);
+        expect(actions.confirm).toHaveBeenCalledTimes(1);
     });
 
     it('rejects a used code when saving the new password', async () => {
-        vi.mocked(verifyPasswordResetCode).mockResolvedValueOnce('customer@example.com');
-        vi.mocked(confirmPasswordReset).mockRejectedValueOnce(new FirebaseError('auth/invalid-action-code', 'Used'));
+        actions.verify.mockResolvedValueOnce('customer@example.com');
+        actions.confirm.mockRejectedValueOnce(new FirebaseError('auth/invalid-action-code', 'Used'));
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = component.confirmation = 'NewPassword1';
@@ -136,8 +138,8 @@ describe('ResetPassword', () => {
     });
 
     it('shows a retryable error for a temporary failure', async () => {
-        vi.mocked(verifyPasswordResetCode).mockResolvedValueOnce('customer@example.com');
-        vi.mocked(confirmPasswordReset).mockRejectedValueOnce(new Error('Network'));
+        actions.verify.mockResolvedValueOnce('customer@example.com');
+        actions.confirm.mockRejectedValueOnce(new Error('Network'));
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = component.confirmation = 'NewPassword1';
@@ -145,5 +147,8 @@ describe('ResetPassword', () => {
         expect(component.failed()).toBe(true);
         expect(component.state()).toBe('ready');
         expect(component.loading()).toBe(false);
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('[role="alert"]').textContent)
+            .toContain('Could not reset');
     });
 });

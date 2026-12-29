@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, InjectionToken, OnInit, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
@@ -6,6 +6,17 @@ import { FirebaseError } from 'firebase/app';
 import { confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
 import { auth } from '../../config/firebase.config';
 import { LanguageService } from '../../i18n/language.service';
+
+export const PASSWORD_RESET_ACTIONS = new InjectionToken<{
+    verify: (code: string) => Promise<string>;
+    confirm: (code: string, password: string) => Promise<void>;
+}>('Password reset actions', {
+    providedIn: 'root',
+    factory: () => ({
+        verify: code => verifyPasswordResetCode(auth, code),
+        confirm: (code, password) => confirmPasswordReset(auth, code, password)
+    })
+});
 
 @Component({
     selector: 'lib-reset-password',
@@ -52,6 +63,7 @@ export class ResetPassword implements OnInit {
     private readonly route = inject(ActivatedRoute);
     private readonly location = inject(Location);
     private readonly i18n = inject(LanguageService);
+    private readonly reset = inject(PASSWORD_RESET_ACTIONS);
     readonly text = this.i18n.text;
     readonly state = signal<'checking' | 'ready' | 'invalid' | 'success'>('checking');
     readonly loading = signal(false);
@@ -77,7 +89,7 @@ export class ResetPassword implements OnInit {
             return;
         }
         this.code = code;
-        void verifyPasswordResetCode(auth, code).then(
+        void this.reset.verify(code).then(
             () => this.state.set('ready'),
             () => this.state.set('invalid')
         );
@@ -90,7 +102,7 @@ export class ResetPassword implements OnInit {
         this.loading.set(true);
         this.failed.set(false);
         try {
-            await confirmPasswordReset(auth, this.code, this.password);
+            await this.reset.confirm(this.code, this.password);
             this.code = null;
             this.password = '';
             this.confirmation = '';
