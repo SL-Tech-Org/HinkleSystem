@@ -173,6 +173,29 @@ export class Dashboard implements OnInit {
         }).format(new Date(value));
     }
 
+    todayLabel(): string {
+        const today = this.scheduleToday();
+
+        if (!today) return '';
+
+        return new Intl.DateTimeFormat(this.i18n.locale(), {
+            dateStyle: 'medium',
+            timeZone: 'America/Toronto'
+        }).format(new Date(`${today}T12:00:00`));
+    }
+
+    monthLabel(): string {
+        const today = this.scheduleToday();
+
+        if (!today) return '';
+
+        return new Intl.DateTimeFormat(this.i18n.locale(), {
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'America/Toronto'
+        }).format(new Date(`${today}T12:00:00`));
+    }
+
     timeLabel(value: string): string {
         return new Intl.DateTimeFormat(this.i18n.locale(), {
             hour: 'numeric',
@@ -185,31 +208,3 @@ export class Dashboard implements OnInit {
         return this.i18n.translate(status);
     }
 }
-
-// import { Component, computed, inject } from '@angular/core';
-// import { AuthorizationService, LanguageService, Role } from 'shared';
-
-// @Component({
-//     selector: 'app-dashboard',
-//     template: '<h1>{{ greeting() }}</h1>',
-//     styles: ['h1 { margin: 0; color: #002147; font-size: 28px; line-height: 1.3; }'],
-//     templateUrl: './dashboard.html',
-//     styleUrl: './dashboard.css'
-// })
-// export class Dashboard {
-//     private readonly i18n = inject(LanguageService);
-//     private readonly authorization = inject(AuthorizationService);
-//     readonly text = this.i18n.text;
-
-// readonly isOwner = computed(
-//     () => this.authorization.user()?.role === Role.OWNER
-// );
-
-//     readonly greeting = computed(() => {
-//         const text = this.i18n.text();
-
-//         return this.authorization.user()?.role === Role.OWNER
-//             ? text.welcomeOwner
-//             : text.welcomeBack;
-//     });
-// }
