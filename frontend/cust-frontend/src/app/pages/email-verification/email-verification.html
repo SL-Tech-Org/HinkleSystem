@@ -1,0 +1,177 @@
+<main class="verification-page">
+
+    <section class="verification-card"
+             aria-labelledby="verification-title"
+             aria-live="polite">
+
+        <img src="/images/LogoForLightBg.svg"
+             alt="Lave-Auto Kimber"
+             class="logo"/>
+
+        @switch (state()) {
+
+            @case ('success') {
+                <div class="status-icon success"
+                     aria-hidden="true">✓</div>
+
+                <h1 id="verification-title">
+                    {{ text().verificationSuccessTitle }}
+                </h1>
+
+                <p>{{ text().verificationSuccessBody }}</p>
+            }
+
+            @case ('expired') {
+                <div class="status-icon failure"
+                     aria-hidden="true">!</div>
+
+                <h1 id="verification-title">
+                    {{ text().verificationExpiredTitle }}
+                </h1>
+
+                <p>{{ text().verificationExpiredBody }}</p>
+            }
+
+            @case ('invalid') {
+                <div class="status-icon failure"
+                     aria-hidden="true">!</div>
+
+                <h1 id="verification-title">
+                    {{ text().verificationInvalidTitle }}
+                </h1>
+
+                <p>{{ text().verificationInvalidBody }}</p>
+            }
+
+            @case ('used') {
+                <div class="status-icon neutral"
+                     aria-hidden="true">✓</div>
+
+                <h1 id="verification-title">
+                    {{ text().verificationUsedTitle }}
+                </h1>
+
+                <p>{{ text().verificationUsedBody }}</p>
+            }
+
+            @default {
+                <div class="status-icon neutral"
+                     aria-hidden="true">✉</div>
+
+                <h1 id="verification-title">
+                    {{ text().verifyEmailTitle }}
+                </h1>
+
+                <p>{{ text().verificationReadyBody }}</p>
+
+                @if (errorMessage()) {
+                    <div class="error-message" role="alert">
+                        {{ errorMessage() }}
+                    </div>
+                }
+
+                <button type="button"
+                        class="primary-button"
+                        [disabled]="state() === 'loading'"
+                        (click)="verifyEmail()">
+
+                    {{ state() === 'loading'
+                    ? text().verifyingEmail
+                    : text().verifyEmailAction }}
+                </button>
+            }
+        }
+        @if (
+            state() === 'expired' ||
+            state() === 'invalid' ||
+            state() === 'used'
+                ) {
+            <div class="resend-section">
+
+                @if (resendSuccess()) {
+                    <div class="success-message" role="status">
+                        {{ text().verificationResendRequested }}
+                    </div>
+                }
+
+                @if (resendError()) {
+                    <div class="error-message" role="alert">
+                        {{ resendError() }}
+                    </div>
+                }
+
+                @if (resendReady()) {
+
+                    @if (resendAccountEmail()) {
+
+                        <p class="account-label">
+                            {{ text().verificationResendAccount }}
+                        </p>
+
+                        <strong class="account-email">
+                            {{ resendAccountEmail() }}
+                        </strong>
+
+                        <button type="button"
+                                class="primary-button"
+                                [disabled]="isResending()"
+                                (click)="requestReplacement()">
+
+                            {{ isResending()
+                            ? text().sendingVerificationEmail
+                            : text().resendVerificationEmail }}
+                        </button>
+
+                    } @else {
+
+                        <p>{{ text().verificationResendSignIn }}</p>
+
+                        <form #resendForm="ngForm"
+                              (ngSubmit)="requestReplacement()">
+
+                            <div class="form-group">
+                                <label for="resendEmail">
+                                    {{ text().email }}
+                                </label>
+
+                                <input id="resendEmail"
+                                       name="resendEmail"
+                                       type="email"
+                                       [(ngModel)]="resendEmail"
+                                       autocomplete="email"
+                                       required
+                                       email/>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="resendPassword">
+                                    {{ text().password }}
+                                </label>
+
+                                <input id="resendPassword"
+                                       name="resendPassword"
+                                       type="password"
+                                       [(ngModel)]="resendPassword"
+                                       autocomplete="current-password"
+                                       required/>
+                            </div>
+
+                            <button type="submit"
+                                    class="primary-button"
+                                    [disabled]="resendForm.invalid || isResending()">
+
+                                {{ isResending()
+                                ? text().sendingVerificationEmail
+                                : text().resendVerificationEmail }}
+                            </button>
+
+                        </form>
+                    }
+                }
+
+            </div>
+        }
+
+    </section>
+
+</main>

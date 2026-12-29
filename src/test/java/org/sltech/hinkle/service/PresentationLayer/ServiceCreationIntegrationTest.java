@@ -41,6 +41,9 @@ class ServiceCreationIntegrationTest {
             FirebaseToken token = mock(FirebaseToken.class);
             when(token.getUid()).thenReturn("test-" + role);
             when(token.getClaims()).thenReturn(Map.of("role", role));
+            if ("CUSTOMER".equals(role)) {
+                when(token.isEmailVerified()).thenReturn(true);
+            }
             when(firebaseAuth.verifyIdToken(role)).thenReturn(token);
         }
     }

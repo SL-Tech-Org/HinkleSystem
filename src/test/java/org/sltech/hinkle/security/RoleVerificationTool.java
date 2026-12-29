@@ -10,10 +10,14 @@ public class RoleVerificationTool {
 
     public static void main(String[] args) throws Exception {
 
-        new RoleVerificationTool().run(args, System.getenv("FIREBASE_PROJECT_ID"));
+        new RoleVerificationTool().run(
+                args,
+                System.getenv("FIREBASE_PROJECT_ID")
+        );
     }
 
     void run(String[] args, String projectId) throws Exception {
+
         FirebaseOptions options = FirebaseOptions.builder()
                 .setCredentials(
                         GoogleCredentials.getApplicationDefault()
@@ -27,12 +31,18 @@ public class RoleVerificationTool {
             FirebaseAuth auth = FirebaseAuth.getInstance(app);
 
             for (String email : args) {
+
                 UserRecord user = auth.getUserByEmail(email);
 
                 System.out.println("Email: " + user.getEmail());
                 System.out.println("UID: " + user.getUid());
+
                 System.out.println("Role: "
                         + user.getCustomClaims().get("role"));
+
+                System.out.println("Email verified: "
+                        + user.isEmailVerified());
+
                 System.out.println("--------------------");
             }
         } finally {
