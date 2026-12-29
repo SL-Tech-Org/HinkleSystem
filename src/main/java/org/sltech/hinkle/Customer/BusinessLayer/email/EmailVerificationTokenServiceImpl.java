@@ -134,7 +134,9 @@ public class EmailVerificationTokenServiceImpl
                 throw new IllegalArgumentException();
             }
 
-            return customerBaseUrl.replaceAll("/+$", "");
+            return customerBaseUrl.endsWith("/")
+                    ? customerBaseUrl.substring(0, customerBaseUrl.length() - 1)
+                    : customerBaseUrl;
 
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(

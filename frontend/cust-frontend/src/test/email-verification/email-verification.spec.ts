@@ -353,9 +353,15 @@ describe('EmailVerification', () => {
 
             await verification;
 
+            expect(component.state()).toBe('success');
+
             await component.verifyEmail();
 
             http.expectNone(CONFIRM_URL);
+
+            expect(component.state()).toBe('success');
+
+            expect(location.replaceState).toHaveBeenCalledTimes(1);
         }
     );
 
