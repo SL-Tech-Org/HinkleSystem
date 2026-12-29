@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# Install as root: /usr/local/sbin/hinkle-production-control (mode 0700).
+bundle="${1:-}"
+base=/home/deploy/hinkle-preview/incoming
+canonical="$(realpath -e -- "$bundle")"
+[[ "$canonical" == "$base/"* ]] || { echo 'Invalid bundle path' >&2; exit 2; }
+for path in hinkle.jar customer/index.html staff/index.html; do
+    [[ -s "$canonical/$path" ]] || { echo "Missing $path" >&2; exit 2; }
+done
+command -v rsync >/dev/null || { echo 'Install rsync on the VPS' >&2; exit 2; }
+
+exec 9>/var/lock/hinkle-production-deploy.lock
+flock -x 9
+
+# Verify a local database backup succeeds before applying possible migrations.
+systemctl start hinkle-backup.service
+
+jar=/home/deploy/hinkle/build/libs/hinkle.jar
+customer=/home/deploy/hinkle-test-site/customer
+staff=/home/deploy/hinkle-test-site/staff
+previous="$(mktemp -d /var/tmp/hinkle-deploy.XXXXXX)"
+trap 'rm -rf -- "$previous"' EXIT
+cp -a "$jar" "$previous/hinkle.jar"
+cp -a "$customer" "$previous/customer"
+cp -a "$staff" "$previous/staff"
+
+install -o deploy -g deploy -m 0644 "$canonical/hinkle.jar" "$jar"
+systemctl restart hinkle-backend.service
+healthy=false
+for attempt in {1..30}; do
+    if curl -fsS http://127.0.0.1:8080/actuator/health | grep -q '"status":"UP"'; then
+        healthy=true
+        break
+    fi
+    sleep 2
+done
+if [[ "$healthy" != true ]]; then
+    install -o deploy -g deploy -m 0644 "$previous/hinkle.jar" "$jar"
+    systemctl restart hinkle-backend.service
+    echo 'Backend health failed; previous JAR restored. Inspect database migrations.' >&2
+    exit 1
+fi
+
+if ! rsync -a --delete --delay-updates "$canonical/customer/" "$customer/" ||
+   ! rsync -a --delete --delay-updates "$canonical/staff/" "$staff/"; then
+    rsync -a --delete "$previous/customer/" "$customer/"
+    rsync -a --delete "$previous/staff/" "$staff/"
+    echo 'Portal copy failed; previous files restored.' >&2
+    exit 1
+fi
+
+echo 'Production backend healthy; both portals updated.'
+rm -rf -- "$canonical"

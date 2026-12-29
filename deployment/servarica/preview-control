@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# Install as root: /usr/local/sbin/hinkle-preview-control (mode 0700).
+# GitHub may invoke only the two validated operations through narrow sudoers.
+base=/home/deploy/hinkle-preview
+state=/var/lib/hinkle-preview
+templates=/usr/local/share/hinkle-preview
+compose=preview.compose.yaml
+mkdir -p "$state/waiting" "$base/sites" "$base/incoming"
+exec 9>"$state/lock"
+flock -x 9
+
+action="${1:-}"
+pr="${2:-}"
+[[ "$pr" =~ ^[1-9][0-9]{0,7}$ ]] || { echo 'Invalid PR number' >&2; exit 2; }
+
+slot_for_pr() {
+    local slot
+    for slot in 1 2 3; do
+        if [[ -f "$state/slot-$slot.pr" ]] && [[ "$(cat "$state/slot-$slot.pr")" == "$pr" ]]; then
+            printf '%s' "$slot"
+            return 0
+        fi
+    done
+    return 1
+}
+
+compose_for_slot() {
+    local slot="$1"
+    docker compose -p "hinkle-preview-$slot" \
+        --env-file "$state/slot-$slot.env" \
+        -f "$base/sites/slot-$slot/compose.yaml" "${@:2}"
+}
+
+new_slot=false
+slot=''
+previous_jar=''
+cleanup_failed_deploy() {
+    local status=$?
+    trap - EXIT
+    if (( status != 0 )) && [[ "$new_slot" == false && -n "$previous_jar" ]]; then
+        cp "$previous_jar" "$base/sites/slot-$slot/hinkle.jar"
+        compose_for_slot "$slot" up -d api --build --wait || true
+    fi
+    if (( status != 0 )) && [[ "$new_slot" == true ]]; then
+        local network="hinkle-preview-${slot}_internal"
+        local translator
+        translator="$(docker compose --project-directory /home/deploy/hinkle \
+            --env-file /home/deploy/hinkle/.env -f /home/deploy/hinkle/compose.yaml ps -q translator 2>/dev/null || true)"
+        if [[ -n "$translator" ]]; then
+            docker network disconnect -f "$network" "$translator" 2>/dev/null || true
+        fi
+        if [[ -f "$base/sites/slot-$slot/compose.yaml" ]]; then
+            compose_for_slot "$slot" down --volumes --remove-orphans || true
+        fi
+        rm -rf -- "$base/sites/slot-$slot"
+        rm -f -- "$state/slot-$slot.pr" "$state/slot-$slot.env"
+    fi
+    if [[ -n "$previous_jar" ]]; then rm -f -- "$previous_jar"; fi
+    exit "$status"
+}
+
+case "$action" in
+    deploy)
+        trap cleanup_failed_deploy EXIT
+        bundle="${3:-}"
+        run_id="${4:-}"
+        [[ "$run_id" =~ ^[1-9][0-9]{0,15}$ ]] || { echo 'Invalid Actions run ID' >&2; exit 2; }
+        canonical="$(realpath -e -- "$bundle")"
+        [[ "$canonical" == "$base/incoming/"* ]] || { echo 'Invalid bundle path' >&2; exit 2; }
+        for path in hinkle.jar customer/index.html staff/index.html; do
+            [[ -s "$canonical/$path" ]] || { echo "Missing $path" >&2; exit 2; }
+        done
+        [[ -s "$templates/Dockerfile" && -s "$templates/$compose" ]] || exit 2
+        if slot="$(slot_for_pr)"; then
+            :
+        else
+            slot=''
+            for candidate in 1 2 3; do
+                if [[ ! -e "$state/slot-$candidate.pr" ]]; then slot="$candidate"; break; fi
+            done
+            if [[ -z "$slot" ]]; then
+                printf '%s\n' "$run_id" > "$state/waiting/$pr"
+                rm -rf -- "$canonical"
+                echo 'status=queued'
+                echo 'All three preview slots are occupied; retry after a PR closes.'
+                exit 0
+            fi
+            printf '%s\n' "$pr" > "$state/slot-$slot.pr"
+            printf 'PREVIEW_PORT=%s\nPREVIEW_DB_PASSWORD=%s\n' \
+                "810$slot" "$(openssl rand -hex 32)" > "$state/slot-$slot.env"
+            new_slot=true
+        fi
+        site="$base/sites/slot-$slot"
+        release="$site/releases/$(date -u +%Y%m%dT%H%M%S)-$$"
+        mkdir -p "$release/customer" "$release/staff"
+        cp -a "$canonical/hinkle.jar" "$release/hinkle.jar"
+        cp -a "$canonical/customer/." "$release/customer/"
+        cp -a "$canonical/staff/." "$release/staff/"
+        cp "$templates/Dockerfile" "$templates/$compose" "$release/"
+        cp "$templates/$compose" "$site/compose.yaml"
+        cp "$templates/Dockerfile" "$site/Dockerfile"
+        if [[ "$new_slot" == false && -s "$site/hinkle.jar" ]]; then
+            previous_jar="$(mktemp "$state/.previous-jar.XXXXXX")"
+            cp "$site/hinkle.jar" "$previous_jar"
+        fi
+        cp "$release/hinkle.jar" "$site/hinkle.jar"
+        cd "$site"
+        if ! compose_for_slot "$slot" up -d db --wait; then exit 1; fi
+        network="hinkle-preview-${slot}_internal"
+        translator="$(docker compose --project-directory /home/deploy/hinkle \
+            --env-file /home/deploy/hinkle/.env -f /home/deploy/hinkle/compose.yaml ps -q translator)"
+        [[ -n "$translator" ]] || { echo 'Live translator is not running' >&2; exit 1; }
+        if ! docker inspect "$translator" --format '{{json .NetworkSettings.Networks}}' | grep -q '"'"$network"'"'; then
+            docker network connect --alias translator "$network" "$translator"
+        fi
+        compose_for_slot "$slot" up -d api --build --wait
+        healthy=false
+        for attempt in {1..30}; do
+            if curl -fsS "http://127.0.0.1:810$slot/actuator/health" | grep -q '"status":"UP"'; then
+                healthy=true
+                break
+            fi
+            sleep 2
+        done
+        [[ "$healthy" == true ]] || { echo 'Preview API did not become healthy' >&2; exit 1; }
+        # Synthetic availability only; never import the customer database.
+        compose_for_slot "$slot" exec -T db psql -v ON_ERROR_STOP=1 -U hinkle -d hinkle <<'SQL'
+INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active)
+SELECT 'preview-technician', service_id, 1, TRUE
+FROM offered_services
+WHERE active = TRUE
+ON CONFLICT (employee_id, service_id)
+DO UPDATE SET capacity = EXCLUDED.capacity, active = TRUE;
+SQL
+        ln -s "releases/$(basename "$release")" "$site/current.next"
+        mv -Tf "$site/current.next" "$site/current"
+        mapfile -t old_releases < <(find "$site/releases" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | tail -n +4)
+        for old in "${old_releases[@]}"; do rm -rf -- "$site/releases/$old"; done
+        echo "slot=$slot"
+        rm -f -- "$state/waiting/$pr"
+        rm -rf -- "$canonical"
+        echo "customer=https://preview-$slot.hinkle-customer.duckdns.org/"
+        echo "staff=https://preview-$slot.hinkle-staff.duckdns.org/"
+        ;;
+    remove)
+        rm -f -- "$state/waiting/$pr"
+        if ! slot="$(slot_for_pr)"; then echo 'Preview already removed'; exit 0; fi
+        site="$base/sites/slot-$slot"
+        if [[ -f "$site/compose.yaml" ]]; then
+            network="hinkle-preview-${slot}_internal"
+            translator="$(docker compose --project-directory /home/deploy/hinkle \
+                --env-file /home/deploy/hinkle/.env -f /home/deploy/hinkle/compose.yaml ps -q translator || true)"
+            if [[ -n "$translator" ]]; then
+                docker network disconnect -f "$network" "$translator" 2>/dev/null || true
+            fi
+            compose_for_slot "$slot" down --volumes --remove-orphans
+        fi
+        rm -rf -- "$site"
+        rm -f -- "$state/slot-$slot.env" "$state/slot-$slot.pr"
+        echo "Removed PR $pr from slot $slot"
+        for waiting in "$state"/waiting/*; do
+            [[ -f "$waiting" ]] || break
+            echo "rerun_id=$(cat "$waiting")"
+            rm -f -- "$waiting"
+            break
+        done
+        ;;
+    *) echo 'Usage: hinkle-preview-control deploy PR BUNDLE | remove PR' >&2; exit 2 ;;
+esac

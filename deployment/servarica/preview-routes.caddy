@@ -1,0 +1,18 @@
+preview-1.hinkle-customer.duckdns.org {
+    import preview-site 1 customer
+}
+preview-1.hinkle-staff.duckdns.org {
+    import preview-site 1 staff
+}
+preview-2.hinkle-customer.duckdns.org {
+    import preview-site 2 customer
+}
+preview-2.hinkle-staff.duckdns.org {
+    import preview-site 2 staff
+}
+preview-3.hinkle-customer.duckdns.org {
+    import preview-site 3 customer
+}
+preview-3.hinkle-staff.duckdns.org {
+    import preview-site 3 staff
+}
