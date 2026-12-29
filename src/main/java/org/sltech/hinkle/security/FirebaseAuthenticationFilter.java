@@ -72,6 +72,12 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
+        if (role == Role.CUSTOMER && !decodedToken.isEmailVerified()) {
+            SecurityContextHolder.clearContext();
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
         var authorities = List.of(
                 new SimpleGrantedAuthority("ROLE_" + role.name())
         );
@@ -93,14 +99,14 @@ public class FirebaseAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
 
-        boolean skip = HttpMethod.POST.matches(request.getMethod())
-                && "/api/customers/register".equals(request.getServletPath());
+        String path = request.getServletPath();
 
-        System.out.println("Registration filter check: "
-                + request.getMethod() + " " + request.getServletPath()
-                + ", skip=" + skip);
-
-        return skip;
-
+        return HttpMethod.POST.matches(request.getMethod())
+                && (
+                "/api/customers/register".equals(path)
+                        || "/api/customers/email-verification".equals(path)
+                        || "/api/customers/validate-email".equals(path)
+                        || "/api/customers/email-verification/confirm".equals(path)
+        );
     }
 }

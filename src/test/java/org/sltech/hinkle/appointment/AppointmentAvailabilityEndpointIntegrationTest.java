@@ -79,6 +79,9 @@ class AppointmentAvailabilityEndpointIntegrationTest {
             FirebaseToken token = mock(FirebaseToken.class);
             when(token.getUid()).thenReturn("availability-test-" + role.name());
             when(token.getClaims()).thenReturn(Map.of("role", role.name()));
+            if (role == Role.CUSTOMER) {
+                when(token.isEmailVerified()).thenReturn(true);
+            }
             when(firebaseAuth.verifyIdToken(role.name())).thenReturn(token);
         }
 
@@ -294,6 +297,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         String secondVehicleLabel = "customer-two-" + UUID.randomUUID();
 
         FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.isEmailVerified()).thenReturn(true);
         when(secondToken.getUid()).thenReturn(secondFirebaseUid);
         when(secondToken.getClaims()).thenReturn(Map.of("role", Role.CUSTOMER.name()));
         when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER")).thenReturn(secondToken);
@@ -371,6 +375,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         String secondFirebaseUid = "ownership-test-second-customer";
 
         FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.isEmailVerified()).thenReturn(true);
         when(secondToken.getUid()).thenReturn(secondFirebaseUid);
         when(secondToken.getClaims()).thenReturn(Map.of("role", Role.CUSTOMER.name()));
         when(firebaseAuth.verifyIdToken("SECOND_CUSTOMER")).thenReturn(secondToken);
@@ -812,6 +817,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 "rescheduling-test-" + UUID.randomUUID();
 
         FirebaseToken secondToken = mock(FirebaseToken.class);
+        when(secondToken.isEmailVerified()).thenReturn(true);
 
         when(secondToken.getUid()).thenReturn(secondFirebaseUid);
         when(secondToken.getClaims())
