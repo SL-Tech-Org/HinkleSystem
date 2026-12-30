@@ -101,7 +101,6 @@ export class Employees implements OnInit {
 
   async submitEmployee(form: NgForm): Promise<void> {
     if (this.isSaving()) {
-      await signOut(employeeRegistrationAuth);
       return;
     }
 
@@ -165,6 +164,9 @@ export class Employees implements OnInit {
       // Clear only the secondary employee session.
       void signOut(employeeRegistrationAuth).catch(() => { });
     } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 503) {
+        await signOut(employeeRegistrationAuth);
+      }
       this.handleCreateError(error);
     } finally {
       this.isSaving.set(false);
