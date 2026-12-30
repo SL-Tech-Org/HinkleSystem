@@ -26,6 +26,10 @@ containing it has merged and the backend JAR has deployed. Restart the backend
 after changing the environment file and verify the health endpoint. Do not
 print the API key or encryption key in logs or terminal output.
 
+Password reset emails for employees and owners use the matching staff DuckDNS
+site in production and each preview slot. For a deployment on custom domains,
+set `HINKLE_STAFF_BASE_URL` to the staff site's HTTPS origin.
+
 Preview containers read a **separate** root-owned file on the VPS. Before
 deploying a preview with this configuration, create it with mode `0600`:
 

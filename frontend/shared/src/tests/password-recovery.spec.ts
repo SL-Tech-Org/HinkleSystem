@@ -68,11 +68,13 @@ describe('ResetPassword', () => {
     let fixture: ComponentFixture<ResetPassword>;
     let replaceState: ReturnType<typeof vi.fn>;
     let fragment: string | null;
+    let portalType: 'CUSTOMER' | 'STAFF';
     let actions: {verify: ReturnType<typeof vi.fn>; confirm: ReturnType<typeof vi.fn>};
 
     beforeEach(() => {
         vi.clearAllMocks();
         fragment = 'oobCode=' + code;
+        portalType = 'CUSTOMER';
         replaceState = vi.fn();
         actions = {verify: vi.fn(), confirm: vi.fn()};
         TestBed.configureTestingModule({
@@ -80,17 +82,22 @@ describe('ResetPassword', () => {
             providers: [
                 {provide: PASSWORD_RESET_ACTIONS, useValue: actions},
                 {provide: ActivatedRoute, useValue: {snapshot: {
-                    queryParamMap: {get: () => 'en'}, get fragment() { return fragment; }
+                    queryParamMap: {get: () => 'en'}, get fragment() { return fragment; },
+                    get data() { return {portalType}; }
                 }}},
                 {provide: Location, useValue: {replaceState}}
             ]
         });
+    });
+
+    function createComponent(): void {
         fixture = TestBed.createComponent(ResetPassword);
         component = fixture.componentInstance;
-    });
+    }
 
     it('rejects a missing reset code and removes it from browser history', () => {
         fragment = null;
+        createComponent();
         fixture.detectChanges();
         expect(component.state()).toBe('invalid');
         expect(replaceState).toHaveBeenCalledWith('/reset-password', 'lang=en');
@@ -99,6 +106,7 @@ describe('ResetPassword', () => {
 
     it('rejects an expired link', async () => {
         actions.verify.mockRejectedValueOnce(new FirebaseError('auth/expired-action-code', 'Expired'));
+        createComponent();
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('invalid'));
     });
@@ -106,6 +114,7 @@ describe('ResetPassword', () => {
     it('validates confirmation and changes a password only once', async () => {
         actions.verify.mockResolvedValueOnce('customer@example.com');
         actions.confirm.mockResolvedValueOnce(undefined);
+        createComponent();
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = 'NewPassword1';
@@ -127,9 +136,27 @@ describe('ResetPassword', () => {
         expect(actions.confirm).toHaveBeenCalledTimes(1);
     });
 
+    it.each(['CUSTOMER', 'STAFF'] as const)('shows only the local login button for %s', async portal => {
+        portalType = portal;
+        actions.verify.mockResolvedValueOnce('account@example.com');
+        actions.confirm.mockResolvedValueOnce(undefined);
+        createComponent();
+        fixture.detectChanges();
+        await vi.waitFor(() => expect(component.state()).toBe('ready'));
+        component.password = component.confirmation = 'NewPassword1';
+        await component.submit({invalid: false} as NgForm);
+        fixture.detectChanges();
+
+        const links = fixture.nativeElement.querySelectorAll('a');
+        expect(links).toHaveLength(1);
+        expect(links[0].getAttribute('href')).toBe('/login');
+        expect(links[0].textContent.trim()).toBe('Return to ' + portal.toLowerCase() + ' login');
+    });
+
     it('rejects a used code when saving the new password', async () => {
         actions.verify.mockResolvedValueOnce('customer@example.com');
         actions.confirm.mockRejectedValueOnce(new FirebaseError('auth/invalid-action-code', 'Used'));
+        createComponent();
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = component.confirmation = 'NewPassword1';
@@ -140,6 +167,7 @@ describe('ResetPassword', () => {
     it('shows a retryable error for a temporary failure', async () => {
         actions.verify.mockResolvedValueOnce('customer@example.com');
         actions.confirm.mockRejectedValueOnce(new Error('Network'));
+        createComponent();
         fixture.detectChanges();
         await vi.waitFor(() => expect(component.state()).toBe('ready'));
         component.password = component.confirmation = 'NewPassword1';

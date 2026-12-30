@@ -24,7 +24,7 @@ export const routes: Routes = [
         }
     },
     { path: 'forgot-password', component: ForgotPassword },
-    { path: 'reset-password', component: ResetPassword },
+    { path: 'reset-password', component: ResetPassword, data: { portalType: 'STAFF' } },
     {
         path: 'access-denied',
         component: AccessDenied

@@ -31,8 +31,9 @@ export const PASSWORD_RESET_ACTIONS = new InjectionToken<{
                 <a href="/forgot-password">{{ text().requestAnotherLink }}</a>
             } @else if (state() === 'success') {
                 <p role="status">{{ text().passwordResetSuccess }}</p>
-                <p><a href="/login">{{ text().customerSignIn }}</a></p>
-                <p><a [href]="staffLoginUrl">{{ text().staffSignIn }}</a></p>
+                <a class="recovery-login-button" href="/login">
+                    {{ isStaffPortal ? text().staffSignIn : text().customerSignIn }}
+                </a>
             } @else {
                 <form #form="ngForm" (ngSubmit)="submit(form)">
                     <label for="new-password">{{ text().newPassword }}</label>
@@ -72,11 +73,7 @@ export class ResetPassword implements OnInit {
     password = '';
     confirmation = '';
     private code: string | null = null;
-    readonly staffLoginUrl = window.location.hostname.includes('hinkle-customer')
-        ? window.location.origin.replace('hinkle-customer', 'hinkle-staff') + '/login'
-        : ['localhost', '127.0.0.1'].includes(window.location.hostname)
-            ? window.location.protocol + '//' + window.location.hostname + ':4201/login'
-            : '/login';
+    readonly isStaffPortal = this.route.snapshot.data['portalType'] === 'STAFF';
 
     ngOnInit(): void {
         const language = this.route.snapshot.queryParamMap.get('lang');
