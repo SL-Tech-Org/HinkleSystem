@@ -23,4 +23,6 @@ public interface EmployeeServiceCapacityRepository extends JpaRepository<Employe
             """)
     List<EmployeeServiceCapacity> lockActiveCapacityRowsForEmployees(
             @Param("employeeIds") List<String> employeeIds);
+
+    List<EmployeeServiceCapacity> findAllByActiveTrue();
 }

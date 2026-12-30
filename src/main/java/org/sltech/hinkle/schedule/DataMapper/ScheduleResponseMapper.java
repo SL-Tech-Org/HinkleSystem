@@ -20,14 +20,28 @@ public class ScheduleResponseMapper {
                 shift.getStartsAt(), shift.getEndsAt());
     }
 
-    public ScheduleAppointmentResponseModel toAppointment(
-            AppointmentBooking booking, Service service, boolean conflict) {
-        ScheduleServiceNameResponseModel serviceName = service == null ? null
-                : new ScheduleServiceNameResponseModel(service.getName(),
-                        service.getEnglish() == null ? null : service.getEnglish().getName());
+    public ScheduleAppointmentResponseModel toAppointment(AppointmentBooking booking, Service service, boolean conflict) {
+        ScheduleServiceNameResponseModel serviceName =
+                service == null
+                        ? null
+                        : new ScheduleServiceNameResponseModel(
+                        service.getName(),
+                        service.getEnglish() == null
+                                ? null
+                                : service.getEnglish().getName()
+                );
 
-        return new ScheduleAppointmentResponseModel(booking.getId(), booking.getEmployeeId(),
-                booking.getStartsAt(), booking.getEndsAt(), booking.getStatus(), serviceName, conflict);
+        return new ScheduleAppointmentResponseModel(
+                booking.getId(),
+                booking.getAssignedEmployeeIds().stream()
+                        .sorted()
+                        .toList(),
+                booking.getStartsAt(),
+                booking.getEndsAt(),
+                booking.getStatus(),
+                serviceName,
+                conflict
+        );
     }
 
     public AppointmentDetailsResponseModel toDetails(

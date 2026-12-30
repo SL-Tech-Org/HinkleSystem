@@ -82,14 +82,14 @@ public class AppointmentAvailabilityService {
                 .toList();
     }
 
-
+    @Transactional(readOnly = true)
     public AvailabilityResponse getAvailability(
             UUID serviceId,
             LocalDate date) {
 
         return getAvailability(serviceId, date, null);
     }
-
+    @Transactional(readOnly = true)
     public AvailabilityResponse getAvailability(UUID serviceId, LocalDate date, Long excludedAppointmentId) {
         Service service =
                 services.findByIdAndActiveTrueAndMaxDurationIsNotNull(serviceId)
@@ -100,22 +100,31 @@ public class AppointmentAvailabilityService {
 
         List<BusinessHours> hours =
                 businessHours.findAllByDayOfWeekOrderByOpensAt(date.getDayOfWeek());
-        List<EmployeeServiceCapacity> qualifiedEmployees =
-                capacities.findAllByServiceIdAndActiveTrue(serviceId);
-        List<String> employeeIds =
-                qualifiedEmployees.stream()
-                        .map(EmployeeServiceCapacity::getEmployeeId)
-                        .distinct()
-                        .toList();
+        List<EmployeeServiceCapacity> activeCapacities = capacities.findAllByActiveTrue();
 
         LocalDateTime dayStart = date.atStartOfDay();
         LocalDateTime dayEnd = date.plusDays(1).atStartOfDay();
+
         List<AppointmentBooking> existing =
-                employeeIds.isEmpty()
-                        ? List.of()
-                        : appointments
-                                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                                        employeeIds, dayEnd, dayStart, AppointmentStatus.CANCELLED);
+                appointments
+                        .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                                dayEnd,
+                                dayStart
+                        )
+                        .stream()
+                        .filter(booking ->
+                                excludedAppointmentId == null
+                                        || !Objects.equals(
+                                        booking.getId(),
+                                        excludedAppointmentId))
+                        .toList();
+
+        Set<String> requiredEmployeeIds =
+                excludedAppointmentId == null
+                        ? Set.of()
+                        : appointments.findById(excludedAppointmentId)
+                        .map(AppointmentBooking::getAssignedEmployeeIds)
+                        .orElse(Set.of());
 
         Map<String, List<AppointmentBooking>> bookingsByEmployee = new HashMap<>();
 
@@ -152,13 +161,15 @@ public class AppointmentAvailabilityService {
 
                 if (startsAt.isAfter(now) && !overlapsBreak) {
                     LocalDateTime slotStart = startsAt;
-                    int freeCapacity = qualifiedEmployees.stream()
-                            .mapToInt(employee -> freeCapacity(
-                                    employee,
-                                    bookingsByEmployee.get(employee.getEmployeeId()),
+                    int freeCapacity =
+                            AppointmentCapacityPlanner.availableCapacity(
+                                    serviceId,
                                     slotStart,
-                                    endsAt))
-                            .sum();
+                                    endsAt,
+                                    existing,
+                                    activeCapacities,
+                                    requiredEmployeeIds
+                            );
 
                     slots.put(slotStart,
                             new AvailabilitySlot(slotStart, endsAt, freeCapacity > 0, freeCapacity));
@@ -175,41 +186,4 @@ public class AppointmentAvailabilityService {
         return new AvailabilityResponse(serviceId, date, service.getMaxDuration(), sortedSlots);
     }
 
-    private int freeCapacity(
-            EmployeeServiceCapacity employee,
-            List<AppointmentBooking> bookings,
-            LocalDateTime startsAt,
-            LocalDateTime endsAt) {
-        if (employee.getCapacity() <= 0) {
-            return 0;
-        }
-        if (bookings == null) {
-            return employee.getCapacity();
-        }
-
-        List<CapacityChange> changes = new ArrayList<>();
-        for (AppointmentBooking booking : bookings) {
-            LocalDateTime overlapStart =
-                    booking.getStartsAt().isAfter(startsAt) ? booking.getStartsAt() : startsAt;
-            LocalDateTime overlapEnd =
-                    booking.getEndsAt().isBefore(endsAt) ? booking.getEndsAt() : endsAt;
-            if (overlapStart.isBefore(overlapEnd)) {
-                changes.add(new CapacityChange(overlapStart, 1));
-                changes.add(new CapacityChange(overlapEnd, -1));
-            }
-        }
-
-        changes.sort(
-                Comparator.comparing(CapacityChange::at).thenComparingInt(CapacityChange::delta));
-        int concurrentAppointments = 0;
-        int peakConcurrentAppointments = 0;
-        for (CapacityChange change : changes) {
-            concurrentAppointments += change.delta();
-            peakConcurrentAppointments =
-                    Math.max(peakConcurrentAppointments, concurrentAppointments);
-        }
-        return Math.max(0, employee.getCapacity() - peakConcurrentAppointments);
-    }
-
-    private record CapacityChange(LocalDateTime at, int delta) {}
 }

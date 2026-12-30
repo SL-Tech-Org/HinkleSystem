@@ -3,8 +3,6 @@ package org.sltech.hinkle.appointment.BusinessLayer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +27,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.Set;
 
 import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Value;
@@ -145,12 +144,27 @@ public class AppointmentBookingService {
                 slot.endsAt(),
                 null);
 
-        String employeeId = lockAndFindAvailableEmployee(
-                request.serviceId(), slot.startsAt(), slot.endsAt());
-        AppointmentBooking appointment = appointments.saveAndFlush(new AppointmentBooking(
-                request.serviceId(), employeeId, customer.getCustomerId(), vehicle.getVehicleId(),
-                vehicle.getLabel(), vehicle.getVehicleType().name(),
-                slot.startsAt(), slot.endsAt()));
+        validateCapacityUnderLock(
+                request.serviceId(),
+                slot.startsAt(),
+                slot.endsAt(),
+                null,
+                Set.of()
+        );
+
+        AppointmentBooking appointment = appointments.saveAndFlush(
+                new AppointmentBooking(
+                        request.serviceId(),
+                        null,
+                        customer.getCustomerId(),
+                        vehicle.getVehicleId(),
+                        vehicle.getLabel(),
+                        vehicle.getVehicleType().name(),
+                        slot.startsAt(),
+                        slot.endsAt()
+                )
+        );
+
         history.save(new AppointmentStatusHistory(
                 appointment.getId(), null, appointment.getStatus(), appointment.getVersion(),
                 "Appointment created", authentication.getName(), Instant.now()));
@@ -210,11 +224,13 @@ public class AppointmentBookingService {
                 slot.endsAt(),
                 appointment.getId());
 
-        String employeeId = lockAndFindAvailableEmployee(
+        validateCapacityUnderLock(
                 appointment.getServiceId(),
                 slot.startsAt(),
                 slot.endsAt(),
-                appointment.getId());
+                appointment.getId(),
+                appointment.getAssignedEmployeeIds()
+        );
 
         validateReschedulingEligibility(appointment);
 
@@ -226,7 +242,8 @@ public class AppointmentBookingService {
         appointment.reschedule(
                 slot.startsAt(),
                 slot.endsAt(),
-                employeeId);
+                null
+        );
 
         AppointmentBooking updatedAppointment =
                 appointments.saveAndFlush(appointment);
@@ -318,97 +335,11 @@ public class AppointmentBookingService {
         }).toList();
     }
 
-    private String lockAndFindAvailableEmployee(UUID serviceId, LocalDateTime startsAt, LocalDateTime endsAt) {
-        return lockAndFindAvailableEmployee(
-                serviceId,
-                startsAt,
-                endsAt,
-                null);
-    }
-
-    private String lockAndFindAvailableEmployee(UUID serviceId, LocalDateTime startsAt, LocalDateTime endsAt, Long excludedAppointmentId) {
-        List<String> employeeIds = capacities.findAllByServiceIdAndActiveTrue(serviceId).stream()
-                .map(EmployeeServiceCapacity::getEmployeeId)
-                .distinct()
-                .sorted()
-                .toList();
-        if (employeeIds.isEmpty()) {
-            throw unavailableSlot();
-        }
-
-        List<EmployeeServiceCapacity> lockedRows =
-                capacities.lockActiveCapacityRowsForEmployees(employeeIds);
-        Map<String, EmployeeServiceCapacity> eligible = new HashMap<>();
-        lockedRows.stream()
-                .filter(capacity -> serviceId.equals(capacity.getServiceId()))
-                .forEach(capacity -> eligible.put(capacity.getEmployeeId(), capacity));
-
-        List<AppointmentBooking> overlaps =
-                appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        employeeIds, endsAt, startsAt, AppointmentStatus.CANCELLED);
-        Map<String, List<AppointmentBooking>> bookingsByEmployee = new HashMap<>();
-        overlaps.stream()
-                .filter(booking ->
-                        excludedAppointmentId == null
-                                || !Objects.equals(booking.getId(), excludedAppointmentId))
-                .forEach(booking ->
-                        bookingsByEmployee.computeIfAbsent(
-                                        booking.getEmployeeId(),
-                                        ignored -> new ArrayList<>())
-                                .add(booking));
-
-        return employeeIds.stream()
-                .map(eligible::get)
-                .filter(Objects::nonNull)
-                .filter(capacity -> freeCapacity(
-                        capacity, bookingsByEmployee.get(capacity.getEmployeeId()), startsAt, endsAt) > 0)
-                .map(EmployeeServiceCapacity::getEmployeeId)
-                .findFirst()
-                .orElseThrow(AppointmentBookingService::unavailableSlot);
-    }
-
-    private int freeCapacity(
-            EmployeeServiceCapacity employee,
-            List<AppointmentBooking> bookings,
-            LocalDateTime startsAt,
-            LocalDateTime endsAt) {
-        if (employee.getCapacity() <= 0) {
-            return 0;
-        }
-        if (bookings == null) {
-            return employee.getCapacity();
-        }
-
-        List<CapacityChange> changes = new ArrayList<>();
-        for (AppointmentBooking booking : bookings) {
-            LocalDateTime overlapStart = booking.getStartsAt().isAfter(startsAt)
-                    ? booking.getStartsAt() : startsAt;
-            LocalDateTime overlapEnd = booking.getEndsAt().isBefore(endsAt)
-                    ? booking.getEndsAt() : endsAt;
-            if (overlapStart.isBefore(overlapEnd)) {
-                changes.add(new CapacityChange(overlapStart, 1));
-                changes.add(new CapacityChange(overlapEnd, -1));
-            }
-        }
-        changes.sort(Comparator.comparing(CapacityChange::at)
-                .thenComparingInt(CapacityChange::delta));
-
-        int concurrent = 0;
-        int peak = 0;
-        for (CapacityChange change : changes) {
-            concurrent += change.delta();
-            peak = Math.max(peak, concurrent);
-        }
-        return Math.max(0, employee.getCapacity() - peak);
-    }
-
     private static ResponseStatusException unavailableSlot() {
         return new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "That time is no longer available. Please choose another slot.");
     }
-
-    private record CapacityChange(LocalDateTime at, int delta) {}
 
     private void validateReschedulingEligibility(AppointmentBooking appointment) {
         if (appointment.getStatus() != AppointmentStatus.CONFIRMED
@@ -480,5 +411,62 @@ public class AppointmentBookingService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Vehicle not found."));
+    }
+
+    private void validateCapacityUnderLock(
+            UUID serviceId,
+            LocalDateTime startsAt,
+            LocalDateTime endsAt,
+            Long excludedAppointmentId,
+            Set<String> requiredEmployeeIds
+    ) {
+        List<String> employeeIds =
+                capacities.findAllByActiveTrue()
+                        .stream()
+                        .map(EmployeeServiceCapacity::getEmployeeId)
+                        .distinct()
+                        .sorted()
+                        .toList();
+
+        if (employeeIds.isEmpty()) {
+            throw unavailableSlot();
+        }
+
+        List<EmployeeServiceCapacity> lockedCapacities =
+                capacities.lockActiveCapacityRowsForEmployees(employeeIds);
+
+        LocalDateTime dayStart =
+                startsAt.toLocalDate().atStartOfDay();
+
+        LocalDateTime dayEnd =
+                endsAt.toLocalDate().plusDays(1).atStartOfDay();
+
+        List<AppointmentBooking> existing =
+                appointments
+                        .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                                dayEnd,
+                                dayStart
+                        )
+                        .stream()
+                        .filter(booking ->
+                                excludedAppointmentId == null
+                                        || !Objects.equals(
+                                        booking.getId(),
+                                        excludedAppointmentId))
+                        .toList();
+
+        int availableCapacity =
+                AppointmentCapacityPlanner.availableCapacity(
+                        serviceId,
+                        startsAt,
+                        endsAt,
+                        existing,
+                        lockedCapacities,
+                        requiredEmployeeIds
+                );
+
+        if (availableCapacity == 0) {
+            throw unavailableSlot();
+        }
     }
 }

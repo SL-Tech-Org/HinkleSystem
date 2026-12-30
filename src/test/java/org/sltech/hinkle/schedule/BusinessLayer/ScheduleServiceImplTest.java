@@ -14,6 +14,7 @@ import org.sltech.hinkle.vehicle.DataAccessLayer.VehicleRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
+import org.sltech.hinkle.Employee.DataAccessLayer.EmployeeRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -39,12 +40,20 @@ class ScheduleServiceImplTest {
     private final ServiceRepository services = mock(ServiceRepository.class);
     private final CustomerRepository customers = mock(CustomerRepository.class);
     private final VehicleRepository vehicles = mock(VehicleRepository.class);
-    private final ScheduleService schedule = new ScheduleServiceImpl(
-            shifts, appointments, mock(EmployeeServiceCapacityRepository.class),
-            services, customers, vehicles, new ScheduleResponseMapper());
     private final LocalDate date = LocalDate.of(2026, 12, 18);
     private final UUID serviceId = UUID.randomUUID();
     private final UUID customerId = UUID.randomUUID();
+
+    private final ScheduleService schedule = new ScheduleServiceImpl(
+            shifts,
+            appointments,
+            mock(EmployeeRepository.class),
+            services,
+            customers,
+            vehicles,
+            new ScheduleResponseMapper()
+    );
+
 
     @Test
     void flagsOverlappingBookingsForOneEmployeeAndAllowsConcurrentWorkAcrossEmployees() {

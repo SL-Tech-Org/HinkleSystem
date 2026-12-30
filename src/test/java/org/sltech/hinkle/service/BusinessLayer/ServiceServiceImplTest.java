@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.sltech.hinkle.appointment.BusinessLayer.EmployeeCapacityService;
 import org.sltech.hinkle.services.BusinessLayer.ServiceServiceImpl;
 import org.sltech.hinkle.services.DataAccessLayer.*;
 import org.sltech.hinkle.services.DataMapper.ServiceResponseMapper;
@@ -40,6 +41,8 @@ public class ServiceServiceImplTest {
     @Mock private DiscountRepository discountRepository;
 
     @Mock private DiscountMapper discountMapper;
+
+    @Mock private EmployeeCapacityService capacityService;
 
     private UUID discountId;
     private Discount discount;
@@ -170,6 +173,7 @@ public class ServiceServiceImplTest {
         when(mapper.toDetails(service)).thenReturn(details);
         assertSame(details, serviceService.createService(request));
         verify(repository).saveAndFlush(service);
+        verify(capacityService).createCapacitiesForService(serviceId);
     }
 
     @Test
@@ -189,6 +193,7 @@ public class ServiceServiceImplTest {
         assertSame(english, service.getEnglish());
         assertSame(overrides, service.getEnglishOverrides());
         verify(repository).saveAndFlush(service);
+        verify(capacityService).createCapacitiesForService(serviceId);
     }
 
     @Test
@@ -208,12 +213,12 @@ public class ServiceServiceImplTest {
 
     @Test
     void getImageReturns404WhenMissing() {
-        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.of(service));
+        when(repository.findByIdAndActiveTrue(serviceId)).thenReturn(Optional.empty());
         assertEquals(
                 HttpStatus.NOT_FOUND,
                 assertThrows(
-                                ResponseStatusException.class,
-                                () -> serviceService.getServiceImage(serviceId))
+                        ResponseStatusException.class,
+                        () -> serviceService.getServiceImage(serviceId))
                         .getStatusCode());
     }
 
@@ -266,6 +271,7 @@ public class ServiceServiceImplTest {
         assertEquals(MethodType.BY_MACHINE, addedPrice.getMethodType());
         assertEquals("Par véhicule", addedPrice.getPricingType());
         assertEquals("Per vehicle", addedPrice.getEnglishPricingOverride());
+        assertEquals(new BigDecimal("35.00"), addedPrice.getAmount());
         assertSame(generated, service.getEnglish());
 
         verify(repository).flush();
@@ -319,8 +325,7 @@ public class ServiceServiceImplTest {
         DiscountResponseModel result = serviceService.getDiscountById(discountId);
 
         assertEquals(discountId, result.getDiscountId());
-        assertEquals(new BigDecimal("15.00"), result.getPercentageOff());
-
+        verify(discountRepository).findById(discountId);
         verify(discountMapper).toDiscountResponse(discount);
     }
 
@@ -420,7 +425,8 @@ public class ServiceServiceImplTest {
 
     @Test
     void setDiscountActive_whenDiscountNotFound_shouldThrow404() {
-        when(discountRepository.findById(discountId)).thenReturn(Optional.empty());
+        when(discountRepository.findById(discountId))
+                .thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,

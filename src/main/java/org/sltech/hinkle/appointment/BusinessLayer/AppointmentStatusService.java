@@ -1,9 +1,11 @@
-package org.sltech.hinkle.appointment;
+package org.sltech.hinkle.appointment.BusinessLayer;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+
+import org.sltech.hinkle.appointment.AppointmentStatus;
 import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBooking;
 import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBookingRepository;
 import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentStatusHistory;

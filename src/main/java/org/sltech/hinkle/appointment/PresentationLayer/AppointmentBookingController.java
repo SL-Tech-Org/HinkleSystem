@@ -6,7 +6,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.sltech.hinkle.appointment.BusinessLayer.AppointmentBookingService;
 import org.sltech.hinkle.appointment.BusinessLayer.AppointmentCancellationService;
 import org.sltech.hinkle.appointment.AppointmentStatus;
-import org.sltech.hinkle.appointment.AppointmentStatusService;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentStatusService;
 import org.sltech.hinkle.appointment.dto.AppointmentResponse;
 import org.sltech.hinkle.appointment.dto.CreateAppointmentRequest;
 import org.sltech.hinkle.appointment.dto.CancelAppointmentRequest;
@@ -27,8 +27,6 @@ import java.time.LocalDate;
 
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
-
-import org.springframework.web.bind.annotation.PatchMapping;
 
 @RestController
 @RequestMapping("/api/appointments")

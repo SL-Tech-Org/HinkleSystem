@@ -18,6 +18,7 @@ import org.sltech.hinkle.Employee.PresentationLayer.EmployeeResponseDTO;
 import org.sltech.hinkle.security.Role;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.sltech.hinkle.appointment.BusinessLayer.EmployeeCapacityService;
 
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +47,9 @@ class EmployeeServiceUnitTest {
     // Mockito creates EmployeeServiceImpl and provides the mocks above.
     @InjectMocks
     private EmployeeServiceImpl employeeService;
+
+    @Mock
+    private EmployeeCapacityService capacityService;
 
     @Test
     void registersNewEmployeeAndAssignsEmployeeRoleClaim() throws Exception {
@@ -76,8 +80,8 @@ class EmployeeServiceUnitTest {
                 "  555-0100  "
         );
 
-        // Make repository.save return the entity it receives.
-        when(repository.save(any(Employee.class)))
+        // Make capacityService.saveEmployee return the entity it receives.
+        when(capacityService.saveEmployee(any(Employee.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act: register the employee.
@@ -87,10 +91,10 @@ class EmployeeServiceUnitTest {
                 request
         );
 
-        // Assert: verify the entity passed to the repository.
+        // Assert: verify the entity passed to the capacity service.
         ArgumentCaptor<Employee> employeeCaptor =
                 ArgumentCaptor.forClass(Employee.class);
-        verify(repository).save(employeeCaptor.capture());
+        verify(capacityService).saveEmployee(employeeCaptor.capture());
 
         Employee savedEmployee = employeeCaptor.getValue();
         assertThat(savedEmployee.getEmployeeId()).isNotNull();
@@ -141,7 +145,7 @@ class EmployeeServiceUnitTest {
                                 .isEqualTo(HttpStatus.FORBIDDEN));
 
         // The service should stop before checking or saving an employee.
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
 
@@ -195,7 +199,7 @@ class EmployeeServiceUnitTest {
                         "555-0199"
                 ));
 
-        verify(repository, never()).save(any());
+        verify(capacityService, never()).saveEmployee(any());
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
 
@@ -219,7 +223,7 @@ class EmployeeServiceUnitTest {
 
         // No user lookup or database access should happen after token verification fails.
         verify(firebaseAuth, never()).getUser(any());
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
     }
 
     @Test
@@ -243,7 +247,7 @@ class EmployeeServiceUnitTest {
                         assertThat(exception.getStatusCode())
                                 .isEqualTo(HttpStatus.BAD_REQUEST));
 
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
     }
 
     @Test
@@ -267,7 +271,7 @@ class EmployeeServiceUnitTest {
                                 .isEqualTo(HttpStatus.BAD_REQUEST));
 
         // Email is checked before profile lookup or claim assignment.
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
 
@@ -291,7 +295,7 @@ class EmployeeServiceUnitTest {
                         assertThat(exception.getStatusCode())
                                 .isEqualTo(HttpStatus.BAD_REQUEST));
 
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
 
@@ -317,7 +321,7 @@ class EmployeeServiceUnitTest {
                                 .isEqualTo(HttpStatus.CONFLICT));
 
         // The conflict is detected before repository access or Firebase updates.
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, capacityService);
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
 
@@ -352,12 +356,12 @@ class EmployeeServiceUnitTest {
                                 .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
 
         // Saving must not happen if Firebase role assignment fails.
-        verify(repository, never()).save(any());
+        verify(capacityService, never()).saveEmployee(any());
     }
 
     @Test
     void returnsServiceUnavailableAndRollsBackClaimsWhenSavingFails() throws Exception {
-        // Arrange: Firebase role assignment succeeds, but repository saving fails.
+        // Arrange: Firebase role assignment succeeds, but saving fails.
         stubAuthorizedOwner();
 
         UserRecord employee = mock(UserRecord.class);
@@ -368,7 +372,7 @@ class EmployeeServiceUnitTest {
 
         when(repository.findEmployeeByFirebaseUid("employee-uid"))
                 .thenReturn(Optional.empty());
-        when(repository.save(any(Employee.class)))
+        when(capacityService.saveEmployee(any(Employee.class)))
                 .thenThrow(new IllegalStateException("Database unavailable"));
 
         // Act + assert: the service reports HTTP 503 and preserves the save failure.
@@ -385,7 +389,7 @@ class EmployeeServiceUnitTest {
                 });
 
         // Verify Firebase was first assigned EMPLOYEE, then restored to the
-        // original empty claims map after repository.save failed.
+        // original empty claims map after saving failed.
         verify(firebaseAuth).setCustomUserClaims(
                 "employee-uid",
                 Map.of("role", "EMPLOYEE")
@@ -409,7 +413,7 @@ class EmployeeServiceUnitTest {
 
         when(repository.findEmployeeByFirebaseUid("employee-uid"))
                 .thenReturn(Optional.empty());
-        when(repository.save(any(Employee.class)))
+        when(capacityService.saveEmployee(any(Employee.class)))
                 .thenThrow(new IllegalStateException("Database unavailable"));
 
         FirebaseAuthException rollbackError =

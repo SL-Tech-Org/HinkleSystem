@@ -10,6 +10,7 @@ import org.sltech.hinkle.services.PresentationLayer.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.sltech.hinkle.appointment.BusinessLayer.EmployeeCapacityService;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -27,6 +28,7 @@ public class ServiceServiceImpl implements ServiceService {
     private final ServiceResponseMapper mapper;
     private final ServiceRequestMapper requestMapper;
     private final ServiceTranslation translation;
+    private final EmployeeCapacityService capacityService;
 
     @Override
     public List<ServiceSummaryResponseModel> getAllActiveServices() {
@@ -54,7 +56,11 @@ public class ServiceServiceImpl implements ServiceService {
             service.setEnglish(translation.generate(service, request.getEnglishOverrides()));
             service.setEnglishOverrides(request.getEnglishOverrides());
         }
-        return mapper.toDetails(repository.saveAndFlush(service));
+
+        Service savedService = repository.saveAndFlush(service);
+        capacityService.createCapacitiesForService(savedService.getId());
+
+        return mapper.toDetails(savedService);
     }
 
     @Override

@@ -9,6 +9,7 @@ import org.sltech.hinkle.Employee.DataAccessLayer.EmployeeRepository;
 import org.sltech.hinkle.Employee.Mapper.EmployeeResponseMapper;
 import org.sltech.hinkle.Employee.PresentationLayer.EmployeeRegistrationRequest;
 import org.sltech.hinkle.Employee.PresentationLayer.EmployeeResponseDTO;
+import org.sltech.hinkle.appointment.BusinessLayer.EmployeeCapacityService;
 import org.sltech.hinkle.security.Role;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatus;
@@ -28,11 +29,13 @@ public class EmployeeServiceImpl implements EmployeeService{
     private static final String EMPLOYEE_ROLE = "EMPLOYEE";
     private static final String OWNER_ROLE = "OWNER";
     private final EmployeeResponseMapper mapper;
+    private final EmployeeCapacityService capacityService;
 
-    public EmployeeServiceImpl(EmployeeRepository repository, FirebaseAuth firebaseAuth,EmployeeResponseMapper mapper) {
+    public EmployeeServiceImpl(EmployeeRepository repository, FirebaseAuth firebaseAuth,EmployeeResponseMapper mapper, EmployeeCapacityService capacityService) {
         this.repository = repository;
         this.firebaseAuth = firebaseAuth;
         this.mapper=mapper;
+        this.capacityService = capacityService;
     }
 
 
@@ -107,7 +110,7 @@ public class EmployeeServiceImpl implements EmployeeService{
 
         if (needsSave) {
             try {
-                employee = repository.save(employee);
+                employee = capacityService.saveEmployee(employee);
             } catch (RuntimeException saveException) {
                 if (currentRole == null) {
                     try {
