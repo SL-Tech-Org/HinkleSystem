@@ -1,7 +1,9 @@
-import { Page, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import process from 'node:process';
 
 export type TestRole = 'CUSTOMER' | 'EMPLOYEE' | 'OWNER';
+
+const ownerSessions = new Map<string, Record<string, string>>();
 
 export function requireTestCredentials(role: TestRole) {
     const email = process.env[`E2E_${role}_EMAIL`] || process.env[`${role}_TEST_EMAIL`];
@@ -17,12 +19,37 @@ export function requireTestCredentials(role: TestRole) {
 }
 
 export async function loginAs(page: Page, role: TestRole) {
-    const { email, password } = requireTestCredentials(role);
-
+    const credentials = requireTestCredentials(role);
     await page.goto('/login');
+    await submitLogin(page, credentials);
+}
 
+async function submitLogin(page: Page, { email, password }: { email: string; password: string }) {
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
 
     await page.locator('form button[type="submit"]').click();
+}
+
+export async function loginAsOwnerWithCachedSession(page: Page) {
+    const credentials = requireTestCredentials('OWNER');
+    await page.goto('/login');
+    const origin = new URL(page.url()).origin;
+    const session = ownerSessions.get(origin);
+
+    if (session) {
+        // Firebase uses session storage in the sign-in flow, so reuse it across isolated test pages.
+        await page.evaluate(entries => {
+            for (const [key, value] of Object.entries(entries)) {
+                sessionStorage.setItem(key, value);
+            }
+        }, session);
+        await page.goto('/owner-portal');
+    } else {
+        await submitLogin(page, credentials);
+        await expect(page).toHaveURL(/\/owner-portal\/?$/, { timeout: 15_000 });
+        ownerSessions.set(origin, await page.evaluate(() => Object.fromEntries(Object.entries(sessionStorage))));
+    }
+
+    await expect(page).toHaveURL(/\/owner-portal\/?$/);
 }
