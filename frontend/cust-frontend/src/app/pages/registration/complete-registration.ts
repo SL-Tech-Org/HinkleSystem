@@ -16,10 +16,18 @@ import { AuthService, LanguageService } from 'shared';
                 <form #form="ngForm" (ngSubmit)="complete(form)">
                     <label for="finish-first-name">{{ text().firstName }}</label>
                     <input id="finish-first-name" name="firstName" [(ngModel)]="firstName"
-                           required autocomplete="given-name">
+                           #firstNameControl="ngModel" required [pattern]="nameLengthPattern"
+                           autocomplete="given-name">
+                    @if (firstNameControl.invalid && (firstNameControl.dirty || firstNameControl.touched)) {
+                        <small role="alert">{{ text().completeRegistrationNameLength }}</small>
+                    }
                     <label for="finish-last-name">{{ text().lastName }}</label>
                     <input id="finish-last-name" name="lastName" [(ngModel)]="lastName"
-                           required autocomplete="family-name">
+                           #lastNameControl="ngModel" required [pattern]="nameLengthPattern"
+                           autocomplete="family-name">
+                    @if (lastNameControl.invalid && (lastNameControl.dirty || lastNameControl.touched)) {
+                        <small role="alert">{{ text().completeRegistrationNameLength }}</small>
+                    }
                     <label for="finish-phone">{{ text().phone }}</label>
                     <input id="finish-phone" name="phoneNumber" [(ngModel)]="phoneNumber"
                            required type="tel" autocomplete="tel"
@@ -56,6 +64,8 @@ export class CompleteRegistration implements OnInit {
     readonly ready = signal(false);
     readonly loading = signal(false);
     readonly error = signal('');
+    // Registration sends trimmed names, so only count characters between the first and last non-whitespace.
+    readonly nameLengthPattern = String.raw`\s*\S[\s\S]{1,13}\S\s*`;
     firstName = '';
     lastName = '';
     phoneNumber = '';

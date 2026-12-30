@@ -7,13 +7,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.sltech.hinkle.email.BusinessLayer.EmailService;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -103,18 +108,29 @@ class PasswordRecoveryServiceTest {
         verifyNoInteractions(emailService);
     }
 
-    @Test
-    void unsafeOrMissingCustomerUrlNeverSendsTheOneTimeCode() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @ExtendWith(OutputCaptureExtension.class)
+    void invalidResetBaseLogsOnlyThePortalAndSkipsEmail(boolean staff, CapturedOutput output) throws Exception {
         when(firebaseAuth.getUserByEmail("customer@example.com")).thenReturn(user);
         when(user.getEmail()).thenReturn("customer@example.com");
+        when(user.getCustomClaims()).thenReturn(staff ? Map.of("role", "EMPLOYEE") : Map.of());
         when(firebaseAuth.generatePasswordResetLink("customer@example.com"))
                 .thenReturn("https://example.firebaseapp.com/action?oobCode=secret-code");
 
-        for (String baseUrl : new String[] {"", "http://hinkle-customer.duckdns.org",
-                "https://evil.example/path", "https://user@evil.example"}) {
-            var service = new PasswordRecoveryService(firebaseAuth, emailService, baseUrl, "");
+        String[] invalidUrls = {"", "http://example.com", "https://example.com/path",
+                "https://private-config@example.com", "https://bad host"};
+        for (String baseUrl : invalidUrls) {
+            var service = new PasswordRecoveryService(firebaseAuth, emailService,
+                    staff ? "https://customers.example.com" : baseUrl, staff ? baseUrl : "");
             assertDoesNotThrow(() -> service.sendResetLink("customer@example.com", "en"));
         }
+
+        String warning = "Password reset skipped: invalid base URL (staff=" + staff + ")";
+        assertEquals(invalidUrls.length, output.getAll().lines().filter(line -> line.contains(warning)).count());
+        assertFalse(output.getAll().contains("customer@example.com"));
+        assertFalse(output.getAll().contains("secret-code"));
+        assertFalse(output.getAll().contains("private-config"));
         verifyNoInteractions(emailService);
     }
 

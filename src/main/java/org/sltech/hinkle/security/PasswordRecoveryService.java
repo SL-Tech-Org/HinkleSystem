@@ -3,6 +3,8 @@ package org.sltech.hinkle.security;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseAuthException;
 import com.google.firebase.auth.UserRecord;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.sltech.hinkle.email.BusinessLayer.EmailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.Map;
 @Service
 public class PasswordRecoveryService {
 
+    private static final Logger log = LoggerFactory.getLogger(PasswordRecoveryService.class);
     private static final Duration COOLDOWN = Duration.ofMinutes(1);
     private static final int MAX_REQUESTS_PER_MINUTE = 60;
 
@@ -61,11 +64,12 @@ public class PasswordRecoveryService {
 
             Object role = user.getCustomClaims().get("role");
             boolean staff = Role.EMPLOYEE.name().equals(role) || Role.OWNER.name().equals(role);
-            URI base = staff ? staffResetBase() : URI.create(customerBaseUrl);
-            if (!"https".equalsIgnoreCase(base.getScheme()) || base.getHost() == null
+            URI base = resetBase(staff);
+            if (base == null || !"https".equalsIgnoreCase(base.getScheme()) || base.getHost() == null
                     || base.getUserInfo() != null || base.getQuery() != null
                     || base.getFragment() != null || (base.getPath() != null
                     && !base.getPath().isEmpty() && !"/".equals(base.getPath()))) {
+                log.warn("Password reset skipped: invalid base URL (staff={})", staff);
                 return;
             }
 
@@ -83,6 +87,14 @@ public class PasswordRecoveryService {
             emailService.sendEmail(user.getEmail(), subject, message);
         } catch (FirebaseAuthException | RuntimeException ignored) {
             // Do not reveal account existence or the mail provider's response.
+        }
+    }
+
+    private URI resetBase(boolean staff) {
+        try {
+            return staff ? staffResetBase() : URI.create(customerBaseUrl);
+        } catch (IllegalArgumentException invalidUrl) {
+            return null;
         }
     }
 

@@ -22,7 +22,7 @@ describe('CompleteRegistration', () => {
         const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
         const http = TestBed.inject(HttpTestingController);
         fixture.detectChanges();
-        return {component: fixture.componentInstance, navigate, http, auth};
+        return {fixture, component: fixture.componentInstance, navigate, http, auth};
     }
 
     it('uses the existing verified Firebase user and completes the missing profile', async () => {
@@ -93,6 +93,39 @@ describe('CompleteRegistration', () => {
         const {component, http} = setup(user);
         await vi.waitFor(() => expect(component.ready()).toBe(true));
         await component.complete({invalid: true} as NgForm);
+        http.expectNone('/api/customers/register');
+        http.verify();
+    });
+
+    it.each(['first', 'last'])('checks the trimmed length of the %s name in the form', async field => {
+        const user = {emailVerified: true, reload: vi.fn().mockResolvedValue(undefined)};
+        const {fixture, component, http} = setup(user);
+        await vi.waitFor(() => expect(component.ready()).toBe(true));
+        fixture.detectChanges();
+        await fixture.whenStable();
+        const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+        const button = form.querySelector('button')!;
+        function fill(id: string, value: string): void {
+            const input = form.querySelector<HTMLInputElement>('#finish-' + id)!;
+            input.value = value;
+            input.dispatchEvent(new Event('input'));
+            fixture.detectChanges();
+        }
+
+        fill('first-name', 'Ada');
+        fill('last-name', 'Lovelace');
+        fill('phone', '5145550101');
+
+        for (const invalid of ['   ', '  Al  ', 'abcdefghijklmnop']) {
+            fill(field + '-name', invalid);
+            expect(button.disabled).toBe(true);
+            expect(form.querySelector('[role="alert"]')?.textContent)
+                .toBe(component.text().completeRegistrationNameLength);
+        }
+        for (const valid of ['  Ada  ', '  abcdefghijklmno  ', 'Van der Berg']) {
+            fill(field + '-name', valid);
+            expect(button.disabled).toBe(false);
+        }
         http.expectNone('/api/customers/register');
         http.verify();
     });

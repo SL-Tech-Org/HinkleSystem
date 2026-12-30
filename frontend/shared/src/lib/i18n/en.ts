@@ -132,6 +132,7 @@ export const en: typeof fr = {
     completeRegistrationPrompt: "Your email is verified. Add your details to finish setting up your account.",
     completeRegistrationAction: "Finish registration",
     completeRegistrationFailed: "Could not finish registration. Please try again.",
+    completeRegistrationNameLength: "Enter a name between 3 and 15 characters.",
     completeVerificationFirst: "Please finish verifying your email before completing registration.",
 
     freshStart: "A fresh start,",

@@ -130,6 +130,7 @@ export const fr = {
     completeRegistrationPrompt: "Votre adresse courriel est vérifiée. Ajoutez vos coordonnées pour terminer votre compte.",
     completeRegistrationAction: "Terminer l’inscription",
     completeRegistrationFailed: "Impossible de terminer l’inscription. Veuillez réessayer.",
+    completeRegistrationNameLength: "Saisissez un nom de 3 à 15 caractères.",
     completeVerificationFirst: "Veuillez vérifier votre adresse courriel avant de terminer l’inscription.",
 
     freshStart: "Un nouveau départ,",
