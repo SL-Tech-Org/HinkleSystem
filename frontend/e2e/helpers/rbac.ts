@@ -19,12 +19,10 @@ export function requireTestCredentials(role: TestRole) {
 }
 
 export async function loginAs(page: Page, role: TestRole) {
-    const credentials = requireTestCredentials(role);
-    await page.goto('/login');
-    await submitLogin(page, credentials);
-}
+    const { email, password } = requireTestCredentials(role);
 
-async function submitLogin(page: Page, { email, password }: { email: string; password: string }) {
+    await page.goto('/login');
+
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
 
@@ -32,24 +30,28 @@ async function submitLogin(page: Page, { email, password }: { email: string; pas
 }
 
 export async function loginAsOwnerWithCachedSession(page: Page) {
-    const credentials = requireTestCredentials('OWNER');
-    await page.goto('/login');
-    const origin = new URL(page.url()).origin;
+    const { origin } = new URL('/owner-portal', test.info().project.use.baseURL);
     const session = ownerSessions.get(origin);
 
     if (session) {
         // Firebase uses session storage in the sign-in flow, so reuse it across isolated test pages.
-        await page.evaluate(entries => {
-            for (const [key, value] of Object.entries(entries)) {
+        await page.addInitScript(({ origin, session }) => {
+            const restored = 'hinkle.e2e.owner-session-restored';
+            if (location.origin !== origin || sessionStorage.getItem(restored)) {
+                return;
+            }
+            for (const [key, value] of Object.entries(session)) {
                 sessionStorage.setItem(key, value);
             }
-        }, session);
+            sessionStorage.setItem(restored, 'true');
+        }, { origin, session });
         await page.goto('/owner-portal');
     } else {
-        await submitLogin(page, credentials);
-        await expect(page).toHaveURL(/\/owner-portal\/?$/, { timeout: 15_000 });
-        ownerSessions.set(origin, await page.evaluate(() => Object.fromEntries(Object.entries(sessionStorage))));
+        await loginAs(page, 'OWNER');
     }
 
-    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await expect(page).toHaveURL(/\/owner-portal\/?$/, { timeout: 15_000 });
+    if (!session) {
+        ownerSessions.set(origin, await page.evaluate(() => Object.fromEntries(Object.entries(sessionStorage))));
+    }
 }
