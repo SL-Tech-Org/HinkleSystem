@@ -8,6 +8,7 @@ base=/home/deploy/hinkle-preview
 state=/var/lib/hinkle-preview
 templates=/usr/local/share/hinkle-preview
 compose=preview.compose.yaml
+mail_env=/etc/hinkle/preview-mail.env
 mkdir -p "$state/waiting" "$base/sites" "$base/incoming"
 exec 9>"$state/lock"
 flock -x 9
@@ -30,6 +31,7 @@ slot_for_pr() {
 compose_for_slot() {
     local slot="$1"
     docker compose -p "hinkle-preview-$slot" \
+        --env-file "$mail_env" \
         --env-file "$state/slot-$slot.env" \
         -f "$base/sites/slot-$slot/compose.yaml" "${@:2}"
 }
@@ -65,6 +67,10 @@ cleanup_failed_deploy() {
 case "$action" in
     deploy)
         trap cleanup_failed_deploy EXIT
+        [[ -s "$mail_env" && ! -L "$mail_env" &&
+           "$(stat -c '%u:%a' "$mail_env")" =~ ^0:(400|600)$ ]] || {
+            echo 'Missing root-owned preview email settings' >&2; exit 2;
+        }
         bundle="${3:-}"
         run_id="${4:-}"
         [[ "$run_id" =~ ^[1-9][0-9]{0,15}$ ]] || { echo 'Invalid Actions run ID' >&2; exit 2; }
@@ -89,9 +95,13 @@ case "$action" in
                 exit 0
             fi
             printf '%s\n' "$pr" > "$state/slot-$slot.pr"
-            printf 'PREVIEW_PORT=%s\nPREVIEW_DB_PASSWORD=%s\n' \
-                "810$slot" "$(openssl rand -hex 32)" > "$state/slot-$slot.env"
+            printf 'PREVIEW_PORT=%s\nPREVIEW_DB_PASSWORD=%s\nPREVIEW_SLOT=%s\n' \
+                "810$slot" "$(openssl rand -hex 32)" "$slot" > "$state/slot-$slot.env"
             new_slot=true
+        fi
+        # Existing preview slots may predate the email settings.
+        if ! grep -q '^PREVIEW_SLOT=' "$state/slot-$slot.env"; then
+            printf 'PREVIEW_SLOT=%s\n' "$slot" >> "$state/slot-$slot.env"
         fi
         site="$base/sites/slot-$slot"
         release="$site/releases/$(date -u +%Y%m%dT%H%M%S)-$$"
