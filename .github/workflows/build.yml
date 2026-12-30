@@ -188,6 +188,23 @@ jobs:
               SET capacity = EXCLUDED.capacity, active = EXCLUDED.active;
           "
 
+      - name: Seed customer profile for E2E
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+          CUSTOMER_TEST_UID: ${{ secrets.CUSTOMER_TEST_UID }}
+          CUSTOMER_TEST_EMAIL: ${{ secrets.CUSTOMER_TEST_EMAIL }}
+        run: |
+          : "${CUSTOMER_TEST_UID:?Customer test UID is missing}"
+          : "${CUSTOMER_TEST_EMAIL:?Customer test email is missing}"
+
+          docker exec -i "$POSTGRES_CONTAINER_ID" psql \
+            -v ON_ERROR_STOP=1 \
+            -U hinkle \
+            -d hinkle_test \
+            -v customer_uid="$CUSTOMER_TEST_UID" \
+            -v customer_email="$CUSTOMER_TEST_EMAIL" \
+            -f - < frontend/e2e/fixtures/customer.sql
+
       - name: Install frontend dependencies
         run: npm ci
         working-directory: frontend

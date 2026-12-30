@@ -18,6 +18,7 @@ import org.sltech.hinkle.Customer.PresentationLayer.CustomerRegistrationRequest;
 import org.sltech.hinkle.security.Role;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.sltech.hinkle.Customer.DataAccessLayer.email.CustomerEmailVerificationRepository;
 
 import java.util.Map;
 import java.util.Optional;
@@ -41,11 +42,15 @@ class CustomerServiceUnitTest {
     @Mock FirebaseAuth firebaseAuth;
     @Mock FirebaseToken verifiedToken;
     @Mock UserRecord firebaseUser;
+    @Mock CustomerEmailVerificationRepository emailVerificationRepository;
 
     @Test
     void registersNewCustomerAndPreservesUnrelatedClaims() throws FirebaseAuthException {
         firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
-        when(repository.save(any(Customer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        verifiedHinkleRequest();
+
+        when(repository.save(any(Customer.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
         var response = customerService.registerCustomer(TOKEN, REQUEST);
 
@@ -53,7 +58,9 @@ class CustomerServiceUnitTest {
         assertEquals("Ada", response.getFirstName());
         assertEquals(EMAIL, response.getEmail());
         assertEquals("555-555-5555", response.getPhoneNumber());
+
         var order = inOrder(firebaseAuth, repository);
+
         order.verify(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
         order.verify(repository).save(argThat(customer ->
                 UID.equals(customer.getFirebaseUid())
@@ -64,22 +71,32 @@ class CustomerServiceUnitTest {
     @Test
     void returnsExistingCustomerWithoutSavingAgain() throws FirebaseAuthException {
         firebaseAccount(EMAIL, CUSTOMER_CLAIMS);
+
         var existing = Customer.builder()
-                .customerId(UUID.randomUUID()).firebaseUid(UID).firstName("Saved name")
-                .lastName("Lovelace").email(EMAIL).phoneNumber("555-555-5555")
-                .role(Role.CUSTOMER).build();
-        when(repository.findByFirebaseUid(UID)).thenReturn(Optional.of(existing));
+                .customerId(UUID.randomUUID())
+                .firebaseUid(UID)
+                .firstName("Saved name")
+                .lastName("Lovelace")
+                .email(EMAIL)
+                .phoneNumber("555-555-5555")
+                .role(Role.CUSTOMER)
+                .build();
+
+        when(repository.findByFirebaseUid(UID))
+                .thenReturn(Optional.of(existing));
 
         var response = customerService.registerCustomer(TOKEN, REQUEST);
 
         assertEquals("Saved name", response.getFirstName());
+
         verify(repository, never()).save(any());
         verify(firebaseAuth, never()).setCustomUserClaims(any(), any());
     }
 
     @Test
     void rejectsInvalidFirebaseToken() throws FirebaseAuthException {
-        when(firebaseAuth.verifyIdToken(TOKEN, false)).thenThrow(mock(FirebaseAuthException.class));
+        when(firebaseAuth.verifyIdToken(TOKEN, true))
+                .thenThrow(mock(FirebaseAuthException.class));
 
         assertFailure(HttpStatus.UNAUTHORIZED);
 
@@ -89,7 +106,9 @@ class CustomerServiceUnitTest {
     @Test
     void reportsUnavailableWhenFirebaseUserLookupFails() throws FirebaseAuthException {
         verifiedToken();
-        when(firebaseAuth.getUser(UID)).thenThrow(mock(FirebaseAuthException.class));
+
+        when(firebaseAuth.getUser(UID))
+                .thenThrow(mock(FirebaseAuthException.class));
 
         assertFailure(HttpStatus.SERVICE_UNAVAILABLE);
 
@@ -119,7 +138,10 @@ class CustomerServiceUnitTest {
     @Test
     void reportsUnavailableWhenRoleAssignmentFails() throws FirebaseAuthException {
         firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
-        doThrow(mock(FirebaseAuthException.class)).when(firebaseAuth)
+        verifiedHinkleRequest();
+
+        doThrow(mock(FirebaseAuthException.class))
+                .when(firebaseAuth)
                 .setCustomUserClaims(UID, CUSTOMER_CLAIMS);
 
         assertFailure(HttpStatus.SERVICE_UNAVAILABLE);
@@ -130,12 +152,20 @@ class CustomerServiceUnitTest {
     @Test
     void restoresOriginalClaimsWhenSavingTheProfileFails() throws FirebaseAuthException {
         firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
-        var saveFailure = new IllegalStateException("Database unavailable");
-        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
+        verifiedHinkleRequest();
 
-        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
+        var saveFailure = new IllegalStateException("Database unavailable");
+
+        when(repository.save(any(Customer.class)))
+                .thenThrow(saveFailure);
+
+        assertSame(
+                saveFailure,
+                assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause()
+        );
 
         var order = inOrder(firebaseAuth, repository);
+
         order.verify(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
         order.verify(repository).save(any(Customer.class));
         order.verify(firebaseAuth).setCustomUserClaims(UID, ORIGINAL_CLAIMS);
@@ -144,44 +174,105 @@ class CustomerServiceUnitTest {
     @Test
     void preservesBothFailuresWhenRestoringClaimsAlsoFails() throws FirebaseAuthException {
         firebaseAccount(EMAIL, ORIGINAL_CLAIMS);
+        verifiedHinkleRequest();
+
         var saveFailure = new IllegalStateException("Database unavailable");
         var rollbackFailure = mock(FirebaseAuthException.class);
-        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
-        doNothing().when(firebaseAuth).setCustomUserClaims(UID, CUSTOMER_CLAIMS);
-        doThrow(rollbackFailure).when(firebaseAuth).setCustomUserClaims(UID, ORIGINAL_CLAIMS);
 
-        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
-        assertArrayEquals(new Throwable[] {rollbackFailure}, saveFailure.getSuppressed());
+        when(repository.save(any(Customer.class)))
+                .thenThrow(saveFailure);
+
+        doNothing()
+                .when(firebaseAuth)
+                .setCustomUserClaims(UID, CUSTOMER_CLAIMS);
+
+        doThrow(rollbackFailure)
+                .when(firebaseAuth)
+                .setCustomUserClaims(UID, ORIGINAL_CLAIMS);
+
+        assertSame(
+                saveFailure,
+                assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause()
+        );
+
+        assertArrayEquals(
+                new Throwable[]{rollbackFailure},
+                saveFailure.getSuppressed()
+        );
     }
 
     @Test
     void leavesExistingCustomerClaimsIntactWhenSavingFails() throws FirebaseAuthException {
         firebaseAccount(EMAIL, CUSTOMER_CLAIMS);
-        var saveFailure = new IllegalStateException("Database unavailable");
-        when(repository.save(any(Customer.class))).thenThrow(saveFailure);
+        verifiedHinkleRequest();
 
-        assertSame(saveFailure, assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause());
+        var saveFailure = new IllegalStateException("Database unavailable");
+
+        when(repository.save(any(Customer.class)))
+                .thenThrow(saveFailure);
+
+        assertSame(
+                saveFailure,
+                assertFailure(HttpStatus.SERVICE_UNAVAILABLE).getCause()
+        );
+
         verify(firebaseAuth, never()).setCustomUserClaims(any(), any());
     }
 
     private void verifiedToken() throws FirebaseAuthException {
-        when(firebaseAuth.verifyIdToken(TOKEN, false)).thenReturn(verifiedToken);
-        when(verifiedToken.getUid()).thenReturn(UID);
+        when(firebaseAuth.verifyIdToken(TOKEN, true))
+                .thenReturn(verifiedToken);
+
+        when(verifiedToken.getUid())
+                .thenReturn(UID);
     }
 
-    private void firebaseAccount(String email, Map<String, Object> claims) throws FirebaseAuthException {
+    private void firebaseAccount(String email, Map<String, Object> claims)
+            throws FirebaseAuthException {
+
         verifiedToken();
-        when(firebaseAuth.getUser(UID)).thenReturn(firebaseUser);
-        when(firebaseUser.getEmail()).thenReturn(email);
-        if (claims != null) {
-            when(firebaseUser.getCustomClaims()).thenReturn(claims);
+
+        when(firebaseAuth.getUser(UID))
+                .thenReturn(firebaseUser);
+
+        when(firebaseUser.getEmail())
+                .thenReturn(email);
+
+        if (email != null && !email.isBlank()) {
+
+            when(verifiedToken.getEmail())
+                    .thenReturn(email);
+
+            when(firebaseUser.isEmailVerified())
+                    .thenReturn(true);
+
+            when(verifiedToken.isEmailVerified())
+                    .thenReturn(true);
+
+            if (claims != null) {
+                when(firebaseUser.getCustomClaims())
+                        .thenReturn(claims);
+            }
         }
     }
 
     private ResponseStatusException assertFailure(HttpStatus status) {
-        var failure = assertThrows(ResponseStatusException.class,
-                () -> customerService.registerCustomer(TOKEN, REQUEST));
+        var failure = assertThrows(
+                ResponseStatusException.class,
+                () -> customerService.registerCustomer(TOKEN, REQUEST)
+        );
+
         assertEquals(status, failure.getStatusCode());
+
         return failure;
+    }
+
+    private void verifiedHinkleRequest() {
+        when(emailVerificationRepository
+                .existsByFirebaseUidAndEmailIgnoreCaseAndVerifiedAtIsNotNull(
+                        UID,
+                        EMAIL
+                ))
+                .thenReturn(true);
     }
 }

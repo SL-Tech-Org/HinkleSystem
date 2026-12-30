@@ -62,6 +62,9 @@ class SecurityConfigTest {
             when(token.getUid()).thenReturn("test-" + role.name());
 
             when(token.getClaims()).thenReturn(Map.of("role", role.name()));
+            if (role == Role.CUSTOMER) {
+                when(token.isEmailVerified()).thenReturn(true);
+            }
 
             when(firebaseAuth.verifyIdToken(role.name())).thenReturn(token);
         }

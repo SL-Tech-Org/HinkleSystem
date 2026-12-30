@@ -14,6 +14,7 @@ import { Registration } from './pages/registration/registration';
 import { MyVehicles } from './pages/my-vehicles/my-vehicles';
 import { MyAppointments } from './pages/my-appointments/my-appointments';
 import { ServiceDetailsPage } from './pages/services/serviceDetails/service-details';
+import { EmailVerification } from './pages/email-verification/email-verification';
 
 export const routes: Routes = [
     {
@@ -76,8 +77,13 @@ export const routes: Routes = [
         data: {
             portalType: 'CUSTOMER',
         },
+
     },
-        { 
+    {
+        path: 'verify-email',
+        component: EmailVerification,
+    },
+    {
     path: 'services/:slug', 
     component: ServiceDetailsPage 
     },
