@@ -73,6 +73,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     private LocalDate appointmentDate;
     private LocalTime businessOpensAt;
     private boolean insertedHours;
+    private List<String> employeeIds;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -104,10 +105,33 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 serviceName);
         employeeId = "availability-test-" + UUID.randomUUID();
         appointmentDate = LocalDate.now(BUSINESS_ZONE).plusDays(30);
-        jdbc.update(
-                "INSERT INTO employee_service_capacity (employee_id, service_id, capacity, active) VALUES (?, ?, 3, TRUE)",
+
+        employeeIds = List.of(
                 employeeId,
-                serviceId);
+                employeeId + "-2",
+                employeeId + "-3");
+
+        for (String id : employeeIds) {
+            jdbc.update(
+                    """
+                    INSERT INTO employee
+                        (employee_id, firebase_uid, first_name, last_name,
+                         phone_number, email, role, is_owner, hourly_rate)
+                    VALUES (?, ?, 'Test', 'Employee', '5145550100', ?, 'EMPLOYEE', FALSE, 0)
+                    """,
+                    UUID.randomUUID(),
+                    id,
+                    id + "@example.com");
+
+            jdbc.update(
+                    """
+                    INSERT INTO employee_service_capacity
+                        (employee_id, service_id, capacity, active)
+                    VALUES (?, ?, 1, TRUE)
+                    """,
+                    id,
+                    serviceId);
+        }
 
         for (int minuteOfDay = 9 * 60; minuteOfDay <= 23 * 60; minuteOfDay += 30) {
             LocalTime candidate = LocalTime.of(minuteOfDay / 60, minuteOfDay % 60);
@@ -136,11 +160,29 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @AfterEach
     void cleanUp() {
+        jdbc.update("""
+            DELETE FROM appointment_status_history WHERE appointment_id IN
+                (SELECT id FROM appointment_bookings WHERE service_id = ?)
+            """, serviceId);
+
+        jdbc.update(
+                "DELETE FROM appointment_bookings WHERE service_id = ?",
+                serviceId);
+
         deleteBookings(customerId);
         jdbc.update("DELETE FROM vehicle WHERE customer_id = ?", customerId);
         jdbc.update("DELETE FROM customer WHERE customer_id = ?", customerId);
-        jdbc.update("DELETE FROM employee_service_capacity WHERE employee_id = ?", employeeId);
+
+        jdbc.update(
+                "DELETE FROM employee_service_capacity WHERE service_id = ?",
+                serviceId);
+
+        for (String id : employeeIds) {
+            jdbc.update("DELETE FROM employee WHERE firebase_uid = ?", id);
+        }
+
         jdbc.update("DELETE FROM offered_services WHERE service_id = ?", serviceId);
+
         if (insertedHours) {
             jdbc.update(
                     "DELETE FROM business_hours WHERE day_of_week = ? AND opens_at = ?",
@@ -194,6 +236,16 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                 customerId,
                 serviceId,
                 startsAt));
+        assertEquals(0, jdbc.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM appointment_employee_assignments assignment
+                JOIN appointment_bookings booking
+                    ON booking.id = assignment.appointment_id
+                WHERE booking.service_id = ?
+                """,
+                Integer.class,
+                serviceId));
     }
 
     @Test
@@ -246,17 +298,12 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @Test
     void concurrentBookingsForTheLastCapacityCreateAtMostOneConfirmedAppointment() throws Exception {
-        jdbc.update(
-                "UPDATE employee_service_capacity SET capacity = 2 WHERE employee_id = ? AND service_id = ?",
-                employeeId,
-                serviceId);
+        setEmployeeCapacity(2);
+
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
-        jdbc.update(
-                "INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status) VALUES (?, ?, ?, ?, 'CONFIRMED')",
-                serviceId,
-                employeeId,
-                startsAt,
-                startsAt.plusMinutes(30));
+
+        createCustomerBooking("CUSTOMER", createVehicle(), startsAt);
+
         UUID secondVehicleId = createVehicle();
         var gate = new CountDownLatch(1);
         var executor = Executors.newFixedThreadPool(2);
@@ -276,16 +323,29 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                     first.get(20, TimeUnit.SECONDS),
                     second.get(20, TimeUnit.SECONDS));
 
-            assertEquals(1L, responses.stream().filter(response -> response.statusCode() == 201).count());
-            assertEquals(1L, responses.stream().filter(response -> response.statusCode() == 409).count());
+            assertEquals(1L, responses.stream()
+                    .filter(response -> response.statusCode() == 201)
+                    .count());
+
+            assertEquals(1L, responses.stream()
+                    .filter(response -> response.statusCode() == 409)
+                    .count());
+
             assertEquals(2, jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM appointment_bookings WHERE employee_id = ? AND starts_at = ? AND status = 'CONFIRMED'",
+                    """
+                    SELECT COUNT(*)
+                    FROM appointment_bookings
+                    WHERE service_id = ?
+                      AND starts_at = ?
+                      AND status = 'CONFIRMED'
+                    """,
                     Integer.class,
-                    employeeId,
+                    serviceId,
                     startsAt));
         } finally {
             gate.countDown();
             executor.shutdownNow();
+            executor.awaitTermination(25, TimeUnit.SECONDS);
         }
     }
 
@@ -337,31 +397,28 @@ class AppointmentAvailabilityEndpointIntegrationTest {
 
     @Test
     void availabilityUsesPersistedOperatingHoursAndEmployeeCapacity() throws Exception {
-        jdbc.update(
-                "UPDATE employee_service_capacity SET capacity = 1 WHERE employee_id = ? AND service_id = ?",
-                employeeId,
-                serviceId);
+        setEmployeeCapacity(1);
+
         LocalDateTime startsAt = appointmentDate.atTime(businessOpensAt);
-        jdbc.update(
-                "INSERT INTO appointment_bookings (service_id, employee_id, starts_at, ends_at, status) VALUES (?, ?, ?, ?, 'CONFIRMED')",
-                serviceId,
-                employeeId,
-                startsAt,
-                startsAt.plusMinutes(30));
+
+        createCustomerBooking("CUSTOMER", createVehicle(), startsAt);
 
         HttpResponse<String> response = send(
                 "/api/appointments/availability?serviceId=" + serviceId + "&date=" + appointmentDate,
                 "CUSTOMER");
 
         assertEquals(200, response.statusCode());
+
         JsonNode slots = objectMapper.readTree(response.body()).path("slots");
         JsonNode occupiedSlot = null;
+
         for (JsonNode slot : slots) {
             if (LocalDateTime.parse(slot.path("startsAt").asText()).equals(startsAt)) {
                 occupiedSlot = slot;
                 break;
             }
         }
+
         assertTrue(occupiedSlot != null, "Expected the persisted business-hours window to include the slot");
         assertFalse(occupiedSlot.path("available").asBoolean());
         assertEquals(0, occupiedSlot.path("availableCapacity").asInt());
@@ -481,7 +538,7 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         assertEquals(AppointmentStatus.CONFIRMED, appointments.findById(bookingId).orElseThrow().getStatus());
         assertEquals(List.of(0L), history.findAllByAppointmentIdOrderByAppointmentVersionAsc(bookingId).stream()
                 .map(AppointmentStatusHistory::getAppointmentVersion).toList());
-        assertEquals(409, sendBooking("CUSTOMER", serviceId, vehicleId, startsAt).statusCode());
+        assertEquals(409, sendBooking("CUSTOMER", serviceId, createVehicle(), startsAt).statusCode());
     }
 
     @Test
@@ -505,10 +562,17 @@ class AppointmentAvailabilityEndpointIntegrationTest {
     private List<Long> fillSlot(LocalDateTime startsAt) throws Exception {
         for (int booking = 0; booking < 3; booking++) {
             UUID bookingVehicleId = booking == 0 ? vehicleId : createVehicle();
-            assertEquals(201, sendBooking("CUSTOMER", serviceId, bookingVehicleId, startsAt).statusCode());
+
+            HttpResponse<String> response =
+                    sendBooking("CUSTOMER", serviceId, bookingVehicleId, startsAt);
+
+            assertEquals(201, response.statusCode(), response.body());
         }
+
         return jdbc.queryForList(
-                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id", Long.class, customerId);
+                "SELECT id FROM appointment_bookings WHERE customer_id = ? ORDER BY id",
+                Long.class,
+                customerId);
     }
 
     private UUID createVehicle() {
@@ -661,12 +725,21 @@ class AppointmentAvailabilityEndpointIntegrationTest {
         jdbc.update(
                 """
                 UPDATE employee_service_capacity
-                SET capacity = ?
-                WHERE employee_id = ? AND service_id = ?
+                SET active = FALSE
+                WHERE service_id = ?
                 """,
-                capacity,
-                employeeId,
                 serviceId);
+
+        for (int i = 0; i < capacity; i++) {
+            jdbc.update(
+                    """
+                    UPDATE employee_service_capacity
+                    SET active = TRUE
+                    WHERE employee_id = ? AND service_id = ?
+                    """,
+                    employeeIds.get(i),
+                    serviceId);
+        }
     }
 
     private LocalDateTime getReplacementStart() {
@@ -944,12 +1017,12 @@ class AppointmentAvailabilityEndpointIntegrationTest {
                     """
                     SELECT COUNT(*)
                     FROM appointment_bookings
-                    WHERE employee_id = ?
+                    WHERE service_id = ?
                       AND starts_at = ?
                       AND status = 'CONFIRMED'
                     """,
                     Integer.class,
-                    employeeId,
+                    serviceId,
                     replacementStart));
 
         } finally {

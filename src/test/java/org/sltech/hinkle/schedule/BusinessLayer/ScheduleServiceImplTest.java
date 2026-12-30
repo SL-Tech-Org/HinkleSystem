@@ -19,6 +19,7 @@ import org.sltech.hinkle.Employee.DataAccessLayer.EmployeeRepository;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -99,6 +100,7 @@ class ScheduleServiceImplTest {
     private AppointmentBooking booking(long id, String employeeId, int startMinute, int endMinute) {
         var booking = new AppointmentBooking(serviceId, employeeId, customerId, UUID.randomUUID(),
                 date.atTime(9, startMinute), date.atTime(9, endMinute));
+        booking.replaceAssignedEmployees(Set.of(employeeId));
         ReflectionTestUtils.setField(booking, "id", id);
         return booking;
     }
@@ -115,7 +117,7 @@ class ScheduleServiceImplTest {
 
         when(shifts.findByEmployeeId("employee-a"))
                 .thenReturn(List.of(startsAtEnd, crossesEnd, endsAtStart, crossesStart));
-        when(appointments.findAllByEmployeeIdAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+        when(appointments.findAllByAssignedEmployeeIdsContainingAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                 "employee-a", to, from)).thenReturn(List.of());
 
         var response = schedule.view("employee-a", false, date, View.MONTH);
@@ -150,6 +152,7 @@ class ScheduleServiceImplTest {
     void olderBookingWithoutCustomerOrVehicleStillReturnsDetails() {
         var oldBooking = new AppointmentBooking(
                 serviceId, "employee-a", null, null, date.atTime(9, 0), date.atTime(9, 30));
+        oldBooking.replaceAssignedEmployees(Set.of("employee-a"));
         ReflectionTestUtils.setField(oldBooking, "id", 1L);
         when(appointments.findById(1L)).thenReturn(Optional.of(oldBooking));
 

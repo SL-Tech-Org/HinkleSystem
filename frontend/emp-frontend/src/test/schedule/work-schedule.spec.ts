@@ -11,7 +11,10 @@ const path = '/api/schedules/employees';
 
 function appointment(id: number, employeeId: string, name: string, start: string, end: string) {
     return {
-        id, employeeId, service: { name, englishName: null },
+        id,
+        assignedEmployeeIds: [employeeId],
+        unassigned: false,
+        service: { name, englishName: null },
         startsAt: `${date}T${start}:00`, endsAt: `${date}T${end}:00`,
         status: 'CONFIRMED', conflict: false
     };

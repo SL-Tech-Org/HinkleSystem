@@ -12,6 +12,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -329,20 +330,20 @@ class AppointmentReschedulingServiceTest {
         AppointmentBooking conflictingBooking =
                 new AppointmentBooking(
                         SERVICE_ID,
-                        EMPLOYEE_ID,
+                        null,
                         UUID.randomUUID(),
                         UUID.randomUUID(),
                         NEW_START,
                         NEW_END);
 
+        conflictingBooking.replaceAssignedEmployees(Set.of(EMPLOYEE_ID));
+
         ReflectionTestUtils.setField(conflictingBooking, "id", 43L);
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of(EMPLOYEE_ID),
-                        NEW_END,
-                        NEW_START,
-                        AppointmentStatus.CANCELLED))
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                        NEW_END.toLocalDate().plusDays(1).atStartOfDay(),
+                        NEW_START.toLocalDate().atStartOfDay()))
                 .thenReturn(List.of(conflictingBooking));
 
         ResponseStatusException exception = assertThrows(
@@ -369,15 +370,14 @@ class AppointmentReschedulingServiceTest {
                 overlappingStart.plusMinutes(30);
 
         mockAvailableSlot(overlappingStart, overlappingEnd);
+
         when(appointments.findAllByVehicleId(VEHICLE_ID))
                 .thenReturn(List.of(booking));
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of(EMPLOYEE_ID),
-                        overlappingEnd,
-                        overlappingStart,
-                        AppointmentStatus.CANCELLED))
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                        overlappingEnd.toLocalDate().plusDays(1).atStartOfDay(),
+                        overlappingStart.toLocalDate().atStartOfDay()))
                 .thenReturn(List.of(booking));
 
         var result = service.rescheduleAppointment(
@@ -386,6 +386,7 @@ class AppointmentReschedulingServiceTest {
 
         assertEquals(overlappingStart, result.startsAt());
         assertEquals(overlappingEnd, result.endsAt());
+        assertEquals(Set.of(EMPLOYEE_ID), booking.getAssignedEmployeeIds());
 
         verify(appointments).saveAndFlush(booking);
     }
@@ -492,11 +493,13 @@ class AppointmentReschedulingServiceTest {
 
         AppointmentBooking appointment = new AppointmentBooking(
                 SERVICE_ID,
-                EMPLOYEE_ID,
+                null,
                 customerId,
                 VEHICLE_ID,
                 startsAt,
                 startsAt.plusMinutes(30));
+
+        appointment.replaceAssignedEmployees(Set.of(EMPLOYEE_ID));
 
         ReflectionTestUtils.setField(
                 appointment,
@@ -537,7 +540,7 @@ class AppointmentReschedulingServiceTest {
         when(capacity.getServiceId()).thenReturn(SERVICE_ID);
         when(capacity.getCapacity()).thenReturn(1);
 
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
+        when(capacities.findAllByActiveTrue())
                 .thenReturn(List.of(capacity));
 
         when(capacities.lockActiveCapacityRowsForEmployees(
@@ -545,11 +548,9 @@ class AppointmentReschedulingServiceTest {
                 .thenReturn(List.of(capacity));
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of(EMPLOYEE_ID),
-                        endsAt,
-                        startsAt,
-                        AppointmentStatus.CANCELLED))
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                        endsAt.toLocalDate().plusDays(1).atStartOfDay(),
+                        startsAt.toLocalDate().atStartOfDay()))
                 .thenReturn(List.of());
 
         when(appointments.saveAndFlush(booking))
@@ -559,7 +560,7 @@ class AppointmentReschedulingServiceTest {
     private void assertOriginalAppointmentUnchanged() {
         assertEquals(ORIGINAL_START, booking.getStartsAt());
         assertEquals(ORIGINAL_END, booking.getEndsAt());
-        assertEquals(EMPLOYEE_ID, booking.getEmployeeId());
+        assertEquals(Set.of(EMPLOYEE_ID), booking.getAssignedEmployeeIds());
         assertEquals(AppointmentStatus.CONFIRMED, booking.getStatus());
     }
 }
