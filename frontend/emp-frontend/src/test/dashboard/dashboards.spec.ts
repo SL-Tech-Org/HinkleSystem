@@ -11,7 +11,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Dashboard } from '../../app/pages/dashboard/dashboard';
 import { ServiceManagementService } from '../../app/pages/services/service-management.service';
 
-const today = '2026-12-14';
+const today = new Date().toLocaleDateString('en-CA', {
+    timeZone: 'America/Toronto',
+});
 
 const appointments = [
   {
