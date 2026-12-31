@@ -1,0 +1,106 @@
+<main class="dashboard">
+  <section class="dashboard-heading" aria-labelledby="dashboard-title">
+    <h1 id="dashboard-title">
+      {{ isOwner() ? text().welcomeOwner : text().welcomeBack }}
+    </h1>
+    <p>
+      {{ isOwner()
+      ? text().ownerDashboardSubtitle
+      : text().employeeDashboardSubtitle }}
+    </p>
+  </section>
+
+  @if (loading()) {
+  <p role="status">{{ text().loadingDashboard }}</p>
+  } @else if (loadFailed()) {
+  <p role="alert">{{ text().loadFailedDashboard }}</p>
+  } @else {
+  @if (isOwner()) {
+  <section class="dashboard-metrics" [attr.aria-label]="text().businessStatistics">
+    <article class="metric-card">
+      <h2>
+        {{ text().appointmentsToday }}
+        ({{ todayLabel() }})
+      </h2>
+      <p class="metric-value" aria-live="polite">
+        {{ appointmentsToday() }}
+      </p>
+    </article>
+
+    <article class="metric-card">
+      <h2>
+        {{ text().appointmentsThisMonth }}
+        ({{ monthLabel() }})
+      </h2>
+      <p class="metric-value" aria-live="polite">
+        {{ appointmentsThisMonth() }}
+      </p>
+    </article>
+
+    <article class="metric-card">
+      <h2>{{ text().activeEmployees }}</h2>
+      <p class="metric-value" aria-live="polite">
+        {{ activeEmployees() }}
+      </p>
+    </article>
+
+    <article class="metric-card">
+      <h2>{{ text().servicesOffered }}</h2>
+      <p class="metric-value" aria-live="polite">
+        {{ servicesOffered() }}
+      </p>
+    </article>
+  </section>
+
+  <section class="appointments-section" aria-labelledby="upcoming-title">
+    <div class="appointments-table-wrapper">
+      <table>
+        <caption id="upcoming-title">
+          {{ text().upcomingAppointments }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ text().dashboardDate }}</th>
+            <th scope="col">{{ text().dashboardTime }}</th>
+            <th scope="col">{{ text().schedule.service }}</th>
+            <th scope="col">{{ text().schedule.status }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (appointment of upcomingAppointments(); track appointment.id) {
+          <tr>
+            <td>{{ dateLabel(appointment.startsAt) }}</td>
+            <td>{{ timeLabel(appointment.startsAt) }}</td>
+            <td>{{ serviceName(appointment) }}</td>
+            <td>{{ statusLabel(appointment.status) }}</td>
+          </tr>
+          } @empty {
+          <tr>
+            <td colspan="4" class="empty-state">
+              {{ text().noUpcomingAppointments }}
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+  } @else {
+  <section class="dashboard-metrics" [attr.aria-label]="text().employeeStatistics">
+    <article class="metric-card">
+      <h2>{{ text().appointmentsToday }}</h2>
+      <p class="metric-value" aria-live="polite">
+        {{ appointmentsToday() }}
+      </p>
+    </article>
+
+    <article class="metric-card">
+      <h2>{{ text().appointmentsThisMonth }}</h2>
+      <p class="metric-value" aria-live="polite">
+        {{ appointmentsThisMonth() }}
+      </p>
+    </article>
+  </section>
+  }
+  }
+</main>
