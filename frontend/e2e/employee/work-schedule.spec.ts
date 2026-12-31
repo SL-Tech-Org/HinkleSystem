@@ -68,7 +68,8 @@ function booking(
 ) {
     return {
         id,
-        employeeId,
+        assignedEmployeeIds: employeeId ? [employeeId] : [],
+        unassigned: !employeeId,
         startsAt: `${friday}T${start}:00`,
         endsAt: `${friday}T${end}:00`,
         status: 'CONFIRMED' as BookingStatus,

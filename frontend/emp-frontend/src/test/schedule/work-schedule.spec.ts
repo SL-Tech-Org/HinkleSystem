@@ -12,8 +12,8 @@ const path = '/api/schedules/employees';
 function appointment(id: number, employeeId: string, name: string, start: string, end: string) {
     return {
         id,
-        assignedEmployeeIds: [employeeId],
-        unassigned: false,
+        assignedEmployeeIds: employeeId ? [employeeId] : [],
+        unassigned: !employeeId,
         service: { name, englishName: null },
         startsAt: `${date}T${start}:00`, endsAt: `${date}T${end}:00`,
         status: 'CONFIRMED', conflict: false
@@ -503,5 +503,427 @@ describe('Work Schedule', () => {
         fixture.detectChanges();
 
         expect(page.querySelectorAll('.appointment')).toHaveLength(1);
+    });
+
+    function flushAssignmentSchedule(
+        fixture: ComponentFixture<WorkSchedule>,
+        items: ReturnType<typeof appointment>[]
+    ): void {
+        http.expectOne(request =>
+            request.method === 'GET' && request.url === path
+        ).flush({
+            today: date,
+            selected: date,
+            from: '2026-12-14',
+            to: '2026-12-21',
+            appointments: items,
+            shifts: [],
+            staffNames: {
+                'employee-uid': 'Alex Demo',
+                'employee-2': 'Sam Demo',
+                'employee-3': 'John Demo'
+            }
+        });
+
+        fixture.detectChanges();
+    }
+
+    function openOwnerAssignment(
+        booking = appointment(1, '', 'Exterior Wash', '09:00', '09:20')
+    ) {
+        user.set({ firebaseUid: 'owner-uid', role: Role.OWNER });
+
+        const fixture = TestBed.createComponent(WorkSchedule);
+        flushAssignmentSchedule(fixture, [booking]);
+
+        const page = fixture.nativeElement as HTMLElement;
+        const dialog = openFirstAppointment(page);
+
+        http.expectOne({
+            method: 'GET',
+            url: '/api/schedules/appointments/1'
+        }).flush({
+            appointment: booking,
+            customer: { firstName: 'Alex', lastName: 'Customer' },
+            vehicle: null
+        });
+
+        fixture.detectChanges();
+
+        return { fixture, page, dialog, booking };
+    }
+
+    it('allows the owner to identify and filter unassigned appointments', () => {
+        user.set({ firebaseUid: 'owner-uid', role: Role.OWNER });
+
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const unassigned = appointment(
+            5, '', 'Interior Wash', '10:00', '10:30'
+        );
+
+        flushAssignmentSchedule(fixture, [
+            appointments[0],
+            unassigned
+        ]);
+
+        const page = fixture.nativeElement as HTMLElement;
+        const staff = page.querySelector<HTMLSelectElement>('select[aria-label="Staff"]')!;
+
+        expect(page.querySelectorAll('.appointment')).toHaveLength(2);
+
+        staff.value = fixture.componentInstance.unassignedFilter;
+        staff.dispatchEvent(new Event('change'));
+        fixture.detectChanges();
+
+        expect(page.querySelectorAll('.appointment')).toHaveLength(1);
+        expect(page.querySelector('.appointment')?.getAttribute('aria-label'))
+            .toContain('Interior Wash');
+        expect(page.querySelector('.appointment')?.getAttribute('aria-label'))
+            .toContain(fixture.componentInstance.text().unassigned);
+    });
+
+    it('allows the owner to assign multiple employees and refreshes the schedule', () => {
+        const { fixture, dialog, booking } = openOwnerAssignment();
+
+        http.expectOne({
+            method: 'GET',
+            url: '/api/appointments/1/employees'
+        }).flush([
+            {
+                employeeId: 'employee-uid',
+                firstName: 'Alex',
+                lastName: 'Demo',
+                available: true,
+                assigned: false
+            },
+            {
+                employeeId: 'employee-2',
+                firstName: 'Sam',
+                lastName: 'Demo',
+                available: true,
+                assigned: false
+            },
+            {
+                employeeId: 'employee-3',
+                firstName: 'John',
+                lastName: 'Demo',
+                available: false,
+                assigned: false
+            }
+        ]);
+
+        fixture.detectChanges();
+
+        const checkboxes = dialog.querySelectorAll<HTMLInputElement>(
+            '.assignment-option input'
+        );
+
+        const save = dialog.querySelector<HTMLButtonElement>(
+            '.save-assignments'
+        )!;
+
+        expect(checkboxes).toHaveLength(3);
+        expect(save.disabled).toBe(true);
+        expect(checkboxes[2].disabled).toBe(true);
+
+        checkboxes[0].click();
+        checkboxes[1].click();
+        fixture.detectChanges();
+
+        expect(save.disabled).toBe(false);
+
+        save.click();
+
+        const request = http.expectOne('/api/appointments/1/employees');
+
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual({
+            employeeIds: ['employee-uid', 'employee-2']
+        });
+
+        http.expectNone(request => request.url === path);
+
+        request.flush({
+            appointmentId: 1,
+            assignedEmployeeIds: ['employee-uid', 'employee-2'],
+            unassigned: false
+        });
+
+        flushAssignmentSchedule(fixture, [{
+            ...booking,
+            assignedEmployeeIds: ['employee-uid', 'employee-2'],
+            unassigned: false
+        }]);
+
+        expect(fixture.componentInstance.details()?.appointment.assignedEmployeeIds)
+            .toEqual(['employee-uid', 'employee-2']);
+
+        expect(fixture.componentInstance.details()?.appointment.unassigned)
+            .toBe(false);
+
+        expect(dialog.querySelector('.assignment-success')).not.toBeNull();
+        expect(save.disabled).toBe(true);
+    });
+
+    it('allows the owner to replace an assigned employee', () => {
+        const { fixture, dialog, booking } = openOwnerAssignment(
+            appointment(1, 'employee-uid', 'Exterior Wash', '09:00', '09:20')
+        );
+
+        http.expectOne('/api/appointments/1/employees').flush([
+            {
+                employeeId: 'employee-uid',
+                firstName: 'Alex',
+                lastName: 'Demo',
+                available: true,
+                assigned: true
+            },
+            {
+                employeeId: 'employee-2',
+                firstName: 'Sam',
+                lastName: 'Demo',
+                available: true,
+                assigned: false
+            }
+        ]);
+
+        fixture.detectChanges();
+
+        const checkboxes = dialog.querySelectorAll<HTMLInputElement>(
+            '.assignment-option input'
+        );
+
+        expect(checkboxes[0].checked).toBe(true);
+        expect(checkboxes[1].checked).toBe(false);
+
+        checkboxes[0].click();
+        checkboxes[1].click();
+        fixture.detectChanges();
+
+        dialog.querySelector<HTMLButtonElement>('.save-assignments')!.click();
+
+        const request = http.expectOne('/api/appointments/1/employees');
+
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual({
+            employeeIds: ['employee-2']
+        });
+
+        request.flush({
+            appointmentId: 1,
+            assignedEmployeeIds: ['employee-2'],
+            unassigned: false
+        });
+
+        flushAssignmentSchedule(fixture, [{
+            ...booking,
+            assignedEmployeeIds: ['employee-2'],
+            unassigned: false
+        }]);
+
+        expect(fixture.componentInstance.details()?.appointment.assignedEmployeeIds)
+            .toEqual(['employee-2']);
+
+        expect(fixture.componentInstance.selectedEmployeeIds())
+            .not.toContain('employee-uid');
+    });
+
+    it('allows the owner to remove all assigned employees', () => {
+        const { fixture, dialog, booking } = openOwnerAssignment(
+            appointment(1, 'employee-uid', 'Exterior Wash', '09:00', '09:20')
+        );
+
+        http.expectOne('/api/appointments/1/employees').flush([
+            {
+                employeeId: 'employee-uid',
+                firstName: 'Alex',
+                lastName: 'Demo',
+                available: true,
+                assigned: true
+            }
+        ]);
+
+        fixture.detectChanges();
+
+        const checkbox = dialog.querySelector<HTMLInputElement>(
+            '.assignment-option input'
+        )!;
+
+        expect(checkbox.checked).toBe(true);
+
+        checkbox.click();
+        fixture.detectChanges();
+
+        dialog.querySelector<HTMLButtonElement>('.save-assignments')!.click();
+
+        const request = http.expectOne('/api/appointments/1/employees');
+
+        expect(request.request.method).toBe('PUT');
+        expect(request.request.body).toEqual({
+            employeeIds: []
+        });
+
+        request.flush({
+            appointmentId: 1,
+            assignedEmployeeIds: [],
+            unassigned: true
+        });
+
+        flushAssignmentSchedule(fixture, [{
+            ...booking,
+            assignedEmployeeIds: [],
+            unassigned: true
+        }]);
+
+        expect(fixture.componentInstance.details()?.appointment.assignedEmployeeIds)
+            .toEqual([]);
+
+        expect(fixture.componentInstance.details()?.appointment.unassigned)
+            .toBe(true);
+
+        expect(dialog.querySelector('.unassigned-staff')?.textContent)
+            .toContain(fixture.componentInstance.text().unassigned);
+    });
+
+    it('displays an assignment conflict without changing the saved assignments', () => {
+        const { fixture, dialog } = openOwnerAssignment(
+            appointment(1, 'employee-uid', 'Exterior Wash', '09:00', '09:20')
+        );
+
+        http.expectOne('/api/appointments/1/employees').flush([
+            {
+                employeeId: 'employee-uid',
+                firstName: 'Alex',
+                lastName: 'Demo',
+                available: true,
+                assigned: true
+            },
+            {
+                employeeId: 'employee-2',
+                firstName: 'Sam',
+                lastName: 'Demo',
+                available: true,
+                assigned: false
+            }
+        ]);
+
+        fixture.detectChanges();
+
+        const checkboxes = dialog.querySelectorAll<HTMLInputElement>(
+            '.assignment-option input'
+        );
+
+        checkboxes[0].click();
+        checkboxes[1].click();
+        fixture.detectChanges();
+
+        dialog.querySelector<HTMLButtonElement>('.save-assignments')!.click();
+
+        const request = http.expectOne('/api/appointments/1/employees');
+
+        expect(request.request.body).toEqual({
+            employeeIds: ['employee-2']
+        });
+
+        request.flush(
+            { message: 'Employee has an overlapping appointment.' },
+            { status: 409, statusText: 'Conflict' }
+        );
+
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('.assignment-editor [role="alert"]')?.textContent)
+            .toContain(fixture.componentInstance.text().assignmentConflict);
+
+        expect(fixture.componentInstance.details()?.appointment.assignedEmployeeIds)
+            .toEqual(['employee-uid']);
+
+        expect(fixture.componentInstance.assignmentSaved()).toBe(false);
+        expect(fixture.componentInstance.assignmentSaving()).toBe(false);
+
+        http.expectNone(request => request.url === path);
+    });
+
+    it('allows the owner to retry loading employee assignment options', () => {
+        const { fixture, dialog } = openOwnerAssignment();
+
+        http.expectOne('/api/appointments/1/employees').flush(
+            null,
+            { status: 503, statusText: 'Service Unavailable' }
+        );
+
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('.assignment-editor [role="alert"]')?.textContent)
+            .toContain(fixture.componentInstance.text().assignmentLoadFailed);
+
+        dialog.querySelector<HTMLButtonElement>(
+            '.assignment-editor .retry-history'
+        )!.click();
+
+        http.expectOne('/api/appointments/1/employees').flush([
+            {
+                employeeId: 'employee-uid',
+                firstName: 'Alex',
+                lastName: 'Demo',
+                available: true,
+                assigned: false
+            }
+        ]);
+
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('.assignment-editor [role="alert"]'))
+            .toBeNull();
+
+        expect(dialog.querySelectorAll('.assignment-option')).toHaveLength(1);
+    });
+
+    it('allows employees to view appointment details but not manage assignments', () => {
+        const fixture = TestBed.createComponent(WorkSchedule);
+        const page = load(fixture);
+        const dialog = openFirstAppointment(page);
+
+        http.expectOne('/api/schedules/appointments/1').flush({
+            appointment: appointments[0],
+            customer: { firstName: 'Alex', lastName: 'Customer' },
+            vehicle: null
+        });
+
+        fixture.detectChanges();
+
+        expect(dialog.textContent).toContain('Exterior Wash');
+        expect(dialog.textContent).toContain('Alex Customer');
+        expect(dialog.querySelector('.assignment-editor')).toBeNull();
+        expect(dialog.querySelector('.save-assignments')).toBeNull();
+
+        http.expectNone('/api/appointments/1/employees');
+    });
+
+    it('does not allow the owner to change cancelled or completed appointments', () => {
+        const { fixture, dialog } = openOwnerAssignment({
+            ...appointment(1, 'employee-uid', 'Exterior Wash', '09:00', '09:20'),
+            status: 'CANCELLED'
+        });
+
+        expect(dialog.querySelector('.assignment-editor')).toBeNull();
+
+        http.expectNone('/api/appointments/1/employees');
+
+        const details = fixture.componentInstance.details()!;
+
+        fixture.componentInstance.details.set({
+            ...details,
+            appointment: {
+                ...details.appointment,
+                status: 'COMPLETED'
+            }
+        });
+
+        fixture.detectChanges();
+
+        expect(dialog.querySelector('.assignment-editor')).toBeNull();
+
+        http.expectNone('/api/appointments/1/employees');
     });
 });

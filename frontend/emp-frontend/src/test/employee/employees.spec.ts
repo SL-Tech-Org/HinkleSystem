@@ -134,4 +134,242 @@ describe('Employees page', () => {
         expect(markAllAsTouched).toHaveBeenCalledOnce();
         expect(component.isSaving()).toBe(false);
     });
+    it('displays an empty state when there are no employees', () => {
+        const host = fixture.nativeElement as HTMLElement;
+
+        expect(host.querySelector('.empty-state')).not.toBeNull();
+        expect(host.querySelector('.empty-state')?.textContent)
+            .toContain(component.text().employeesEmptyTitle);
+
+        expect(host.querySelectorAll('.employee-card')).toHaveLength(0);
+    });
+
+    it('displays a loading message while retrieving employees', async () => {
+        const loading = component.loadEmployees();
+
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+
+        expect(component.isLoading()).toBe(true);
+
+        expect(host.querySelector('.page-message')?.textContent)
+            .toContain(component.text().employeesLoading);
+
+        http.expectOne('/api/employees').flush([]);
+
+        await loading;
+        fixture.detectChanges();
+
+        expect(component.isLoading()).toBe(false);
+        expect(host.querySelector('.page-message')).toBeNull();
+    });
+
+    it('displays the employee initials and contact links', async () => {
+        const loading = component.loadEmployees();
+
+        http.expectOne('/api/employees').flush([{
+            employeeId: 'employee-1',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            email: 'ada@example.com',
+            phoneNumber: '514-555-0100'
+        }]);
+
+        await loading;
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+
+        expect(host.querySelector('.avatar')?.textContent?.trim())
+            .toBe('A');
+
+        expect(host.querySelector('.status')?.textContent?.trim())
+            .toBe(component.text().employeeActive);
+
+        expect(host.querySelector('a[href="mailto:ada@example.com"]'))
+            .not.toBeNull();
+
+        expect(host.querySelector('a[href="tel:514-555-0100"]'))
+            .not.toBeNull();
+    });
+
+    it('closes the registration dialog and restores focus', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const dialog = host.querySelector<HTMLDialogElement>('dialog')!;
+
+        dialog.setAttribute('open', '');
+
+        const close = vi.fn(() => dialog.removeAttribute('open'));
+
+        Object.defineProperty(dialog, 'close', {
+            configurable: true,
+            value: close
+        });
+
+        const addButton = host.querySelector<HTMLButtonElement>(
+            '.page-header .primary-button'
+        )!;
+
+        const focus = vi.spyOn(addButton, 'focus');
+
+        dialog.querySelector<HTMLButtonElement>('.icon-button')!.click();
+
+        expect(close).toHaveBeenCalledOnce();
+        expect(dialog.open).toBe(false);
+        expect(focus).toHaveBeenCalled();
+
+        focus.mockRestore();
+    });
+
+    it('closes the registration dialog when clicking the backdrop', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const dialog = host.querySelector<HTMLDialogElement>('dialog')!;
+
+        dialog.setAttribute('open', '');
+
+        const close = vi.fn(() => dialog.removeAttribute('open'));
+
+        Object.defineProperty(dialog, 'close', {
+            configurable: true,
+            value: close
+        });
+
+        dialog.dispatchEvent(new MouseEvent('click', {
+            bubbles: true
+        }));
+
+        expect(close).toHaveBeenCalledOnce();
+        expect(dialog.open).toBe(false);
+    });
+
+    it('keeps the registration dialog open when clicking inside it', () => {
+        const host = fixture.nativeElement as HTMLElement;
+        const dialog = host.querySelector<HTMLDialogElement>('dialog')!;
+
+        dialog.setAttribute('open', '');
+
+        const close = vi.fn();
+
+        Object.defineProperty(dialog, 'close', {
+            configurable: true,
+            value: close
+        });
+
+        dialog.querySelector('.dialog-content')!.dispatchEvent(
+            new MouseEvent('click', {
+                bubbles: true
+            })
+        );
+
+        expect(close).not.toHaveBeenCalled();
+        expect(dialog.open).toBe(true);
+    });
+
+    it('displays required field errors when submitting an empty form', async () => {
+        const host = fixture.nativeElement as HTMLElement;
+
+        host.querySelector('form')!.dispatchEvent(
+            new Event('submit', {
+                bubbles: true,
+                cancelable: true
+            })
+        );
+
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(host.querySelector('#first-name-error')?.textContent)
+            .toContain(component.text().firstRequired);
+
+        expect(host.querySelector('#last-name-error')?.textContent)
+            .toContain(component.text().lastRequired);
+
+        expect(host.querySelector('#email-error')?.textContent)
+            .toContain(component.text().emailRequired);
+
+        expect(host.querySelector('#phone-error')?.textContent)
+            .toContain(component.text().phoneRequired);
+
+        expect(host.querySelector('#password-error')?.textContent)
+            .toContain(component.text().passwordRequired);
+
+        expect(component.isSaving()).toBe(false);
+
+        http.expectNone('/api/employees/register');
+    });
+
+    it('displays validation errors for incorrectly formatted employee information', async () => {
+        const host = fixture.nativeElement as HTMLElement;
+
+        const invalidFields: Record<string, string> = {
+            '#employee-first-name': 'A',
+            '#employee-last-name': 'B',
+            '#employee-email': 'invalid-email',
+            '#employee-phone': '123',
+            '#employee-password': 'short'
+        };
+
+        for (const [selector, value] of Object.entries(invalidFields)) {
+            const input = host.querySelector<HTMLInputElement>(selector)!;
+
+            input.value = value;
+            input.dispatchEvent(new Event('input', {
+                bubbles: true
+            }));
+            input.dispatchEvent(new Event('blur'));
+        }
+
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(host.querySelector('#first-name-error')?.textContent)
+            .toContain(component.text().firstInvalid);
+
+        expect(host.querySelector('#last-name-error')?.textContent)
+            .toContain(component.text().lastInvalid);
+
+        expect(host.querySelector('#email-error')?.textContent)
+            .toContain(component.text().emailInvalid);
+
+        expect(host.querySelector('#phone-error')?.textContent)
+            .toContain(component.text().phoneInvalid);
+
+        expect(host.querySelector('#password-error')?.textContent)
+            .toContain(component.text().employeePasswordInvalid);
+
+        http.expectNone('/api/employees/register');
+    });
+    it('prevents another submission while an employee is being saved', async () => {
+        component.isSaving.set(true);
+
+        const markAllAsTouched = vi.fn();
+
+        const form = {
+            invalid: true,
+            control: { markAllAsTouched }
+        } as unknown as NgForm;
+
+        await component.submitEmployee(form);
+
+        fixture.detectChanges();
+
+        const host = fixture.nativeElement as HTMLElement;
+        const submit = host.querySelector<HTMLButtonElement>(
+            'button[type="submit"]'
+        )!;
+
+        expect(submit.disabled).toBe(true);
+        expect(submit.textContent)
+            .toContain(component.text().employeeSaving);
+
+        expect(markAllAsTouched).not.toHaveBeenCalled();
+
+        http.expectNone('/api/employees/register');
+
+        component.isSaving.set(false);
+        fixture.detectChanges();
+
+        expect(submit.disabled).toBe(false);
+    });
 });
