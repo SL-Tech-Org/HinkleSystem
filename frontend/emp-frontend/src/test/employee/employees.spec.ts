@@ -1,4 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
+
+import { FirebaseError } from 'firebase/app';
+import { employeeRegistrationAuth } from 'shared';import { provideHttpClient } from '@angular/common/http';
 import {
     HttpTestingController,
     provideHttpClientTesting
@@ -134,6 +136,7 @@ describe('Employees page', () => {
         expect(markAllAsTouched).toHaveBeenCalledOnce();
         expect(component.isSaving()).toBe(false);
     });
+  
     it('displays an empty state when there are no employees', () => {
         const host = fixture.nativeElement as HTMLElement;
 
@@ -371,5 +374,69 @@ describe('Employees page', () => {
         fixture.detectChanges();
 
         expect(submit.disabled).toBe(false);
+    });
+
+     // Pretend the employee is already signed in, so the page never calls Firebase to sign up.
+    function useSignedInEmployee(getIdToken = vi.fn().mockResolvedValue('employee-token')) {
+        Object.defineProperty(employeeRegistrationAuth, 'currentUser', {
+            configurable: true,
+            writable: true,
+            value: { email: 'ada@example.com', getIdToken }
+        });
+        component.draft.email = 'ada@example.com';
+        return vi.spyOn(employeeRegistrationAuth, 'signOut').mockResolvedValue();
+    }
+
+    const validForm = { invalid: false } as NgForm;
+
+    it('registers the employee and adds them to the list', async () => {
+        const signOut = useSignedInEmployee();
+
+        const submission = component.submitEmployee(validForm);
+        const request = await vi.waitFor(() => http.expectOne('/api/employees/register'));
+        expect(request.request.headers.get('X-Employee-ID-Token')).toBe('Bearer employee-token');
+        request.flush({ firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phoneNumber: '514-555-0100' });
+        await submission;
+
+        expect(component.employees()).toHaveLength(1);
+        expect(signOut).toHaveBeenCalled();
+    });
+
+    it.each([409, 500, 503])('shows an error when registration returns %s', async status => {
+        useSignedInEmployee();
+
+        const submission = component.submitEmployee(validForm);
+        const request = await vi.waitFor(() => http.expectOne('/api/employees/register'));
+        request.flush({}, { status, statusText: 'Error' });
+        await submission;
+
+        expect(component.formErrorMessage()).toBeTruthy();
+        expect(component.employees()).toHaveLength(0);
+        expect(component.isSaving()).toBe(false);
+    });
+
+    it('signs out the deleted account after a 503', async () => {
+        const signOut = useSignedInEmployee();
+
+        const submission = component.submitEmployee(validForm);
+        const request = await vi.waitFor(() => http.expectOne('/api/employees/register'));
+        request.flush({}, { status: 503, statusText: 'Error' });
+        await submission;
+
+        expect(signOut).toHaveBeenCalled();
+    });
+
+    it.each([
+        'auth/email-already-in-use',
+        'auth/invalid-email',
+        'auth/weak-password',
+        'auth/network-request-failed'
+    ])('shows an error for %s', async code => {
+        useSignedInEmployee(vi.fn().mockRejectedValue(new FirebaseError(code, 'Firebase error')));
+
+        await component.submitEmployee(validForm);
+
+        expect(component.formErrorMessage()).toBeTruthy();
+        http.expectNone('/api/employees/register');
     });
 });

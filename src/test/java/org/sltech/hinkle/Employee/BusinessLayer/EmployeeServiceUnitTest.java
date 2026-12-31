@@ -324,10 +324,9 @@ class EmployeeServiceUnitTest {
         verifyNoInteractions(repository, capacityService);
         verify(firebaseAuth, never()).setCustomUserClaims(any(), anyMap());
     }
-
     @Test
-    void returnsServiceUnavailableWhenFirebaseRoleAssignmentFails() throws Exception {
-        // Arrange: the account is valid and there is no existing profile.
+    void addsDeleteFailureAsSuppressedWhenSavingAndCleanupFail() throws Exception {
+        // Arrange: saving fails, and deleting the Firebase account also fails.
         stubAuthorizedOwner();
 
         UserRecord employee = mock(UserRecord.class);
@@ -339,94 +338,17 @@ class EmployeeServiceUnitTest {
         when(repository.findEmployeeByFirebaseUid("employee-uid"))
                 .thenReturn(Optional.empty());
 
-        FirebaseAuthException firebaseError =
-                mock(FirebaseAuthException.class);
-        doThrow(firebaseError)
-                .when(firebaseAuth)
-                .setCustomUserClaims(eq("employee-uid"), anyMap());
-
-        // Act + assert: failure to assign the role maps to HTTP 503.
-        assertThatThrownBy(() -> employeeService.registerEmployee(
-                "owner-token",
-                "employee-token",
-                validRegistrationRequest()
-        ))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                        assertThat(exception.getStatusCode())
-                                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-
-        // Saving must not happen if Firebase role assignment fails.
-        verify(capacityService, never()).saveEmployee(any());
-    }
-
-    @Test
-    void returnsServiceUnavailableAndRollsBackClaimsWhenSavingFails() throws Exception {
-        // Arrange: Firebase role assignment succeeds, but saving fails.
-        stubAuthorizedOwner();
-
-        UserRecord employee = mock(UserRecord.class);
-        when(employee.getUid()).thenReturn("employee-uid");
-        when(employee.getEmail()).thenReturn("employee@example.com");
-        when(employee.getCustomClaims()).thenReturn(Map.of());
-        stubVerifiedFirebaseUser("employee-token", "employee-uid", employee);
-
-        when(repository.findEmployeeByFirebaseUid("employee-uid"))
-                .thenReturn(Optional.empty());
         when(capacityService.saveEmployee(any(Employee.class)))
                 .thenThrow(new IllegalStateException("Database unavailable"));
 
-        // Act + assert: the service reports HTTP 503 and preserves the save failure.
-        assertThatThrownBy(() -> employeeService.registerEmployee(
-                "owner-token",
-                "employee-token",
-                validRegistrationRequest()
-        ))
-                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
-                    assertThat(exception.getStatusCode())
-                            .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-                    assertThat(exception.getCause())
-                            .isInstanceOf(IllegalStateException.class);
-                });
-
-        // Verify Firebase was first assigned EMPLOYEE, then restored to the
-        // original empty claims map after saving failed.
-        verify(firebaseAuth).setCustomUserClaims(
-                "employee-uid",
-                Map.of("role", "EMPLOYEE")
-        );
-        verify(firebaseAuth).setCustomUserClaims(
-                "employee-uid",
-                Map.of()
-        );
-    }
-
-    @Test
-    void addsRollbackFailureAsSuppressedWhenSavingAndRollbackFail() throws Exception {
-        // Arrange: saving fails, and the follow-up claims rollback also fails.
-        stubAuthorizedOwner();
-
-        UserRecord employee = mock(UserRecord.class);
-        when(employee.getUid()).thenReturn("employee-uid");
-        when(employee.getEmail()).thenReturn("employee@example.com");
-        when(employee.getCustomClaims()).thenReturn(Map.of());
-        stubVerifiedFirebaseUser("employee-token", "employee-uid", employee);
-
-        when(repository.findEmployeeByFirebaseUid("employee-uid"))
-                .thenReturn(Optional.empty());
-        when(capacityService.saveEmployee(any(Employee.class)))
-                .thenThrow(new IllegalStateException("Database unavailable"));
-
-        FirebaseAuthException rollbackError =
+        FirebaseAuthException deleteError =
                 mock(FirebaseAuthException.class);
 
-        // First claim update succeeds; the second call is the rollback and fails.
-        doNothing()
-                .doThrow(rollbackError)
+        doThrow(deleteError)
                 .when(firebaseAuth)
-                .setCustomUserClaims(eq("employee-uid"), anyMap());
+                .deleteUser("employee-uid");
 
-        // Act + assert: the original save failure remains the main cause,
-        // and the rollback failure is attached as a suppressed exception.
+        // Act + assert: preserve the original failure and the cleanup failure.
         assertThatThrownBy(() -> employeeService.registerEmployee(
                 "owner-token",
                 "employee-token",
@@ -438,10 +360,11 @@ class EmployeeServiceUnitTest {
                     assertThat(exception.getCause())
                             .isInstanceOf(IllegalStateException.class);
                     assertThat(exception.getCause().getSuppressed())
-                            .containsExactly(rollbackError);
+                            .containsExactly(deleteError);
                 });
-    }
 
+        verify(firebaseAuth).deleteUser("employee-uid");
+    }
     // Creates a Firebase user mock with only the fields this helper needs.
     private UserRecord firebaseUser(
             String uid,
@@ -511,5 +434,68 @@ class EmployeeServiceUnitTest {
         when(request.lastName()).thenReturn(lastName);
         when(request.phoneNumber()).thenReturn(phoneNumber);
         return request;
+    }
+    @Test
+    void deletesFirebaseAccountWhenRoleAssignmentFails() throws Exception {
+        stubAuthorizedOwner();
+
+        UserRecord employee = mock(UserRecord.class);
+        when(employee.getUid()).thenReturn("employee-uid");
+        when(employee.getEmail()).thenReturn("employee@example.com");
+        when(employee.getCustomClaims()).thenReturn(Map.of());
+        stubVerifiedFirebaseUser("employee-token", "employee-uid", employee);
+
+        when(repository.findEmployeeByFirebaseUid("employee-uid"))
+                .thenReturn(Optional.empty());
+
+        doThrow(mock(FirebaseAuthException.class))
+                .when(firebaseAuth)
+                .setCustomUserClaims(eq("employee-uid"), anyMap());
+
+        assertThatThrownBy(() -> employeeService.registerEmployee(
+                "owner-token",
+                "employee-token",
+                mock(EmployeeRegistrationRequest.class)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
+                        assertThat(exception.getStatusCode())
+                                .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+
+        verify(firebaseAuth).deleteUser("employee-uid");
+        verify(capacityService, never()).saveEmployee(any());
+    }
+
+   @Test
+    void deletesFirebaseAccountWhenSavingFails() throws Exception {
+        stubAuthorizedOwner();
+
+        UserRecord employee = mock(UserRecord.class);
+        when(employee.getUid()).thenReturn("employee-uid");
+        when(employee.getEmail()).thenReturn("employee@example.com");
+        when(employee.getCustomClaims()).thenReturn(Map.of());
+        stubVerifiedFirebaseUser("employee-token", "employee-uid", employee);
+
+        when(repository.findEmployeeByFirebaseUid("employee-uid"))
+                .thenReturn(Optional.empty());
+
+        when(capacityService.saveEmployee(any(Employee.class)))
+                .thenThrow(new IllegalStateException("Database unavailable"));
+
+        assertThatThrownBy(() -> employeeService.registerEmployee(
+                "owner-token",
+                "employee-token",
+                validRegistrationRequest()))
+                .isInstanceOfSatisfying(ResponseStatusException.class, exception -> {
+                    assertThat(exception.getStatusCode())
+                            .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(exception.getCause())
+                            .isInstanceOf(IllegalStateException.class);
+                });
+
+        verify(firebaseAuth).setCustomUserClaims(
+                "employee-uid",
+                Map.of("role", "EMPLOYEE")
+        );
+
+        verify(firebaseAuth).deleteUser("employee-uid");
     }
 }

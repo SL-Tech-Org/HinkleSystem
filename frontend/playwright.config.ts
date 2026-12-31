@@ -98,6 +98,7 @@ export default defineConfig({
                 '**/work-schedule.spec.ts',
                 '**/discount-management.spec.ts',
                 '**/appointment-assignment.spec.ts',
+                '**/dashboard.spec.ts',
             ],
             use: {
                 ...devices['iPhone 13'],

@@ -38,21 +38,18 @@ public class EmployeeServiceImpl implements EmployeeService{
         this.capacityService = capacityService;
     }
 
-
     @Override
     public EmployeeResponseDTO registerEmployee(
             String ownerIdToken,
             String employeeIdToken,
             EmployeeRegistrationRequest request) {
 
-        // The owner token authorizes this registration.
         UserRecord owner = getFirebaseUserFromToken(ownerIdToken);
         if (!OWNER_ROLE.equals(owner.getCustomClaims().get("role"))) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Only an owner can register an employee");
         }
 
-        // The employee token identifies the Firebase account created by the frontend.
         UserRecord firebaseEmployee = getFirebaseUserFromToken(employeeIdToken);
         String employeeUid = firebaseEmployee.getUid();
 
@@ -67,64 +64,42 @@ public class EmployeeServiceImpl implements EmployeeService{
                     HttpStatus.BAD_REQUEST, "Firebase account has no email");
         }
 
-        Map<String, Object> originalClaims =
-                new HashMap<>(firebaseEmployee.getCustomClaims());
-
-        Object currentRole = originalClaims.get("role");
+        Map<String, Object> claims = new HashMap<>(firebaseEmployee.getCustomClaims());
+        Object currentRole = claims.get("role");
         if (currentRole != null && !EMPLOYEE_ROLE.equals(currentRole)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Firebase account already has a different role");
         }
 
-        Employee employee = repository.findEmployeeByFirebaseUid(employeeUid).orElse(null);
-        boolean needsSave = employee == null;
+       Employee employee = repository.findEmployeeByFirebaseUid(employeeUid).orElse(null);
 
-        if (needsSave) {
-            employee = Employee.builder()
-                    .employeeId(UUID.randomUUID())
-                    .firebaseUid(employeeUid)
-                    .firstName(request.firstName().trim())
-                    .lastName(request.lastName().trim())
-                    .phoneNumber(request.phoneNumber().trim())
-                    .email(email)
-                    .role(Role.EMPLOYEE)
-                    .isOwner(false)
-                    .hourlyRate(0)
-                    .build();
-        }
-
-        // Preserve any other custom claims on the employee Firebase account.
-        if (currentRole == null) {
-            Map<String, Object> employeeClaims = new HashMap<>(originalClaims);
-            employeeClaims.put("role", EMPLOYEE_ROLE);
-
+        if (employee == null) {
             try {
-                firebaseAuth.setCustomUserClaims(employeeUid, employeeClaims);
-            } catch (FirebaseAuthException exception) {
-                throw new ResponseStatusException(
-                        HttpStatus.SERVICE_UNAVAILABLE,
-                        "Could not assign employee access",
-                        exception);
-            }
-        }
+                claims.put("role", EMPLOYEE_ROLE);
+                firebaseAuth.setCustomUserClaims(employeeUid, claims);
 
-        if (needsSave) {
-            try {
-                employee = capacityService.saveEmployee(employee);
-            } catch (RuntimeException saveException) {
-                if (currentRole == null) {
-                    try {
-                        // Undo the role change if saving the profile fails.
-                        firebaseAuth.setCustomUserClaims(employeeUid, originalClaims);
-                    } catch (FirebaseAuthException rollbackException) {
-                        saveException.addSuppressed(rollbackException);
-                    }
+                employee = capacityService.saveEmployee(Employee.builder()
+                        .employeeId(UUID.randomUUID())
+                        .firebaseUid(employeeUid)
+                        .firstName(request.firstName().trim())
+                        .lastName(request.lastName().trim())
+                        .phoneNumber(request.phoneNumber().trim())
+                        .email(email)
+                        .role(Role.EMPLOYEE)
+                        .isOwner(false)
+                        .hourlyRate(0)
+                        .build());
+            } catch (FirebaseAuthException | RuntimeException exception) {
+                try {
+                    firebaseAuth.deleteUser(employeeUid);
+                } catch (FirebaseAuthException deleteException) {
+                    exception.addSuppressed(deleteException);
                 }
 
                 throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE,
-                        "Could not save the employee profile",
-                        saveException);
+                        "Could not create the employee account",
+                        exception);
             }
         }
 
