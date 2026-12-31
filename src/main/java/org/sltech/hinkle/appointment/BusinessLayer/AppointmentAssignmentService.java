@@ -77,7 +77,8 @@ public class AppointmentAssignmentService {
                     String employeeId = employee.getFirebaseUid();
 
                     boolean eligible =
-                            employee.getRole() == Role.EMPLOYEE
+                            (employee.getRole() == Role.EMPLOYEE
+                                    || employee.getRole() == Role.OWNER)
                                     && eligibleIds.contains(employeeId);
 
                     boolean available =
@@ -192,7 +193,8 @@ public class AppointmentAssignmentService {
         String employeeName =
                 employee.getFirstName() + " " + employee.getLastName();
 
-        if (employee.getRole() != Role.EMPLOYEE
+        if ((employee.getRole() != Role.EMPLOYEE
+                && employee.getRole() != Role.OWNER)
                 || !eligibleIds.contains(employeeId)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

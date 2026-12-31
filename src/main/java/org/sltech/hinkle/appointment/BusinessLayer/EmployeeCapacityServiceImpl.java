@@ -53,7 +53,9 @@ public class EmployeeCapacityServiceImpl implements EmployeeCapacityService {
     public void createCapacitiesForService(UUID serviceId) {
         List<EmployeeServiceCapacity> employeeCapacities = employees.findAll()
                 .stream()
-                .filter(employee -> employee.getRole() == Role.EMPLOYEE)
+                .filter(employee ->
+                        employee.getRole() == Role.EMPLOYEE
+                                || employee.getRole() == Role.OWNER)
                 .map(employee -> new EmployeeServiceCapacity(
                         employee.getFirebaseUid(),
                         serviceId,
