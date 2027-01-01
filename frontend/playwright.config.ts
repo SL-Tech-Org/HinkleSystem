@@ -97,6 +97,7 @@ export default defineConfig({
                 '**/employee-management.spec.ts',
                 '**/work-schedule.spec.ts',
                 '**/discount-management.spec.ts',
+                '**/appointment-assignment.spec.ts',
                 '**/dashboard.spec.ts',
             ],
             use: {

@@ -36,4 +36,10 @@ public class EmployeeServiceCapacity {
 
     protected EmployeeServiceCapacity() {}
 
+    public EmployeeServiceCapacity(String employeeId, UUID serviceId, int capacity) {
+        this.employeeId = employeeId;
+        this.serviceId = serviceId;
+        this.capacity = capacity;
+    }
+
 }

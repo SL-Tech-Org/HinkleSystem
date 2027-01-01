@@ -68,7 +68,8 @@ function booking(
 ) {
     return {
         id,
-        employeeId,
+        assignedEmployeeIds: employeeId ? [employeeId] : [],
+        unassigned: !employeeId,
         startsAt: `${friday}T${start}:00`,
         endsAt: `${friday}T${end}:00`,
         status: 'CONFIRMED' as BookingStatus,
@@ -83,9 +84,15 @@ test('mobile week keeps crowded appointment strips separate and readable', { tag
         booking(index + 1, employeeId, 'Exterior Wash', '09:00', '09:30'));
     appointments.push(booking(6, 'demo-hicham', 'Wax Application', '10:00', '10:30'));
     await page.route('**/api/schedules/employees?*', route => route.fulfill({ json: {
-        today: friday, selected: friday, from: '2026-12-14', to: '2026-12-21',
-        timeZone: 'America/Toronto', appointments, shifts: []
-    } }));
+            today: friday, selected: friday, from: '2026-12-14', to: '2026-12-21',
+            timeZone: 'America/Toronto', appointments, shifts: [],
+            staffNames: {
+                'demo-hicham': 'Hicham',
+                'demo-abdellatif': 'Abdellatif',
+                'demo-samir': 'Samir',
+                'demo-kader': 'Kader'
+            }
+        } }));
     await page.route('**/api/schedules/appointments/2', route => route.fulfill({
         json: { appointment: appointments[1], customer: null, vehicle: null }
     }));
@@ -94,7 +101,7 @@ test('mobile week keeps crowded appointment strips separate and readable', { tag
 
     const strips = page.getByRole('button', { name: /Exterior Wash/ });
     await expect(strips).toHaveCount(5);
-    const hicham = strips.filter({ has: page.locator('.appointment-staff', { hasText: /^Hicham$/ }) });
+    const hicham = strips.filter({ has: page.locator('.appointment-staff', { hasText: /^\s*Hicham\s*$/ }) });
     await expect(hicham.locator('.appointment-service')).toBeVisible();
     await expect(hicham.locator('.appointment-staff')).toBeHidden();
     expect(await page.locator('.week-scroll').evaluate(calendar => calendar.scrollWidth > calendar.clientWidth)).toBe(true);

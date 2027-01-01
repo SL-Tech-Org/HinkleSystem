@@ -12,6 +12,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -26,6 +28,7 @@ class ScheduleResponseMapperTest {
     void mapsAppointmentTimesServiceNamesAndConflict() {
         var booking = new AppointmentBooking(
                 UUID.randomUUID(), "employee-a", null, null, startsAt, endsAt);
+        booking.replaceAssignedEmployees(Set.of("employee-a"));
         ReflectionTestUtils.setField(booking, "id", 42L);
 
         var english = new EnglishContent();
@@ -37,7 +40,7 @@ class ScheduleResponseMapperTest {
         var response = mapper.toAppointment(booking, service, true);
 
         assertEquals(42L, response.getId());
-        assertEquals("employee-a", response.getEmployeeId());
+        assertEquals(List.of("employee-a"), response.getAssignedEmployeeIds());
         assertEquals(startsAt, response.getStartsAt());
         assertEquals(endsAt, response.getEndsAt());
         assertEquals(AppointmentStatus.CONFIRMED, response.getStatus());
@@ -57,6 +60,7 @@ class ScheduleResponseMapperTest {
         var vehicle = new Vehicle(customer, "Demo sedan", VehicleType.CAR);
         var booking = new AppointmentBooking(
                 UUID.randomUUID(), "employee-a", null, null, startsAt, endsAt);
+        booking.replaceAssignedEmployees(Set.of("employee-a"));
 
         var response = mapper.toDetails(booking, null, customer, vehicle);
 
@@ -72,10 +76,11 @@ class ScheduleResponseMapperTest {
     void keepsAnAppointmentReadableWhenRelatedDataIsMissing() {
         var booking = new AppointmentBooking(
                 UUID.randomUUID(), "employee-a", null, null, startsAt, endsAt);
+        booking.replaceAssignedEmployees(Set.of("employee-a"));
 
         var response = mapper.toDetails(booking, null, null, null);
 
-        assertEquals("employee-a", response.getAppointment().getEmployeeId());
+        assertEquals(List.of("employee-a"), response.getAppointment().getAssignedEmployeeIds());
         assertNull(response.getAppointment().getService());
         assertNull(response.getCustomer());
         assertNull(response.getVehicle());

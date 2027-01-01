@@ -34,6 +34,8 @@ import java.util.stream.Stream;
 
 import java.time.LocalDate;
 import org.sltech.hinkle.appointment.dto.AvailabilityResponse;
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentAssignmentService;
+import org.sltech.hinkle.appointment.dto.AppointmentAssignmentResponse;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -51,6 +53,7 @@ class SecurityConfigTest {
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
 
     private final HttpClient client = HttpClient.newHttpClient();
+    @MockitoBean private AppointmentAssignmentService appointmentAssignmentService;
 
     @BeforeEach
     void setUp() throws FirebaseAuthException {
@@ -91,6 +94,11 @@ class SecurityConfigTest {
                         LocalDate.of(2030, 5, 6),
                         30,
                         List.of()));
+        when(appointmentAssignmentService.updateAssignments(eq(1L), any(), any()))
+                .thenReturn(new AppointmentAssignmentResponse(
+                        1L,
+                        List.of("employee-1"),
+                        false));
     }
 
     @ParameterizedTest(name = "{0} {1} as {2} should return {3}")
@@ -226,6 +234,7 @@ class SecurityConfigTest {
                 Arguments.of("PATCH", "/api/appointments/1/status", "OWNER", 404),
 
                 // Appointment assignment
+                Arguments.of("PUT", "/api/appointments/1/employees", null, 401),
                 Arguments.of("PUT", "/api/appointments/1/employees", "CUSTOMER", 403),
                 Arguments.of("PUT", "/api/appointments/1/employees", "EMPLOYEE", 403),
                 Arguments.of("PUT", "/api/appointments/1/employees", "OWNER", 200),
@@ -287,6 +296,9 @@ class SecurityConfigTest {
         if ("PATCH".equals(method) && path.endsWith("/status")) {
             builder.header("Content-Type", "application/json")
                     .method(method, HttpRequest.BodyPublishers.ofString("{\"status\":\"PENDING\"}"));
+        } else if ("PUT".equals(method) && path.endsWith("/employees")) {
+            builder.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString("{\"employeeIds\":[\"employee-1\"]}"));
         } else {
             builder.method(method, HttpRequest.BodyPublishers.noBody());
         }
@@ -319,7 +331,6 @@ class SecurityConfigTest {
             "/api/schedules/employees/{id}",
             "/api/appointments/{id}",
             "/api/appointments/{id}/status",
-            "/api/appointments/{id}/employees",
             "/api/appointments/{id}/unknown",
             "/api/reviews",
             "/api/unknown"

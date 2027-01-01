@@ -4,7 +4,6 @@ import org.sltech.hinkle.Customer.DataAccessLayer.CustomerRepository;
 import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBooking;
 import org.sltech.hinkle.appointment.DataAccessLayer.AppointmentBookingRepository;
 import org.sltech.hinkle.appointment.AppointmentStatus;
-import org.sltech.hinkle.appointment.DataAccessLayer.EmployeeServiceCapacityRepository;
 import org.sltech.hinkle.schedule.DataAccessLayer.Schedule;
 import org.sltech.hinkle.schedule.DataAccessLayer.ScheduleRepository;
 import org.sltech.hinkle.schedule.DataMapper.ScheduleResponseMapper;
@@ -18,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.sltech.hinkle.Employee.DataAccessLayer.Employee;
+import org.sltech.hinkle.Employee.DataAccessLayer.EmployeeRepository;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -39,23 +40,24 @@ import java.util.stream.Collectors;
 public class ScheduleServiceImpl implements ScheduleService {
     private final ScheduleRepository schedules;
     private final AppointmentBookingRepository appointments;
-    private final EmployeeServiceCapacityRepository capacities;
     private final ServiceRepository services;
     private final CustomerRepository customers;
     private final VehicleRepository vehicles;
     private final ScheduleResponseMapper mapper;
+    private final EmployeeRepository employees;
 
     public ScheduleServiceImpl(
             ScheduleRepository schedules,
             AppointmentBookingRepository appointments,
-            EmployeeServiceCapacityRepository capacities,
+            EmployeeRepository employees,
             ServiceRepository services,
             CustomerRepository customers,
             VehicleRepository vehicles,
-            ScheduleResponseMapper mapper) {
+            ScheduleResponseMapper mapper
+    ) {
         this.schedules = schedules;
         this.appointments = appointments;
-        this.capacities = capacities;
+        this.employees = employees;
         this.services = services;
         this.customers = customers;
         this.vehicles = vehicles;
@@ -95,7 +97,7 @@ public class ScheduleServiceImpl implements ScheduleService {
         List<AppointmentBooking> bookings = allStaff
                 ? appointments.findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                 rangeEnd, rangeStart)
-                : appointments.findAllByEmployeeIdAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                : appointments.findAllByAssignedEmployeeIdsContainingAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                 uid, rangeEnd, rangeStart);
 
         List<UUID> serviceIds = bookings.stream()
@@ -106,21 +108,50 @@ public class ScheduleServiceImpl implements ScheduleService {
         var servicesById = services.findAllById(serviceIds).stream()
                 .collect(Collectors.toMap(service -> service.getId(), service -> service));
 
-        Set<Long> conflicts = conflictingBookings(bookings, rangeStart, rangeEnd);
+        Set<Long> conflicts = conflictingBookings(bookings);
         List<ScheduleAppointmentResponseModel> entries = bookings.stream()
                 .map(booking -> mapper.toAppointment(booking, servicesById.get(booking.getServiceId()),
                         conflicts.contains(booking.getId())))
                 .toList();
 
+        Set<String> visibleEmployeeIds = new HashSet<>();
+
+        visibleEmployeeIds.add(uid);
+
+        visibleShifts.forEach(shift ->
+                visibleEmployeeIds.add(shift.getEmployeeId()));
+
+        bookings.forEach(booking ->
+                visibleEmployeeIds.addAll(
+                        booking.getAssignedEmployeeIds()));
+
+        Map<String, String> staffNames =
+                employees.findAll().stream()
+                        .filter(employee ->
+                                allStaff || visibleEmployeeIds.contains(
+                                        employee.getFirebaseUid()))
+                        .collect(Collectors.toMap(
+                                Employee::getFirebaseUid,
+                                employee -> employee.getFirstName()
+                                        + " " + employee.getLastName()
+                        ));
+
         return new ScheduleResponseModel(
-                today, selected, from, to, ZoneId.systemDefault().getId(),
-                visibleShifts, entries);
+                today,
+                selected,
+                from,
+                to,
+                ZoneId.systemDefault().getId(),
+                visibleShifts,
+                entries,
+                staffNames
+        );
     }
 
     @Override
     public AppointmentDetailsResponseModel details(String uid, boolean owner, long id) {
         AppointmentBooking booking = appointments.findById(id)
-                .filter(appointment -> owner || uid.equals(appointment.getEmployeeId()))
+                .filter(appointment -> owner || appointment.getAssignedEmployeeIds().contains(uid))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
         var service = services.findById(booking.getServiceId()).orElse(null);
@@ -134,58 +165,46 @@ public class ScheduleServiceImpl implements ScheduleService {
         return mapper.toDetails(booking, service, customer, vehicle);
     }
 
-    private Set<Long> conflictingBookings(
-            List<AppointmentBooking> bookings, LocalDateTime rangeStart, LocalDateTime rangeEnd) {
-        Map<String, List<AppointmentBooking>> byEmployee = bookings.stream()
-                .filter(booking -> booking.getStatus() != AppointmentStatus.CANCELLED)
-                .collect(Collectors.groupingBy(AppointmentBooking::getEmployeeId));
-        if (byEmployee.isEmpty()) {
-            return Set.of();
+    private Set<Long> conflictingBookings(List<AppointmentBooking> bookings) {
+        Map<String, List<AppointmentBooking>> byEmployee = new HashMap<>();
+
+        for (AppointmentBooking booking : bookings) {
+            if (booking.getStatus() == AppointmentStatus.CANCELLED) {
+                continue;
+            }
+
+            for (String employeeId : booking.getAssignedEmployeeIds()) {
+                byEmployee.computeIfAbsent(
+                        employeeId,
+                        ignored -> new ArrayList<>()
+                ).add(booking);
+            }
         }
 
-        Map<CapacityKey, Integer> limits = new HashMap<>();
-        capacities.findAllByEmployeeIdInAndActiveTrue(List.copyOf(byEmployee.keySet()))
-                .forEach(capacity -> limits.put(
-                        new CapacityKey(capacity.getEmployeeId(), capacity.getServiceId()),
-                        capacity.getCapacity()));
-
         Set<Long> conflicts = new HashSet<>();
-        byEmployee.forEach((employeeId, assigned) -> {
-            List<Boundary> events = new ArrayList<>();
-            for (AppointmentBooking booking : assigned) {
-                LocalDateTime start = booking.getStartsAt().isBefore(rangeStart)
-                        ? rangeStart : booking.getStartsAt();
-                LocalDateTime end = booking.getEndsAt().isAfter(rangeEnd)
-                        ? rangeEnd : booking.getEndsAt();
-                events.add(new Boundary(start, true, booking));
-                events.add(new Boundary(end, false, booking));
-            }
 
-            // A booking ending when another starts frees capacity first.
-            events.sort(Comparator.comparing(Boundary::at).thenComparing(Boundary::start));
+        for (List<AppointmentBooking> employeeBookings : byEmployee.values()) {
+            employeeBookings.sort(
+                    Comparator.comparing(AppointmentBooking::getStartsAt)
+            );
 
-            Map<Long, AppointmentBooking> active = new HashMap<>();
-            for (Boundary event : events) {
-                AppointmentBooking booking = event.booking();
-                if (!event.start()) {
-                    active.remove(booking.getId());
-                    continue;
-                }
+            for (int i = 0; i < employeeBookings.size(); i++) {
+                AppointmentBooking first = employeeBookings.get(i);
 
-                active.put(booking.getId(), booking);
-                for (AppointmentBooking current : active.values()) {
-                    CapacityKey key = new CapacityKey(employeeId, current.getServiceId());
-                    if (active.size() > limits.getOrDefault(key, 1)) {
-                        conflicts.add(current.getId());
+                for (int j = i + 1; j < employeeBookings.size(); j++) {
+                    AppointmentBooking second = employeeBookings.get(j);
+
+                    if (!second.getStartsAt().isBefore(first.getEndsAt())) {
+                        break;
                     }
+
+                    conflicts.add(first.getId());
+                    conflicts.add(second.getId());
                 }
             }
-        });
+        }
 
         return conflicts;
     }
 
-    private record CapacityKey(String employeeId, UUID serviceId) {}
-
-    private record Boundary(LocalDateTime at, boolean start, AppointmentBooking booking) {}
 }

@@ -40,4 +40,18 @@ public interface AppointmentBookingRepository extends JpaRepository<AppointmentB
             LocalDateTime rangeEnd,
             LocalDateTime rangeStart);
     List<AppointmentBooking> findAllByVehicleId(UUID vehicleId);
+
+    List<AppointmentBooking>
+    findAllByAssignedEmployeeIdsContainingAndStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+            String employeeId,
+            LocalDateTime rangeEnd,
+            LocalDateTime rangeStart);
+
+    boolean
+    existsByAssignedEmployeeIdsContainingAndStartsAtLessThanAndEndsAtGreaterThanAndIdNotAndStatusNot(
+            String employeeId,
+            LocalDateTime endsAt,
+            LocalDateTime startsAt,
+            Long appointmentId,
+            AppointmentStatus excludedStatus);
 }

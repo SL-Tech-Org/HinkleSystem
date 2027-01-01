@@ -470,3 +470,6 @@ select:focus-visible {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+.unassigned-staff {
+    font-weight: 700;
+}

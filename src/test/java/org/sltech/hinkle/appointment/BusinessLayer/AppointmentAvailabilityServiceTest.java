@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.sltech.hinkle.appointment.DataAccessLayer.*;
-import org.sltech.hinkle.appointment.AppointmentStatus;
 import org.sltech.hinkle.services.DataAccessLayer.Service;
 import org.sltech.hinkle.services.DataAccessLayer.ServiceRepository;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -30,6 +29,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.Set;
+import static org.mockito.ArgumentMatchers.any;
 
 class AppointmentAvailabilityServiceTest {
     private static final UUID SERVICE_ID = UUID.fromString("a1000000-0000-4000-8000-000000000001");
@@ -73,13 +74,11 @@ class AppointmentAvailabilityServiceTest {
         when(businessHours.findAllByDayOfWeekOrderByOpensAt(futureDate.getDayOfWeek()))
                 .thenReturn(
                         List.of(hours(futureDate.getDayOfWeek(), OPENS_AT, LocalTime.of(11, 0))));
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
+        when(capacities.findAllByActiveTrue())
                 .thenReturn(List.of(capacity("employee-1", 1)));
-        when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        org.mockito.ArgumentMatchers.anyCollection(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any()))
+        when(appointments.findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                any(),
+                any()))
                 .thenReturn(List.of());
     }
 
@@ -111,13 +110,13 @@ class AppointmentAvailabilityServiceTest {
     @Test
     void usesSimultaneousBookingsRatherThanEveryBookingThatTouchesTheRequestedSlot() {
         ReflectionTestUtils.setField(service, "maxDuration", 60);
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
-                .thenReturn(List.of(capacity("employee-1", 2)));
-        when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        org.mockito.ArgumentMatchers.anyCollection(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any()))
+        when(capacities.findAllByActiveTrue())
+                .thenReturn(List.of(
+                        capacity("employee-1", 1),
+                        capacity("employee-2", 1)));
+        when(appointments.findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                any(),
+                any()))
                 .thenReturn(
                         List.of(
                                 booking(
@@ -140,13 +139,13 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void countsOverlappingBookingsAgainstEmployeeCapacity() {
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
-                .thenReturn(List.of(capacity("employee-1", 2)));
-        when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        org.mockito.ArgumentMatchers.anyCollection(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any()))
+        when(capacities.findAllByActiveTrue())
+                .thenReturn(List.of(
+                        capacity("employee-1", 1),
+                        capacity("employee-2", 1)));
+        when(appointments.findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                any(),
+                any()))
                 .thenReturn(
                         List.of(
                                 booking(
@@ -154,7 +153,7 @@ class AppointmentAvailabilityServiceTest {
                                         futureDate.atTime(9, 0),
                                         futureDate.atTime(10, 0)),
                                 booking(
-                                        "employee-1",
+                                        "employee-2",
                                         futureDate.atTime(9, 15),
                                         futureDate.atTime(9, 45))));
 
@@ -168,8 +167,11 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void sumsCapacityAcrossQualifiedEmployees() {
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
-                .thenReturn(List.of(capacity("employee-1", 1), capacity("employee-2", 2)));
+        when(capacities.findAllByActiveTrue())
+                .thenReturn(List.of(
+                        capacity("employee-1", 1),
+                        capacity("employee-2", 1),
+                        capacity("employee-3", 1)));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -179,33 +181,36 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void requestsNonCancelledAppointmentsAndTreatsTouchingBookingsAsNonOverlapping() {
-        when(appointments.findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        org.mockito.ArgumentMatchers.anyCollection(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any(),
-                        org.mockito.ArgumentMatchers.any()))
-                .thenReturn(
-                        List.of(
-                                booking(
-                                        "employee-1",
-                                        futureDate.atTime(9, 0),
-                                        futureDate.atTime(9, 30))));
+        AppointmentBooking confirmedBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 0),
+                futureDate.atTime(9, 30));
+
+        AppointmentBooking cancelledBooking = booking(
+                "employee-1",
+                futureDate.atTime(9, 30),
+                futureDate.atTime(10, 0));
+
+        cancelledBooking.cancel();
+
+        when(appointments.findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
+                any(),
+                any()))
+                .thenReturn(List.of(confirmedBooking, cancelledBooking));
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
         assertFalse(result.slots().get(0).available());
         assertTrue(result.slots().get(6).available());
         verify(appointments)
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of("employee-1"),
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                         futureDate.plusDays(1).atStartOfDay(),
-                        futureDate.atStartOfDay(),
-                        AppointmentStatus.CANCELLED);
+                        futureDate.atStartOfDay());
     }
 
     @Test
     void leavesSlotsUnavailableWhenQualifiedEmployeeHasZeroCapacity() {
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID))
+        when(capacities.findAllByActiveTrue())
                 .thenReturn(List.of(capacity("employee-1", 0)));
 
         var slots = availability.getAvailability(SERVICE_ID, futureDate).slots();
@@ -219,7 +224,7 @@ class AppointmentAvailabilityServiceTest {
 
     @Test
     void returnsSlotsAsUnavailableWhenThereAreNoQualifiedEmployees() {
-        when(capacities.findAllByServiceIdAndActiveTrue(SERVICE_ID)).thenReturn(List.of());
+        when(capacities.findAllByActiveTrue()).thenReturn(List.of());
 
         var result = availability.getAvailability(SERVICE_ID, futureDate);
 
@@ -321,6 +326,7 @@ class AppointmentAvailabilityServiceTest {
     private static EmployeeServiceCapacity capacity(String employeeId, int count) {
         EmployeeServiceCapacity capacity = entity(EmployeeServiceCapacity.class);
         ReflectionTestUtils.setField(capacity, "employeeId", employeeId);
+        ReflectionTestUtils.setField(capacity, "serviceId", SERVICE_ID);
         ReflectionTestUtils.setField(capacity, "capacity", count);
         return capacity;
     }
@@ -328,12 +334,12 @@ class AppointmentAvailabilityServiceTest {
     private static AppointmentBooking booking(
             String employeeId, LocalDateTime startsAt, LocalDateTime endsAt) {
         AppointmentBooking booking = entity(AppointmentBooking.class);
-        ReflectionTestUtils.setField(booking, "employeeId", employeeId);
+        ReflectionTestUtils.setField(booking, "serviceId", SERVICE_ID);
         ReflectionTestUtils.setField(booking, "startsAt", startsAt);
         ReflectionTestUtils.setField(booking, "endsAt", endsAt);
+        booking.replaceAssignedEmployees(Set.of(employeeId));
         return booking;
     }
-
     private static <T> T entity(Class<T> type) {
         try {
             Constructor<T> constructor = type.getDeclaredConstructor();
@@ -380,12 +386,13 @@ class AppointmentAvailabilityServiceTest {
 
         ReflectionTestUtils.setField(currentBooking, "id", 42L);
 
+        when(appointments.findById(42L))
+                .thenReturn(Optional.of(currentBooking));
+
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of("employee-1"),
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                         futureDate.plusDays(1).atStartOfDay(),
-                        futureDate.atStartOfDay(),
-                        AppointmentStatus.CANCELLED))
+                        futureDate.atStartOfDay()))
                 .thenReturn(List.of(currentBooking));
 
         var result = availability.getAvailability(
@@ -406,6 +413,9 @@ class AppointmentAvailabilityServiceTest {
 
         ReflectionTestUtils.setField(currentBooking, "id", 42L);
 
+        when(appointments.findById(42L))
+                .thenReturn(Optional.of(currentBooking));
+
         AppointmentBooking anotherBooking = booking(
                 "employee-1",
                 futureDate.atTime(9, 30),
@@ -414,11 +424,9 @@ class AppointmentAvailabilityServiceTest {
         ReflectionTestUtils.setField(anotherBooking, "id", 43L);
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of("employee-1"),
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                         futureDate.plusDays(1).atStartOfDay(),
-                        futureDate.atStartOfDay(),
-                        AppointmentStatus.CANCELLED))
+                        futureDate.atStartOfDay()))
                 .thenReturn(List.of(currentBooking, anotherBooking));
 
         var result = availability.getAvailability(
@@ -455,11 +463,9 @@ class AppointmentAvailabilityServiceTest {
         ReflectionTestUtils.setField(existingBooking, "id", 42L);
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of("employee-1"),
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                         futureDate.plusDays(1).atStartOfDay(),
-                        futureDate.atStartOfDay(),
-                        AppointmentStatus.CANCELLED))
+                        futureDate.atStartOfDay()))
                 .thenReturn(List.of(existingBooking));
 
         var result = availability.getAvailability(
@@ -486,11 +492,9 @@ class AppointmentAvailabilityServiceTest {
         ReflectionTestUtils.setField(currentBooking, "id", 42L);
 
         when(appointments
-                .findAllByEmployeeIdInAndStartsAtLessThanAndEndsAtGreaterThanAndStatusNot(
-                        List.of("employee-1"),
+                .findAllByStartsAtLessThanAndEndsAtGreaterThanOrderByStartsAtAscIdAsc(
                         futureDate.plusDays(1).atStartOfDay(),
-                        futureDate.atStartOfDay(),
-                        AppointmentStatus.CANCELLED))
+                        futureDate.atStartOfDay()))
                 .thenReturn(List.of(currentBooking));
 
         var beforeRescheduling = availability.getAvailability(
@@ -502,7 +506,7 @@ class AppointmentAvailabilityServiceTest {
         currentBooking.reschedule(
                 newStart,
                 newEnd,
-                "employee-1");
+                null);
 
         var afterRescheduling = availability.getAvailability(
                 SERVICE_ID,

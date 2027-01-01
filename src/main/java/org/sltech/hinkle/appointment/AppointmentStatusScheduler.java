@@ -2,6 +2,8 @@ package org.sltech.hinkle.appointment;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+
+import org.sltech.hinkle.appointment.BusinessLayer.AppointmentStatusService;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 

@@ -118,6 +118,9 @@ public class SecurityConfig {
                                         .requestMatchers("/api/services/**", "/api/discounts/**")
                                         .hasRole("OWNER")
                                         .requestMatchers(
+                                                HttpMethod.GET, "/api/appointments/*/employees")
+                                        .hasRole("OWNER")
+                                        .requestMatchers(
                                                 HttpMethod.PUT, "/api/appointments/*/employees")
                                         .hasRole("OWNER")
 

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import {
     Component, DestroyRef, ElementRef, computed, inject, signal, viewChild
 } from '@angular/core';
@@ -11,19 +11,24 @@ type View = 'DAY' | 'WEEK' | 'MONTH';
 type Status = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED';
 
 interface Interval {
-    employeeId: string;
     startsAt: string;
     endsAt: string;
 }
 
 interface Shift extends Interval {
     id: string;
+    employeeId: string;
 }
 
 interface Appointment extends Interval {
     id: number;
+    assignedEmployeeIds: string[];
+    unassigned: boolean;
     status: Status;
-    service: { name: string; englishName: string | null } | null;
+    service: {
+        name: string;
+        englishName: string | null;
+    } | null;
     conflict: boolean;
 }
 
@@ -49,6 +54,7 @@ interface ScheduleResponse {
     timeZone: string;
     shifts: Shift[];
     appointments: Appointment[];
+    staffNames: Record<string, string>;
 }
 
 interface AppointmentDetails {
@@ -70,6 +76,27 @@ interface AppointmentHistory {
     changedBy: string;
     changedAt: string;
 }
+
+interface EmployeeAssignmentOption {
+    employeeId: string;
+    firstName: string;
+    lastName: string;
+    available: boolean;
+    assigned: boolean;
+}
+
+interface AppointmentAssignmentResponse {
+    appointmentId: number;
+    assignedEmployeeIds: string[];
+    unassigned: boolean;
+}
+
+type AssignmentErrorKey =
+    | 'assignmentConflict'
+    | 'assignmentCapacityConflict'
+    | 'assignmentClosed'
+    | 'assignmentInvalid'
+    | 'assignmentSaveFailed';
 
 const demoStaffNames = new Map<string, string>([
     ['demo-hicham', 'Hicham'],
@@ -160,6 +187,22 @@ export class WorkSchedule {
     readonly i18n = inject(LanguageService);
     private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('appointmentDialog');
     private readonly confirmationDialog = viewChild.required<ElementRef<HTMLDialogElement>>('confirmationDialog');
+    private assignmentRequest?: Subscription;
+    readonly assignmentOptions = signal<EmployeeAssignmentOption[]>([]);
+    readonly selectedEmployeeIds = signal<string[]>([]);
+    readonly assignmentLoading = signal(false);
+    readonly assignmentSaving = signal(false);
+    readonly assignmentLoadFailed = signal(false);
+    readonly assignmentSaved = signal(false);
+    readonly assignmentError = signal<AssignmentErrorKey | null>(null);
+
+    private readonly employeeNames = signal<Record<string, string>>({});
+
+    readonly unassignedFilter = '__unassigned__';
+
+    readonly isOwner = computed(() =>
+        this.authorization.user()?.role === Role.OWNER
+    );
 
     private scheduleRequest?: Subscription;
     private detailsRequest?: Subscription;
@@ -201,9 +244,49 @@ export class WorkSchedule {
     private readonly visibleAppointments = computed(() => {
         const appointments = this.schedule()?.appointments ?? [];
         const selectedStaff = this.selectedStaff();
+
+        if (selectedStaff === this.unassignedFilter) {
+            return appointments.filter(appointment =>
+                appointment.assignedEmployeeIds.length === 0
+            );
+        }
+
         return selectedStaff
-            ? appointments.filter(appointment => appointment.employeeId === selectedStaff)
+            ? appointments.filter(appointment =>
+                appointment.assignedEmployeeIds.includes(selectedStaff)
+            )
             : appointments;
+    });
+
+    readonly assignmentChanged = computed(() => {
+        const current =
+            this.details()?.appointment.assignedEmployeeIds ?? [];
+
+        const selected = this.selectedEmployeeIds();
+
+        return current.length !== selected.length
+            || selected.some(id => !current.includes(id));
+    });
+
+    readonly assignmentChoices = computed(() => {
+        const options = this.assignmentOptions();
+
+        const currentIds =
+            this.details()?.appointment.assignedEmployeeIds ?? [];
+
+        const missingOptions = currentIds
+            .filter(id =>
+                !options.some(option => option.employeeId === id)
+            )
+            .map(id => ({
+                employeeId: id,
+                firstName: this.staffName(id),
+                lastName: '',
+                available: false,
+                assigned: true
+            }));
+
+        return [...options, ...missingOptions];
     });
 
     readonly days = computed<CalendarDay[]>(() => {
@@ -285,15 +368,29 @@ export class WorkSchedule {
             .subscribe({
                 next: schedule => {
                     this.requestedDate = schedule.selected;
+                    this.employeeNames.set(schedule.staffNames ?? {});
+
                     const staffIds = [
+                        ...Object.keys(schedule.staffNames ?? {}),
                         ...schedule.shifts.map(shift => shift.employeeId),
-                        ...schedule.appointments.map(appointment => appointment.employeeId)
+                        ...schedule.appointments.flatMap(
+                            appointment => appointment.assignedEmployeeIds
+                        )
                     ];
+
+                    const currentUser = this.authorization.user();
+
+                    if (currentUser?.role === Role.EMPLOYEE) {
+                        staffIds.push(currentUser.firebaseUid);
+                    }
                     this.knownStaff.update(known => [...new Set([...known, ...staffIds])]);
 
                     if (this.selectedStaff() === null) {
-                        const uid = this.authorization.user()?.firebaseUid;
-                        this.selectedStaff.set(uid && staffIds.includes(uid) ? uid : '');
+                        this.selectedStaff.set(
+                            currentUser?.role === Role.EMPLOYEE
+                                ? currentUser.firebaseUid
+                                : ''
+                        );
                     }
 
                     this.schedule.set(schedule);
@@ -304,6 +401,167 @@ export class WorkSchedule {
                     this.loadFailed.set(true);
                 }
             });
+    }
+
+    canManageAssignments(appointment: Appointment): boolean {
+        return this.isOwner()
+            && appointment.status !== 'CANCELLED'
+            && appointment.status !== 'COMPLETED';
+    }
+
+    loadEmployeeOptions(): void {
+        const current = this.details();
+
+        if (!current
+            || !this.canManageAssignments(current.appointment)
+            || this.assignmentSaving()) {
+            return;
+        }
+
+        this.assignmentRequest?.unsubscribe();
+
+        this.assignmentLoading.set(true);
+        this.assignmentLoadFailed.set(false);
+
+        this.assignmentRequest = this.http
+            .get<EmployeeAssignmentOption[]>(
+                `/api/appointments/${current.appointment.id}/employees`
+            )
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: options => {
+                    this.assignmentOptions.set(options);
+                    this.assignmentLoading.set(false);
+                },
+                error: () => {
+                    this.assignmentLoadFailed.set(true);
+                    this.assignmentLoading.set(false);
+                }
+            });
+    }
+
+    toggleEmployee(employeeId: string, checked: boolean): void {
+        if (this.assignmentSaving()
+            || this.statusUpdating()
+            || this.cancelling()) {
+            return;
+        }
+
+        this.selectedEmployeeIds.update(selected =>
+            checked
+                ? [...new Set([...selected, employeeId])]
+                : selected.filter(id => id !== employeeId)
+        );
+
+        this.assignmentError.set(null);
+        this.assignmentSaved.set(false);
+    }
+
+    saveAssignments(): void {
+        const current = this.details();
+
+        if (!current
+            || !this.canManageAssignments(current.appointment)
+            || !this.assignmentChanged()
+            || this.assignmentLoading()
+            || this.assignmentLoadFailed()
+            || this.assignmentSaving()
+            || this.statusUpdating()
+            || this.cancelling()) {
+            return;
+        }
+
+        this.assignmentSaving.set(true);
+        this.assignmentError.set(null);
+        this.assignmentSaved.set(false);
+
+        this.assignmentRequest = this.http
+            .put<AppointmentAssignmentResponse>(
+                `/api/appointments/${current.appointment.id}/employees`,
+                {
+                    employeeIds: this.selectedEmployeeIds()
+                }
+            )
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+                next: response => {
+                    this.details.update(details =>
+                        details
+                            ? {
+                                ...details,
+                                appointment: {
+                                    ...details.appointment,
+                                    assignedEmployeeIds:
+                                    response.assignedEmployeeIds,
+                                    unassigned: response.unassigned
+                                }
+                            }
+                            : details
+                    );
+
+                    this.selectedEmployeeIds.set(
+                        [...response.assignedEmployeeIds]
+                    );
+
+                    this.assignmentOptions.update(options =>
+                        options.map(option => ({
+                            ...option,
+                            assigned: response.assignedEmployeeIds
+                                .includes(option.employeeId)
+                        }))
+                    );
+
+                    this.assignmentSaving.set(false);
+                    this.assignmentSaved.set(true);
+
+                    this.load();
+                },
+                error: (error: HttpErrorResponse) => {
+                    this.assignmentError.set(
+                        this.getAssignmentErrorKey(error)
+                    );
+
+                    this.assignmentSaving.set(false);
+                }
+            });
+    }
+
+    private getAssignmentErrorKey(
+        error: HttpErrorResponse
+    ): AssignmentErrorKey {
+        const message = typeof error.error?.message === 'string'
+            ? error.error.message
+            : '';
+
+        if (error.status === 409) {
+            if (message.includes('insufficient employee capacity')) {
+                return 'assignmentCapacityConflict';
+            }
+
+            if (message.includes('cancelled or completed')) {
+                return 'assignmentClosed';
+            }
+
+            return 'assignmentConflict';
+        }
+
+        if (error.status === 400) {
+            return 'assignmentInvalid';
+        }
+
+        return 'assignmentSaveFailed';
+    }
+
+    private resetAssignments(): void {
+        this.assignmentRequest?.unsubscribe();
+
+        this.assignmentOptions.set([]);
+        this.selectedEmployeeIds.set([]);
+        this.assignmentLoading.set(false);
+        this.assignmentSaving.set(false);
+        this.assignmentLoadFailed.set(false);
+        this.assignmentSaved.set(false);
+        this.assignmentError.set(null);
     }
 
     goToToday(): void {
@@ -343,7 +601,9 @@ export class WorkSchedule {
             return this.text().me;
         }
 
-        return demoStaffNames.get(uid) ?? uid;
+        return this.employeeNames()[uid]
+            ?? demoStaffNames.get(uid)
+            ?? uid;
     }
 
     canOpenDetails(): boolean {
@@ -369,7 +629,7 @@ export class WorkSchedule {
         const details = this.details();
         const status = this.selectedStatus();
         if (!details || !this.canUpdateStatus(details) || status === details.appointment.status
-                || this.statusUpdating()) {
+            || this.statusUpdating()) {
             return;
         }
 
@@ -531,6 +791,16 @@ export class WorkSchedule {
         return appointment.startsAt.slice(11, 16);
     }
 
+    appointmentStaffLabel(appointment: Appointment): string {
+        if (appointment.assignedEmployeeIds.length === 0) {
+            return this.text().unassigned;
+        }
+
+        return appointment.assignedEmployeeIds
+            .map(employeeId => this.staffName(employeeId))
+            .join(', ');
+    }
+
     dayLabel(day: CalendarDay): string {
         const date = this.dateLabel(day.date, { dateStyle: 'full' });
         const count = day.blocks.length;
@@ -572,6 +842,7 @@ export class WorkSchedule {
         this.detailTab.set('details');
         this.detailsFailed.set(false);
         this.loadingDetails.set(true);
+        this.resetAssignments();
 
         this.detailsRequest = this.http.get<AppointmentDetails>(
             `/api/schedules/appointments/${appointmentId}`)
@@ -583,6 +854,10 @@ export class WorkSchedule {
                     this.statusUpdateFailed.set(false);
                     this.statusUpdating.set(false);
                     this.loadingDetails.set(false);
+                    this.selectedEmployeeIds.set([...details.appointment.assignedEmployeeIds]);
+                    if (this.canManageAssignments(details.appointment)) {
+                        this.loadEmployeeOptions();
+                    }
                 },
                 error: () => {
                     this.detailsFailed.set(true);
@@ -601,11 +876,12 @@ export class WorkSchedule {
         this.detailTab.set('details');
         this.openingButton?.focus();
         this.openingButton = undefined;
+        this.resetAssignments();
     }
 
     dismissDetailsOnBackdrop(event: MouseEvent): void {
         const dialog = this.dialog().nativeElement;
-        if (event.target !== dialog) return;
+        if (event.target !== dialog || this.assignmentSaving()) return;
 
         const bounds = dialog.getBoundingClientRect();
         if (
@@ -633,7 +909,7 @@ export class WorkSchedule {
         return [
             this.timeRange(appointment),
             this.serviceName(appointment),
-            this.staffName(appointment.employeeId),
+            this.appointmentStaffLabel(appointment),
             this.statusLabel(appointment)
         ].join(' · ');
     }
