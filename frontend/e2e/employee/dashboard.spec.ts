@@ -1,6 +1,6 @@
 
 import { expect, test } from '@playwright/test';
-import { loginAs } from '../helpers/rbac';
+import { loginAs, loginAsOwnerWithCachedSession } from '../helpers/rbac';
 
 
 const today = new Date().toLocaleDateString('en-CA', {
@@ -97,9 +97,7 @@ async function mockDashboardApis(page: import('@playwright/test').Page) {
 test('owner sees business statistics and upcoming appointments', async ({ page }) => {
     const requests = await mockDashboardApis(page);
 
-    await loginAs(page, 'OWNER');
-
-    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await loginAsOwnerWithCachedSession(page);
     await expect(
         page.getByRole('heading', { name: 'Welcome, Kader!', exact: true })
     ).toBeVisible();
@@ -158,7 +156,7 @@ test('employee sees personal appointment statistics but not owner statistics', a
 test('dashboard displays the correct information for each role after navigation', async ({ page }) => {
     const requests = await mockDashboardApis(page);
 
-    await loginAs(page, 'OWNER');
+    await loginAsOwnerWithCachedSession(page);
 
     await expect(page.getByText('Active employees', { exact: true })).toBeVisible();
 
@@ -177,7 +175,7 @@ test('mobile dashboard fits the screen for both roles', async ({ page }, testInf
 
     await mockDashboardApis(page);
 
-    await loginAs(page, 'OWNER');
+    await loginAsOwnerWithCachedSession(page);
 
     await expect(page.locator('.dashboard')).toBeVisible();
     await expect(page.locator('.metric-card')).toHaveCount(4);

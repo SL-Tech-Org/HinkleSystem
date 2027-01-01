@@ -1,11 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { loginAs } from '../helpers/rbac';
+import { loginAsOwnerWithCachedSession } from '../helpers/rbac';
 
 const serviceName = 'Exterior Wash';
 
 test.beforeEach(async ({ page }) => {
-    await loginAs(page, 'OWNER');
-    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await loginAsOwnerWithCachedSession(page);
     await page.goto('/owner-portal/services');
 
     await page.getByRole('button', { name: serviceName, exact: true }).click();

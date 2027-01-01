@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { loginAs } from '../helpers/rbac';
+import { loginAsOwnerWithCachedSession } from '../helpers/rbac';
 
 test('owner edits, deactivates, and reactivates a service', async ({ page, browser, isMobile, storageState }) => {
 
@@ -10,8 +10,7 @@ test('owner edits, deactivates, and reactivates a service', async ({ page, brows
     const summary = 'Updated catalog summary';
     const description = 'Updated service description for customers.';
 
-    await loginAs(page, 'OWNER');
-    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await loginAsOwnerWithCachedSession(page);
     await page.goto('/owner-portal/services');
 
     await page.getByRole('button', { name: /Create Service/ }).click();
@@ -129,8 +128,7 @@ test('owner edits, deactivates, and reactivates a service', async ({ page, brows
 });
 
 test('owner can recover from a rejected edit and failed deactivation', async ({ page }) => {
-    await loginAs(page, 'OWNER');
-    await expect(page).toHaveURL(/\/owner-portal\/?$/);
+    await loginAsOwnerWithCachedSession(page);
     await page.goto('/owner-portal/services');
 
     const name = 'Exterior Wash';
@@ -184,8 +182,7 @@ test('SLH-22 owner replaces and removes a service image visible to customers', a
     test.setTimeout(90_000);
 
     const name = `SLH-22 ${randomUUID()}`;
-    await loginAs(page, 'OWNER');
-    await expect(page).toHaveURL(/\/owner-portal\/?$/, { timeout: 15_000 });
+    await loginAsOwnerWithCachedSession(page);
     const [catalogRequest] = await Promise.all([
         page.waitForRequest(request => new URL(request.url()).pathname === '/api/services/manage'),
         page.goto('/owner-portal/services')

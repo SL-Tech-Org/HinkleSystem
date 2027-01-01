@@ -13,6 +13,53 @@ must be separate from the production `hinkle-51fe0` key. No service-account JSON
 or database password belongs in Git. Public web Firebase config goes into a
 GitHub Actions variable, not a private key.
 
+## Email configuration
+
+Production reads `/etc/hinkle/backend.env` through `hinkle-backend.service`.
+Email verification and password reset need `BREVO_API_KEY`,
+`BREVO_SENDER_EMAIL` (a verified Brevo sender),
+`HINKLE_CUSTOMER_BASE_URL=https://hinkle-customer.duckdns.org`,
+`FIREBASE_WEB_API_KEY` for the production Firebase project, and a persistent
+`HINKLE_EMAIL_VERIFICATION_ENCRYPTION_KEY`. `BREVO_SENDER_NAME` is optional.
+The password reset endpoint is available in production only after the PR
+containing it has merged and the backend JAR has deployed. Restart the backend
+after changing the environment file and verify the health endpoint. Do not
+print the API key or encryption key in logs or terminal output.
+
+Password reset emails for employees and owners use the matching staff DuckDNS
+site in production and each preview slot. For a deployment on custom domains,
+set `HINKLE_STAFF_BASE_URL` to the staff site's HTTPS origin.
+
+Preview containers read a **separate** root-owned file on the VPS. Before
+deploying a preview with this configuration, create it with mode `0600`:
+
+```bash
+sudo touch /etc/hinkle/preview-mail.env
+sudo chown root:root /etc/hinkle/preview-mail.env
+sudo chmod 0600 /etc/hinkle/preview-mail.env
+sudo nano /etc/hinkle/preview-mail.env
+```
+
+Set the following keys in that file using values for the **preview** Firebase
+project and a verified Brevo test sender. Generate a persistent random
+encryption key with `openssl rand -hex 32` and enter its value in the file:
+
+```dotenv
+PREVIEW_BREVO_API_KEY=<dedicated preview Brevo API key>
+PREVIEW_BREVO_SENDER_EMAIL=<verified test sender address>
+PREVIEW_BREVO_SENDER_NAME=Lave-Auto Kimber Test
+PREVIEW_FIREBASE_WEB_API_KEY=<web API key from hinkle-pr-preview>
+PREVIEW_EMAIL_VERIFICATION_ENCRYPTION_KEY=<persistent random key>
+```
+
+Keep preview users and recipient addresses in the preview Firebase project.
+The preview control injects each slot's own customer URL, such as
+`https://preview-1.hinkle-customer.duckdns.org`, so links return to the correct
+preview. All three customer preview domains must be authorized in preview
+Firebase Authentication. Existing preview containers need a redeploy to load
+the new configuration. Do not put these values in GitHub PR artifacts or in
+`/var/lib/hinkle-preview/slot-*.env`.
+
 ## Before enabling the workflow
 
 1. Confirm `free -h` has headroom for three Java containers (900 MB maximum
