@@ -2,6 +2,8 @@ import { Routes } from '@angular/router';
 import {
     authGuard,
     Login,
+    ForgotPassword,
+    ResetPassword,
     AccessDenied,
     Role,
     roleGuard,
@@ -15,6 +17,7 @@ import { MyVehicles } from './pages/my-vehicles/my-vehicles';
 import { MyAppointments } from './pages/my-appointments/my-appointments';
 import { ServiceDetailsPage } from './pages/services/serviceDetails/service-details';
 import { EmailVerification } from './pages/email-verification/email-verification';
+import { CompleteRegistration } from './pages/registration/complete-registration';
 
 export const routes: Routes = [
     {
@@ -32,6 +35,9 @@ export const routes: Routes = [
             portalType: 'CUSTOMER',
         },
     },
+    { path: 'forgot-password', component: ForgotPassword },
+    { path: 'reset-password', component: ResetPassword, data: { portalType: 'CUSTOMER' } },
+    { path: 'complete-registration', component: CompleteRegistration },
     {
         path: 'appointments/availability',
         component: AppointmentAvailabilityPage,

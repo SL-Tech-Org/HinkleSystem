@@ -8,6 +8,12 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${PREVIEW_DB_PASSWORD:?Missing preview database password}
       FIREBASE_PROJECT_ID: hinkle-pr-preview
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase-admin.json
+      BREVO_API_KEY: ${PREVIEW_BREVO_API_KEY:?Missing preview Brevo API key}
+      BREVO_SENDER_EMAIL: ${PREVIEW_BREVO_SENDER_EMAIL:?Missing preview sender email}
+      BREVO_SENDER_NAME: ${PREVIEW_BREVO_SENDER_NAME:-Lave-Auto Kimber Test}
+      FIREBASE_WEB_API_KEY: ${PREVIEW_FIREBASE_WEB_API_KEY:?Missing preview Firebase Web API key}
+      HINKLE_EMAIL_VERIFICATION_ENCRYPTION_KEY: ${PREVIEW_EMAIL_VERIFICATION_ENCRYPTION_KEY:?Missing preview encryption key}
+      HINKLE_CUSTOMER_BASE_URL: https://preview-${PREVIEW_SLOT:?Missing preview slot}.hinkle-customer.duckdns.org
       HINKLE_TRANSLATION_URL: http://translator:5000
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx640m
     volumes:
