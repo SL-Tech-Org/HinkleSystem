@@ -1,35 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { loginAs, requireTestCredentials } from '../helpers/rbac';
+import { loginWithCustomerProfile } from '../helpers/customer-profile';
 
 test('customer can edit and remove a vehicle', async ({ page }) => {
     test.setTimeout(90_000);
-    requireTestCredentials('CUSTOMER');
-
-    const identityRequest = page.waitForRequest(request =>
-        request.url().endsWith('/api/auth/current-user') &&
-        request.method() === 'GET'
-    );
-    await loginAs(page, 'CUSTOMER');
-    await expect(page).toHaveURL('/');
-
-    const authorization = await (await identityRequest).headerValue('authorization');
-    if (!authorization) throw new Error('Missing authorization token.');
-    const headers = { Authorization: authorization };
+    const headers = await loginWithCustomerProfile(page);
     const url = '/api/customers/me/vehicles';
-
-    const initial = await page.request.get(url, { headers });
-    if (initial.status() === 404) {
-        const registration = await page.request.post('/api/customers/register', {
-            headers,
-            data: {
-                firstName: 'Vehicle',
-                lastName: 'Tester',
-                phoneNumber: '5145550100',
-            },
-        });
-        expect(registration.ok()).toBeTruthy();
-    }
 
     const originalLabel = `Test car ${randomUUID().slice(0, 8)}`;
     const newLabel = `Updated SUV ${randomUUID().slice(0, 8)}`;

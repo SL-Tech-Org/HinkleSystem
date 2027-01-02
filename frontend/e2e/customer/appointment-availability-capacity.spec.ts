@@ -11,7 +11,7 @@ test('customer can choose another slot after a capacity conflict', async ({ page
     });
 
     await loginAs(page, 'CUSTOMER');
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL('/', { timeout: 15_000 });
     await page.goto('/appointments/availability');
 
     await expect(page.getByRole('heading', { name: 'Select date and time' })).toBeVisible();

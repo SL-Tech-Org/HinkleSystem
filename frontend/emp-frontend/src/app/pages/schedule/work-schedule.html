@@ -325,30 +325,47 @@
                 <dd>
                     {{ ((current.customer?.firstName ?? '') + ' ' + (current.customer?.lastName ?? '')).trim() || text().missing }}
                 </dd>
-
-                <dt>{{ text().email }}</dt>
-                <dd>{{ current.customer?.email || text().missing }}</dd>
-
-                <dt>{{ text().phone }}</dt>
-                <dd>{{ current.customer?.phoneNumber || text().missing }}</dd>
-
-                <dt>{{ text().vehicle }}</dt>
-                <dd>
-                    @if (current.vehicle; as vehicle) {
-                        {{ vehicle.label }} · {{ vehicle.type }}
-                    } @else {
-                        {{ text().missing }}
-                    }
-                </dd>
             </dl>
 
-            @if (canManageAssignments(current.appointment)) {
-                <section class="assignment-editor"
-                         aria-labelledby="assignment-title">
+            <div class="detail-sections">
+                @if (isOwner()) {
+                    <details class="detail-section">
+                        <summary>{{ text().customerInformation }}</summary>
 
-                    <h3 id="assignment-title">
+                        <div class="detail-section-content">
+                            <dl>
+                                <dt>{{ text().email }}</dt>
+                                <dd>{{ current.customer?.email || text().missing }}</dd>
+
+                                <dt>{{ text().phone }}</dt>
+                                <dd>{{ current.customer?.phoneNumber || text().missing }}</dd>
+                            </dl>
+                        </div>
+                    </details>
+                }
+
+                <details class="detail-section">
+                    <summary>{{ text().vehicleInformation }}</summary>
+
+                    <div class="detail-section-content">
+                        <dl>
+                            <dt>{{ text().vehicle }}</dt>
+                            <dd>{{ current.vehicle?.label || text().missing }}</dd>
+
+                            <dt>{{ text().vehicleType }}</dt>
+                            <dd>{{ current.vehicle?.type || text().missing }}</dd>
+                        </dl>
+                    </div>
+                </details>
+            </div>
+
+            @if (canManageAssignments(current.appointment)) {
+                <details class="detail-section assignment-editor">
+                    <summary>
                         {{ text().employeeAssignments }}
-                    </h3>
+                    </summary>
+
+                    <div class="detail-section-content">
 
                     @if (assignmentLoading()) {
                         <p role="status">
@@ -424,7 +441,8 @@
                             </p>
                         }
                     }
-                </section>
+                    </div>
+                </details>
             }
 
             @if (canUpdateStatus(current)) {

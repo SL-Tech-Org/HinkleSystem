@@ -148,7 +148,8 @@ describe('Work Schedule', () => {
         expect(dialog.open).toBe(true);
         expect(dialog.textContent).toContain('Alex Demo');
         expect(dialog.textContent).toContain('Demo sedan');
-        expect(dialog.textContent).toContain('514-555-0100');
+        expect(dialog.textContent).not.toContain('514-555-0100');
+        expect(dialog.textContent).not.toContain('alex@example.invalid');
 
         Object.defineProperty(dialog, 'getBoundingClientRect', {
             configurable: true,
@@ -174,11 +175,14 @@ describe('Work Schedule', () => {
 
         http.expectOne(detailsRequest).flush({
             ...response,
-            customer: { ...response.customer, phoneNumber: '514-555-0101' }
+            customer: { ...response.customer, phoneNumber: '514-555-0101' },
+            vehicle: { ...response.vehicle, label: 'Updated sedan' }
         });
         fixture.detectChanges();
 
-        expect(dialog.textContent).toContain('514-555-0101');
+        expect(dialog.textContent).toContain('Updated sedan');
+        expect(dialog.textContent).not.toContain('Demo sedan');
+        expect(dialog.textContent).not.toContain('514-555-0101');
         expect(dialog.textContent).not.toContain('514-555-0100');
     });
 

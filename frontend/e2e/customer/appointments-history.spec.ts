@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { loginAs, requireTestCredentials } from '../helpers/rbac';
+import { loginWithCustomerProfile } from '../helpers/customer-profile';
 
 test('guest cannot open the customer appointment history', async ({ page }) => {
     await page.goto('/customer-portal/appointments');
@@ -9,23 +9,7 @@ test('guest cannot open the customer appointment history', async ({ page }) => {
 
 test('customer sees a saved booking in the correct section with its details', async ({ page }) => {
     test.setTimeout(90_000);
-    requireTestCredentials('CUSTOMER');
-
-    const identityRequest = page.waitForRequest(request =>
-        request.url().endsWith('/api/auth/current-user') && request.method() === 'GET');
-    await loginAs(page, 'CUSTOMER');
-    const authorization = await (await identityRequest).headerValue('authorization');
-    if (!authorization) throw new Error('The authenticated request did not contain a bearer token.');
-
-    const headers = { Authorization: authorization };
-    const existing = await page.request.get('/api/customers/me/vehicles', { headers });
-    if (existing.status() === 404) {
-        const registration = await page.request.post('/api/customers/register', {
-            headers,
-            data: { firstName: 'Appointment', lastName: 'Viewer', phoneNumber: '5145550100' },
-        });
-        expect(registration.ok()).toBeTruthy();
-    }
+    const headers = await loginWithCustomerProfile(page);
 
     const createdVehicle = await page.request.post('/api/customers/me/vehicles', {
         headers,
