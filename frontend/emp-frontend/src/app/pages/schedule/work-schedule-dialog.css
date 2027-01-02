@@ -238,10 +238,9 @@
     align-items: end;
     gap: .55rem .75rem;
     margin-top: 1rem;
-    padding: .85rem;
-    border: 1px solid var(--dialog-border);
-    border-radius: .55rem;
-    background: #f7f9fc;
+    padding: .85rem 0 0;
+    border-top: 1px solid var(--dialog-border);
+    background: #fff;
 }
 
 .status-editor label {
@@ -293,19 +292,8 @@
     }
 }
 .assignment-editor {
-    margin-top: 1rem;
-    padding: .85rem;
-    border: 1px solid var(--dialog-border);
-    border-radius: .55rem;
-    background: #f7f9fc;
+    margin-top: .75rem;
 }
-
-.assignment-editor h3 {
-    margin: 0 0 .75rem;
-    color: #002147;
-    font-size: 1rem;
-}
-
 .assignment-options {
     display: grid;
     gap: .5rem;
@@ -396,5 +384,71 @@
 
     .assignment-availability {
         grid-column: 2;
+    }
+}
+.detail-section {
+    margin-top: .75rem;
+    border: 1px solid var(--dialog-border);
+    border-radius: .55rem;
+    background: #fff;
+}
+
+.detail-section > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .85rem 1rem;
+    color: #002147;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+}
+
+.detail-section > summary::-webkit-details-marker {
+    display: none;
+}
+
+.detail-section > summary::after {
+    content: '';
+    width: .4rem;
+    height: .4rem;
+    flex-shrink: 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform .2s ease;
+}
+
+.detail-section[open] > summary::after {
+    transform: rotate(225deg);
+}
+
+.detail-section > summary:hover {
+    background: #f4f7fb;
+    border-radius: .55rem;
+}
+
+.detail-section > summary:focus-visible {
+    outline: 2px solid #2458d0;
+    outline-offset: 2px;
+}
+
+.detail-section[open] > summary {
+    border-bottom: 1px solid var(--dialog-border);
+}
+
+.detail-section-content {
+    padding: 1rem;
+}
+
+.detail-section-content dl {
+    margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detail-section > summary::after {
+        transition: none;
     }
 }

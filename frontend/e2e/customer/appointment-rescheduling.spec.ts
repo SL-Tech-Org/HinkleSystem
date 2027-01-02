@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { loginAs, requireTestCredentials } from '../helpers/rbac';
+import { loginWithCustomerProfile } from '../helpers/customer-profile';
 
 function futureDate(days: number): string {
     const date = new Date(Date.now() + days * 86_400_000);
@@ -9,25 +9,7 @@ function futureDate(days: number): string {
 
 test('customer reschedules a booking and sees the saved time after reloading', async ({ page }) => {
     test.setTimeout(90_000);
-    requireTestCredentials('CUSTOMER');
-
-    const identity = page.waitForRequest(request =>
-        request.url().endsWith('/api/auth/current-user') && request.method() === 'GET');
-    await loginAs(page, 'CUSTOMER');
-    const authorization = await (await identity).headerValue('authorization');
-    expect(authorization).toBeTruthy();
-    const headers = { Authorization: authorization! };
-
-    const vehicles = await page.request.get('/api/customers/me/vehicles', { headers });
-    if (vehicles.status() === 404) {
-        const profile = await page.request.post('/api/customers/register', {
-            headers,
-            data: { firstName: 'Appointment', lastName: 'Tester', phoneNumber: '5145550100' },
-        });
-        expect(profile.ok()).toBe(true);
-    } else {
-        expect(vehicles.ok()).toBe(true);
-    }
+    const headers = await loginWithCustomerProfile(page);
 
     const serviceResponse = await page.request.get('/api/appointments/availability/services', { headers });
     expect(serviceResponse.ok()).toBe(true);

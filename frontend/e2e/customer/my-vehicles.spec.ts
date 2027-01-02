@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { loginAs, requireTestCredentials } from '../helpers/rbac';
+import { loginWithCustomerProfile } from '../helpers/customer-profile';
 
 test('guest cannot open the vehicle page', async ({ page }) => {
     await page.goto('/customer-portal/vehicles');
@@ -9,26 +9,8 @@ test('guest cannot open the vehicle page', async ({ page }) => {
 
 test('customer can add vehicles, validate required fields and reload persisted data', async ({ page }) => {
     test.setTimeout(60_000);
-    requireTestCredentials('CUSTOMER');
-    const identityRequest = page.waitForRequest(req =>
-        req.url().endsWith('/api/auth/current-user') && req.method() === 'GET');
-    await loginAs(page, 'CUSTOMER');
-    await expect(page).toHaveURL('/');
-    const authorization = await (await identityRequest).headerValue('authorization');
-    if (!authorization) throw new Error('The authenticated request did not contain a bearer token.');
-    const headers = { Authorization: authorization };
+    const headers = await loginWithCustomerProfile(page);
     const url = '/api/customers/me/vehicles';
-    // CI uses a fresh database with an existing Firebase test identity. Register its profile
-    // through the normal idempotent endpoint only if it is absent; never create a new Firebase user.
-    const initial = await page.request.get(url, { headers });
-    if (initial.status() === 404) {
-        const registration = await page.request.post('/api/customers/register', {
-            headers, data: { firstName: 'Vehicle', lastName: 'Tester', phoneNumber: '5145550100' },
-        });
-        expect(registration.ok()).toBeTruthy();
-    } else {
-        expect(initial.ok()).toBeTruthy();
-    }
     await page.getByRole('button', { name: 'Account options' }).click();
     await page.getByRole('link', { name: 'My vehicles', exact: true }).click();
     await expect(page).toHaveURL(/\/customer-portal\/vehicles$/);

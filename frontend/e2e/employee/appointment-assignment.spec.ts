@@ -161,6 +161,15 @@ async function openAppointment(page: Page, serviceName: string) {
     return dialog;
 }
 
+async function openAppointmentForAssignment(page: Page, serviceName: string) {
+    const dialog = await openAppointment(page, serviceName);
+    const editor = dialog.locator('details.assignment-editor');
+    await expect(editor).toHaveJSProperty('open', false);
+    await editor.locator('summary').click();
+    await expect(editor).toHaveJSProperty('open', true);
+    return dialog;
+}
+
 async function mockAssignments(
     page: Page,
     appointments: Appointment[]
@@ -332,10 +341,15 @@ test('owner assigns multiple employees to an unassigned appointment', async ({ p
 
     await expect(page.locator('button.appointment')).toHaveCount(1);
 
-    const dialog = await openAppointment(page, 'Exterior Wash');
+    const dialog = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     await expect(dialog.locator('.unassigned-staff'))
         .toHaveText('Unassigned');
+
+    await dialog.locator('summary').filter({ hasText: 'Customer information' }).click();
+    await expect(dialog.getByText('customer@example.invalid', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('514-555-0100', { exact: true })).toBeVisible();
+    await dialog.locator('summary').filter({ hasText: 'Customer information' }).click();
 
     const ownerCheckbox = dialog.getByRole('checkbox', {
         name: /Morgan Owner/
@@ -379,7 +393,7 @@ test('owner assigns multiple employees to an unassigned appointment', async ({ p
 
     await staffFilter.selectOption({ label: 'All staff' });
 
-    const reopened = await openAppointment(page, 'Exterior Wash');
+    const reopened = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     await expect(reopened.getByRole('checkbox', {
         name: /Morgan Owner/
@@ -399,7 +413,7 @@ test('owner replaces an assigned employee and the schedules are refreshed', asyn
 
     await openWorkSchedule(page);
 
-    const dialog = await openAppointment(page, 'Exterior Wash');
+    const dialog = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     const firstEmployee = dialog.getByRole('checkbox', {
         name: /Alex Demo/
@@ -444,7 +458,7 @@ test('owner replaces an assigned employee and the schedules are refreshed', asyn
 
     await expect(page.locator('button.appointment')).toHaveCount(1);
 
-    const reopened = await openAppointment(page, 'Exterior Wash');
+    const reopened = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     await expect(reopened.getByRole('checkbox', {
         name: /Alex Demo/
@@ -468,7 +482,7 @@ test('owner removes all employees and the appointment becomes unassigned', async
 
     await openWorkSchedule(page);
 
-    const dialog = await openAppointment(page, 'Exterior Wash');
+    const dialog = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     await dialog.getByRole('checkbox', {
         name: /Alex Demo/
@@ -534,7 +548,7 @@ test('owner cannot assign conflicting employees and a rejected save preserves pr
 
     await openWorkSchedule(page);
 
-    const dialog = await openAppointment(page, 'Exterior Wash');
+    const dialog = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     const firstEmployee = dialog.getByRole('checkbox', {
         name: /Alex Demo/
@@ -579,7 +593,7 @@ test('owner cannot assign conflicting employees and a rejected save preserves pr
         exact: true
     }).click();
 
-    const reopened = await openAppointment(page, 'Exterior Wash');
+    const reopened = await openAppointmentForAssignment(page, 'Exterior Wash');
 
     await expect(reopened.getByRole('checkbox', {
         name: /Alex Demo/
@@ -631,6 +645,9 @@ test('employee can view assigned work but cannot manage assignments', async ({ p
         exact: true
     })).toBeVisible();
 
+    await expect(dialog.locator('summary').filter({ hasText: 'Customer information' })).toHaveCount(0);
+    await expect(dialog.getByText('customer@example.invalid', { exact: true })).toHaveCount(0);
+    await expect(dialog.getByText('514-555-0100', { exact: true })).toHaveCount(0);
     await expect(dialog.locator('.assignment-editor')).toHaveCount(0);
 
     await expect(dialog.getByRole('button', {

@@ -189,7 +189,7 @@ test('employee cancels a booking and sees the new status and version history on 
                         : '514-555-0101'
                 },
                 vehicle: {
-                    label: 'Demo sedan',
+                    label: detailsRequests === 1 ? 'Demo sedan' : 'Updated sedan',
                     type: 'CAR'
                 }
             }
@@ -240,7 +240,11 @@ test('employee cancels a booking and sees the new status and version history on 
 
     await expect(
         details.getByText('514-555-0100', { exact: true })
-    ).toBeVisible();
+    ).toHaveCount(0);
+    await expect(details.getByText('alex@example.invalid', { exact: true })).toHaveCount(0);
+    await expect(details.locator('summary').filter({ hasText: 'Customer information' })).toHaveCount(0);
+    await details.locator('summary').filter({ hasText: 'Vehicle information' }).click();
+    await expect(details.getByText('Demo sedan', { exact: true })).toBeVisible();
 
     // Verify that clicking inside the dialog does not close it.
 
@@ -269,9 +273,12 @@ test('employee cancels a booking and sees the new status and version history on 
     // Verify that reopening the appointment retrieves updated details.
     await ownAppointment.click();
 
+    await details.locator('summary').filter({ hasText: 'Vehicle information' }).click();
+    await expect(details.getByText('Updated sedan', { exact: true })).toBeVisible();
+    await expect(details.getByText('Demo sedan', { exact: true })).toHaveCount(0);
     await expect(
         details.getByText('514-555-0101', { exact: true })
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await expect(details.getByRole('alert')).toHaveCount(0);
 
@@ -309,15 +316,15 @@ test('employee cancels a booking and sees the new status and version history on 
 
     await expect(
         details.getByText('jane@example.invalid', { exact: true })
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await expect(
         details.getByText('514-555-0200', { exact: true })
-    ).toBeVisible();
+    ).toHaveCount(0);
 
-    await expect(
-        details.getByText('Demo SUV · SUV', { exact: true })
-    ).toBeVisible();
+    await details.locator('summary').filter({ hasText: 'Vehicle information' }).click();
+    await expect(details.getByText('Demo SUV', { exact: true })).toBeVisible();
+    await expect(details.getByText('SUV', { exact: true })).toBeVisible();
 
     await expect(details.getByRole('alert')).toHaveCount(0);
 
